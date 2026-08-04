@@ -1,0 +1,181 @@
+<?php
+session_start();
+$year = isset($_SESSION['tahun'])?$_SESSION['tahun']:'';
+include_once("dbcon.php");
+
+$pesan='';
+if($_POST['simpan']){
+	$nikmenilai = isset($_POST['penilai'])?strtoupper(trim(explode('-', $_POST['penilai'])[0])):'';
+	$period = isset($_POST['period'])?strtoupper($_POST['period']):'';
+    $menilai = [];
+    for ($i = 1; $i <= 2; $i++) {
+        $menilai[$i] = isset($_POST["menilai$i"]) ? strtoupper($_POST["menilai$i"]):'';
+    }
+
+    $all_values = array_filter($menilai); // buang yang kosong
+    $unique = array_unique($all_values);
+    if (count($all_values) != count($unique)) {
+        $pesan = "Pesan : Terdapat duplikasi penilai. Mohon periksa kembali!";
+    }
+    if (in_array($nikmenilai, $all_values)) {
+        $pesan = "Pesan : Penilai tidak boleh menilai dirinya sendiri!";
+    }
+    $cek = $db->query("SELECT * FROM menilai_ski WHERE nikmenilai = '$nikmenilai' 
+        AND periode = '$period' LIMIT 1");
+    if ($cek && $cek->num_rows > 0) {
+        $pesan = "Pesan : Data pegawai ini sudah ada pada periode ini!";
+    }
+
+    $MAX_RATE = 10;
+    foreach ($all_values as $nik_penilai) {
+        if ($nik_penilai == '') continue;
+
+        $nik_penilai = $db->real_escape_string($nik_penilai);
+        $period_safe = $db->real_escape_string($period);
+        $qRate = $db->query("
+            SELECT COUNT(*) AS total FROM (
+                SELECT penilai AS nik FROM menilai_ski WHERE periode='$period_safe'
+                UNION ALL SELECT approver FROM menilai_ski WHERE periode='$period_safe'
+            ) x
+            WHERE nik = '$nik_penilai'
+        ");
+        if ($qRate) {
+            $rRate = $qRate->fetch_assoc();
+            if ((int)$rRate['total'] >= $MAX_RATE) {
+                $pesan = "Pesan : Penilai dengan NIK <b>$nik_penilai</b> sudah mencapai batas maksimal $MAX_RATE kali sebagai penilai!";
+                break;
+            }
+        }
+    }
+
+    if ($pesan === '') {
+        $sql = "INSERT INTO menilai_ski SET nikmenilai='$nikmenilai',penilai='{$menilai[1]}',
+            approver='{$menilai[2]}',periode='$period'";
+        $q = $db->query($sql);
+        if ($q) {
+            print '<script language="javascript" type="text/javascript">
+                alert("Berhasil disimpan.");</script>';
+            print "<meta http-equiv='refresh' content='0; url=index.php?p=menilai_ski_add'>";
+        } else {
+            $pesan = "Pesan : Gagal disimpan. Error: " . $db->error;
+        }
+    }
+}
+?>
+<div class='card'><div class='card-header'>TAMBAH PENILAI SKI PEGAWAI</div>
+<div class='card-body'>
+<?php print $pesan;?>
+<form method='POST' action='#'>
+
+<div class='form-group'><label>Periode</label>
+<input id='period' name='period' placeholder='Periode' class='form-control' type='text' value='<?php print $year;?>' readonly />
+</div>
+<div class='form-group'><label>NIK Penilai*</label>
+<input id='penilai' name='penilai' placeholder='NIK Pegawai yang dinilai' class='form-control' type='text' onkeyup="getOpsiPenilai()" required />
+</div>
+<div class='form-group'>
+    <button type="button" class="btn btn-info" onclick="generatePenilai()">Generate Penilai</button>
+</div>
+
+<div class='form-group'><label>Menilai ke-1*</label>
+    <select id='menilai1' name='menilai1' class='form-control' required>
+    </select>
+</div>
+
+<div class='form-group'><label>Menilai ke-2</label>
+    <select id='menilai2' name='menilai2' class='form-control'>
+    </select>
+</div>
+
+<div class='form-group'>
+<input type='submit' id='simpan' name='simpan' class='btn btn-success' value='Simpan'/>
+<span class='btn btn-warning' onClick="location.href='index.php?p=menilai_ski'">Kembali</span>
+</div>
+
+</form></div>
+</div>
+<script>
+function generatePenilai() {
+    let nik = $("#penilai").val().trim();
+
+    if(nik === '') {
+        alert("Masukkan NIK terlebih dahulu!");
+        return;
+    }
+    $.ajax({
+        url: "generate_penilai.php",
+        type: "POST",
+        dataType: "json",
+        data: { nik: nik },
+        success: function(res){
+            if(res.status === "ok"){
+                $("#penilai").val(nik + " - " + res.nama);
+
+                for(let i=1; i<=res.data.length; i++){
+                    let nik_m = res.data[i-1].nik;
+                    let nama_m = res.data[i-1].nama;
+
+                    let select = $("#menilai"+i);
+                    select.find("option[value='"+nik_m+"']").remove();
+                    select.append("<option value='"+nik_m+"' selected>"+nik_m+" - "+nama_m+"</option>");
+                }
+                alert("Penilai berhasil digenerate.");
+            } else {
+                alert(res.msg);
+            }
+        },
+        error: function(xhr){
+            alert("AJAX Error: " + xhr.responseText);
+        }
+    });
+}
+function getOpsiPenilai() {
+    var nik=$("#penilai").val().trim();
+    if (!nik) {
+        for (let i = 1; i <= 2; i++) {
+            $("#menilai" + i).empty().append("<option value=''>-----Pilih Penilai-----</option>");
+        }
+        return;
+    }
+    $.ajax({
+        url: "getOpsiPenilai_ski.php",
+        type: "POST",
+        dataType: "json",
+        data: { nik: nik },
+        success: function(res){
+            if(!res || res.status !== "ok"){
+                alert((res && res.msg) ? res.msg : "Gagal mengambil data.");
+                return;
+            }
+
+            for(let i=1; i<=2; i++){
+                $("#menilai"+i).empty().append("<option value=''>-----Pilih Penilai-----</option>");
+            }
+            
+            function appendOption(selectId, item) {
+                $("#"+selectId).append("<option value='"+item.nik+"'>"+item.nik+" - "+item.nama+"</option>");
+            }
+            function mergeUnique(...arrays) {
+                const map = new Map();
+                arrays.forEach(arr => {
+                    (arr || []).forEach(obj => {
+                        if (!map.has(obj.nik)) map.set(obj.nik, obj);
+                    });
+                });
+                return Array.from(map.values());
+            }
+
+            const prioritas = mergeUnique(res.departemen, res.direktorat);
+            for (let idx = 0; idx < prioritas.length && idx < 1000; idx++) {
+                const item = prioritas[idx];
+                for (let i = 1; i <= 2; i++) {
+                    appendOption("menilai"+i, item);
+                }
+            }
+        },
+        error: function(xhr, status, err) {
+            alert("Terjadi kesalahan: " + err);
+        }
+    });
+}
+</script>
