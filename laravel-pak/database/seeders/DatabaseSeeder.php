@@ -16,6 +16,8 @@ class DatabaseSeeder extends Seeder
             BoundaryIndicatorSeeder::class,
             KpiIndividuDummySeeder::class,
             SkiMasterDummySeeder::class,
+            SkiEvidenceDummySeeder::class,
+            PenilaianSkiDummySeeder::class,
         ]);
     }
 }

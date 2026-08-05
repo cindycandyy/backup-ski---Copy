@@ -3,37 +3,37 @@
 @section('title', 'Standar SKI - PAK Laravel')
 
 @section('content')
-<div class="card shadow-sm">
-    <div class="card-header"><h5 class="mb-0">Cari Standar SKI Pegawai</h5></div>
+<div class="card">
+    <div class="card-header">Cari Standar SKI Pegawai</div>
     <div class="card-body">
-        <div class="row g-2 align-items-end">
-            <div class="col-auto">
+        <div class="flex flex-wrap gap-3 items-end">
+            <div>
                 <label class="form-label">NIK</label>
-                <input class="form-control" id="cariNik" type="text" value="1234567890">
+                <input class="form-input" id="cariNik" type="text" value="TP18366">
             </div>
-            <div class="col-auto">
+            <div>
                 <label class="form-label">Periode</label>
-                <input class="form-control" id="cariPeriode" type="number" value="{{ now()->year }}">
+                <input class="form-input" id="cariPeriode" type="number" value="{{ now()->year }}">
             </div>
-            <div class="col-auto">
-                <button type="button" class="btn btn-primary" onclick="cari();">Cari</button>
+            <div>
+                <button type="button" class="btn-primary" onclick="cari();">Cari</button>
             </div>
         </div>
     </div>
 </div>
 
-<div class="card shadow-sm mt-3">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Daftar Standar</h5>
-        <div>
-            <button type="button" class="btn btn-success btn-sm" onclick="approve();">Approve</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="unapprove();">UnApprove</button>
+<div class="card mt-4">
+    <div class="card-header flex items-center justify-between">
+        <span>Daftar Standar</span>
+        <div class="flex gap-2">
+            <button type="button" class="btn-success btn-sm" onclick="approve();">Approve</button>
+            <button type="button" class="btn-danger btn-sm" onclick="unapprove();">UnApprove</button>
         </div>
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
-        <div class="table-responsive">
-        <table class="table table-hover" style="width:100%">
+        <div class="overflow-x-auto">
+        <table class="table-modern" style="width:100%">
             <thead><tr><th>No</th><th>Jabatan</th><th>Soal</th><th>Tipe</th><th>Status</th><th>Aksi</th></tr></thead>
             <tbody id="bodyStandar"><tr><td colspan="6" class="text-center text-muted">Cari NIK dan periode dulu</td></tr></tbody>
         </table>
@@ -60,8 +60,8 @@ function escapeHtml(text){
 
 function renderStatus(app){
     return app === 'y'
-        ? '<span class="badge bg-success">Approved</span>'
-        : '<span class="badge bg-warning text-dark">Belum Approve</span>';
+        ? '<span class="badge-success">Approved</span>'
+        : '<span class="badge-warning">Belum Approve</span>';
 }
 
 function cari(){
@@ -90,7 +90,7 @@ function cari(){
             var aksi = tr.querySelector('td:last-child');
             if(s.app !== 'y'){
                 var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn btn-sm btn-danger'; btnHapus.textContent = 'Hapus';
+                btnHapus.className = 'btn-danger btn-sm'; btnHapus.textContent = 'Hapus';
                 btnHapus.onclick = function(){ hapusStandar(s.id); };
                 aksi.appendChild(btnHapus);
             }

@@ -20,7 +20,7 @@ class UserFactory extends Factory
     public function definition(): array
     {
         return [
-            'nik' => fake()->unique()->numerify('##########'),
+            'nik' => 'TP1'.fake()->unique()->numerify('####'),
             'nama' => fake()->name(),
             'jabatan' => 'PELAKSANA',
             'departemen' => fake()->randomElement(['SDM', 'Keuangan', 'Operasional']),

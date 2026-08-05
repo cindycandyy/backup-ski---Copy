@@ -41,6 +41,11 @@ class SoalSki extends Model
         return $this->hasMany(StandarPegSki::class, 'soal_ski_id');
     }
 
+    public function evidence(): HasMany
+    {
+        return $this->hasMany(SkiEvidence::class, 'soal_ski_id');
+    }
+
     public function scopeUntukPeriode($query, $periode)
     {
         return $query->where('periode', $periode);

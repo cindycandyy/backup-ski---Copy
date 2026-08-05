@@ -3,15 +3,15 @@
 @section('title', 'Assignment Penilai SKI - PAK Laravel')
 
 @section('content')
-<div class="card shadow-sm">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Assignment Penilai SKI</h5>
-        <button type="button" class="btn btn-success btn-sm" onclick="bukaTambah();">Tambah</button>
+<div class="card">
+    <div class="card-header flex items-center justify-between">
+        <span>Assignment Penilai SKI</span>
+        <button type="button" class="btn-success btn-sm" onclick="bukaTambah();">+ Tambah</button>
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
-        <div class="table-responsive">
-        <table class="table table-hover" style="width:100%">
+        <div class="overflow-x-auto">
+        <table class="table-modern" style="width:100%">
             <thead><tr><th>No</th><th>Periode</th><th>Dept.</th><th>Yang Dinilai</th><th>Nama</th><th>Penilai</th><th>Approver</th><th>Aksi</th></tr></thead>
             <tbody id="bodyMenilai"></tbody>
         </table>
@@ -22,40 +22,40 @@
 <!-- Modal Tambah/Edit -->
 <div class="modal" id="modalMenilai" tabindex="-1">
   <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Assignment Penilai</h5>
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Assignment Penilai</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body">
-        <form id="formMenilai">
+      <div class="modal-body !p-5">
+        <form id="formMenilai" class="space-y-4">
             <input type="hidden" id="menilai_id" value="">
-            <div class="mb-3">
+            <div>
                 <label class="form-label">NIK Pegawai yang Dinilai</label>
-                <input class="form-control" id="f_nikmenilai" type="text" onkeyup="muatOpsiPenilai();" required>
+                <input class="form-input" id="f_nikmenilai" type="text" onkeyup="muatOpsiPenilai();" required>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Periode</label>
-                <input class="form-control" id="f_periode" type="number" value="{{ now()->year }}" required>
+                <input class="form-input" id="f_periode" type="number" value="{{ now()->year }}" required>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Penilai ke-1</label>
                 <select class="form-select" id="f_penilai" required>
                     <option value="">-- Pilih Penilai --</option>
                 </select>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Penilai ke-2 / Approver (opsional)</label>
                 <select class="form-select" id="f_approver">
                     <option value="">-- Pilih Approver --</option>
                 </select>
             </div>
         </form>
-        <div id="pesanMenilai"></div>
+        <div id="pesanMenilai" class="mt-3"></div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-success" onclick="simpanMenilai();">Simpan</button>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn-success" onclick="simpanMenilai();">Simpan</button>
       </div>
     </div>
   </div>
@@ -101,7 +101,7 @@ function loadMenilai(){
                     '<td></td>';
                 var aksi = tr.querySelector('td:last-child');
                 var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn btn-sm btn-danger'; btnHapus.textContent = 'Hapus';
+                btnHapus.className = 'btn-danger btn-sm'; btnHapus.textContent = 'Hapus';
                 btnHapus.onclick = function(){ hapusMenilai(m.id); };
                 aksi.appendChild(btnHapus);
                 body.appendChild(tr);

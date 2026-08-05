@@ -22,9 +22,9 @@ class SkiMasterDummySeeder extends Seeder
         $tipeKinerja = TipeSki::firstOrCreate(['tipe' => 'Target Kinerja']);
         TipeSki::firstOrCreate(['tipe' => 'Target Wajib']);
 
-        $user = User::firstWhere('nik', '1234567890');
+        $user = User::firstWhere('nik', 'TP18366');
         if (! $user) {
-            $this->command?->warn('User dummy (nik 1234567890) belum ada, jalankan DevUserSeeder dulu.');
+            $this->command?->warn('User dummy (nik TP18366) belum ada, jalankan DevUserSeeder dulu.');
 
             return;
         }
@@ -68,12 +68,15 @@ class SkiMasterDummySeeder extends Seeder
             ]
         );
 
-        // Irisan 2: assignment penilai dummy -- user biasa dinilai oleh admin, approver kosong
-        $admin = User::firstWhere('nik', '9000000001');
-        if ($admin) {
+        // Irisan 2: assignment penilai dummy -- user biasa dinilai oleh admin
+        // Irisan 4b: approver dummy terpisah (TP19002) supaya verifikasi bisa diuji tanpa setup manual
+        // (penilai != approver adalah aturan bisnis wajib, lihat SimpanMenilaiSkiRequest)
+        $admin = User::firstWhere('nik', 'TP19001');
+        $approver = User::firstWhere('nik', 'TP19002');
+        if ($admin && $approver) {
             MenilaiSki::updateOrCreate(
                 ['nikmenilai' => $user->nik, 'periode' => $periode],
-                ['penilai' => $admin->nik, 'approver' => null]
+                ['penilai' => $admin->nik, 'approver' => $approver->nik]
             );
         }
     }

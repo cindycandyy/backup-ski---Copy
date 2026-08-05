@@ -17,10 +17,10 @@ class KpiIndividuDummySeeder extends Seeder
 {
     public function run(): void
     {
-        $user = User::firstWhere('nik', '1234567890');
+        $user = User::firstWhere('nik', 'TP18366');
 
         if (! $user) {
-            $this->command?->warn('User dummy (nik 1234567890) belum ada, jalankan DevUserSeeder dulu.');
+            $this->command?->warn('User dummy (nik TP18366) belum ada, jalankan DevUserSeeder dulu.');
 
             return;
         }

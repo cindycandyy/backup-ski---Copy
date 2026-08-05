@@ -19,6 +19,7 @@ class StandarPegSki extends Model
         'periode',
         'iddep',
         'app',
+        'penjelasan',
     ];
 
     protected $casts = [

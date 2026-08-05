@@ -3,34 +3,34 @@
 @section('title', 'SKI Karyawan - PAK Laravel')
 
 @section('content')
-<div class="card shadow-sm">
-    <div class="card-header"><h4 class="mb-0">SKI Karyawan Tahun {{ $periode }}</h4></div>
+<div class="card">
+    <div class="card-header">SKI Karyawan Tahun {{ $periode }}</div>
     <div class="card-body">
-        <div class="d-flex align-items-center gap-4 flex-wrap">
+        <div class="flex items-center gap-5 flex-wrap">
             <div class="employee-avatar-fallback">{{ strtoupper(substr($user->nama, 0, 1)) }}</div>
-            <table class="table table-borderless mb-0" style="width:auto;">
-                <tr><th>NIK</th><td>&nbsp;:&nbsp;</td><td>{{ $user->nik }}</td></tr>
-                <tr><th>Nama</th><td>&nbsp;:&nbsp;</td><td>{{ $user->nama }}</td></tr>
-                <tr><th>Jabatan</th><td>&nbsp;:&nbsp;</td><td>{{ $user->jabatan ?? '-' }}</td></tr>
-                <tr><th>Departemen</th><td>&nbsp;:&nbsp;</td><td>{{ $user->departemen ?? '-' }}</td></tr>
+            <table class="text-sm">
+                <tr><th class="text-left font-semibold text-slate-600 pr-2 py-0.5">NIK</th><td class="pr-2">:</td><td>{{ $user->nik }}</td></tr>
+                <tr><th class="text-left font-semibold text-slate-600 pr-2 py-0.5">Nama</th><td class="pr-2">:</td><td>{{ $user->nama }}</td></tr>
+                <tr><th class="text-left font-semibold text-slate-600 pr-2 py-0.5">Jabatan</th><td class="pr-2">:</td><td>{{ $user->jabatan ?? '-' }}</td></tr>
+                <tr><th class="text-left font-semibold text-slate-600 pr-2 py-0.5">Departemen</th><td class="pr-2">:</td><td>{{ $user->departemen ?? '-' }}</td></tr>
             </table>
         </div>
     </div>
 </div>
 
-<div class="card shadow-sm mt-3">
+<div class="card mt-4">
     <div class="card-body">
-        <ul class="nav nav-tabs" role="tablist">
-            <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tabKinerja">Target Kinerja</a></li>
-            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabWajib">Target Wajib</a></li>
+        <ul class="flex gap-1 border-b border-slate-200 mb-4" role="tablist">
+            <li class="nav-item"><a class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 active" data-bs-toggle="tab" href="#tabKinerja">Target Kinerja</a></li>
+            <li class="nav-item"><a class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700" data-bs-toggle="tab" href="#tabWajib">Target Wajib</a></li>
         </ul>
-        <div class="tab-content mt-3">
+        <div class="tab-content">
             <div id="tabKinerja" class="tab-pane fade show active">
-                <div class="d-flex justify-content-end mb-2">
-                    <button type="button" class="btn btn-sm btn-primary" onclick="bukaIsiKpi(null);">Tambah KPI</button>
+                <div class="flex justify-end mb-3">
+                    <button type="button" class="btn-primary btn-sm" onclick="bukaIsiKpi(null);">+ Tambah KPI</button>
                 </div>
-                <div class="table-responsive">
-                <table id="tableKpi" class="table table-hover" style="width:100%">
+                <div class="overflow-x-auto">
+                <table id="tableKpi" class="table-modern" style="width:100%">
                     <thead>
                         <tr>
                             <th>No</th>
@@ -44,11 +44,11 @@
                     </thead>
                     <tbody id="bodyKpi"></tbody>
                     <tfoot>
-                        <tr style="font-weight:bold;background:#f8f9fa;">
-                            <th colspan="3">TOTAL</th>
-                            <th id="totalBobot">0%</th>
+                        <tr class="font-bold bg-slate-50">
+                            <th colspan="3" class="px-4 py-3 text-left">TOTAL</th>
+                            <th id="totalBobot" class="px-4 py-3 text-left">0%</th>
                             <th></th>
-                            <th id="totalPencapaian">0%</th>
+                            <th id="totalPencapaian" class="px-4 py-3 text-left">0%</th>
                             <th></th>
                         </tr>
                     </tfoot>
@@ -56,8 +56,8 @@
                 </div>
             </div>
             <div id="tabWajib" class="tab-pane fade">
-                <div class="table-responsive">
-                <table id="tableBoundary" class="table table-hover" style="width:100%">
+                <div class="overflow-x-auto">
+                <table id="tableBoundary" class="table-modern" style="width:100%">
                     <thead><tr><th>Nama Indikator</th><th>Status Dampak</th><th>Status Pencapaian</th><th>Keterangan</th></tr></thead>
                     <tbody id="bodyBoundary"></tbody>
                 </table>
@@ -70,14 +70,14 @@
 <!-- Modal Lihat Detail -->
 <div class="modal" id="modalDetail" tabindex="-1">
   <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Detail KPI</h5>
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Detail KPI</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body" id="isiModalDetail" style="max-height:calc(100vh - 220px);overflow-y:auto;">Memuat...</div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+      <div class="modal-body !p-5" id="isiModalDetail" style="max-height:calc(100vh - 220px);overflow-y:auto;">Memuat...</div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>
   </div>
@@ -86,27 +86,27 @@
 <!-- Modal Isi KPI -->
 <div class="modal" id="modalIsiKpi" tabindex="-1">
   <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Isi KPI</h5>
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Isi KPI</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body">
-        <form id="formIsiKpi">
+      <div class="modal-body !p-5">
+        <form id="formIsiKpi" class="space-y-4">
             <input type="hidden" id="kpi_id" name="id" value="">
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Nama</label>
-                <input class="form-control" id="f_nama" name="nama" type="text" required>
+                <input class="form-input" id="f_nama" name="nama" type="text" required>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Definisi</label>
-                <textarea class="form-control" id="f_definisi" name="definisi" rows="3"></textarea>
+                <textarea class="form-input" id="f_definisi" name="definisi" rows="3"></textarea>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Tujuan KPI</label>
-                <textarea class="form-control" id="f_tujuan_kpi" name="tujuan_kpi" rows="3"></textarea>
+                <textarea class="form-input" id="f_tujuan_kpi" name="tujuan_kpi" rows="3"></textarea>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Tipe KPI</label>
                 <select class="form-select" id="f_tipe_kpi" name="tipe_kpi" required>
                     <option value="">-- Pilih Tipe KPI --</option>
@@ -115,11 +115,11 @@
                     <option value="Kepemimpinan">Kepemimpinan</option>
                 </select>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Bobot (%)</label>
-                <input class="form-control" id="f_bobot" name="bobot" type="number" min="0" max="100" step="0.01" required>
+                <input class="form-input" id="f_bobot" name="bobot" type="number" min="0" max="100" step="0.01" required>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Tipe Validitas</label>
                 <select class="form-select" id="f_tipe_validitas" name="tipe_validitas" required>
                     <option value="">-- Pilih Tipe Validitas --</option>
@@ -128,16 +128,16 @@
                     <option value="SISTEM">SISTEM</option>
                 </select>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Formula Penilaian</label>
-                <textarea class="form-control" id="f_formula_penilaian" name="formula_penilaian" rows="3"></textarea>
+                <textarea class="form-input" id="f_formula_penilaian" name="formula_penilaian" rows="3"></textarea>
             </div>
         </form>
-        <div id="pesanIsiKpi"></div>
+        <div id="pesanIsiKpi" class="mt-3"></div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-success" onclick="simpanKpi();">Simpan</button>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn-success" onclick="simpanKpi();">Simpan</button>
       </div>
     </div>
   </div>
@@ -146,15 +146,15 @@
 <!-- Modal Upload Capaian Kuartal -->
 <div class="modal" id="modalUploadCapaian" tabindex="-1">
   <div class="modal-dialog">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Upload Capaian Kuartal</h5>
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Upload Capaian Kuartal</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body">
-        <form id="formUploadCapaian" enctype="multipart/form-data">
+      <div class="modal-body !p-5">
+        <form id="formUploadCapaian" enctype="multipart/form-data" class="space-y-4">
             <input type="hidden" id="upload_kpi_id" name="kpi_individu_id" value="">
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Kuartal</label>
                 <select class="form-select" id="upload_kuartal" name="kuartal">
                     <option value="Q1">Q1</option>
@@ -163,24 +163,24 @@
                     <option value="Q4">Q4</option>
                 </select>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Persentase Capaian (%)</label>
-                <input class="form-control" id="persentase_capaian" name="persentase_capaian" type="number" min="0" max="100" step="0.01" required>
+                <input class="form-input" id="persentase_capaian" name="persentase_capaian" type="number" min="0" max="100" step="0.01" required>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Dokumen Pendukung (opsional)</label>
-                <input class="form-control" id="dokumen_pendukung" name="dokumen_pendukung" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx">
-                <small class="text-muted">Format PDF/DOC/JPG/PNG/XLS, maksimum 5MB.</small>
+                <input class="form-input" id="dokumen_pendukung" name="dokumen_pendukung" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx">
+                <small class="text-slate-500 text-xs">Format PDF/DOC/JPG/PNG/XLS, maksimum 5MB.</small>
             </div>
         </form>
-        <div class="progress" style="height:18px;">
-            <div class="progress-bar" style="width:0%;"></div>
+        <div class="w-full h-4 rounded-full bg-slate-200 overflow-hidden mt-3">
+            <div class="progress-bar h-full bg-indigo-600 transition-all" style="width:0%;"></div>
         </div>
-        <div id="pesanUploadCapaian"></div>
+        <div id="pesanUploadCapaian" class="mt-3"></div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-success" onclick="uploadCapaian();">Simpan</button>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn-success" onclick="uploadCapaian();">Simpan</button>
       </div>
     </div>
   </div>
@@ -231,13 +231,13 @@ function renderAvgLabel(achievement){
 }
 
 function renderBadgeTipeKpi(tipe){
-    var kelas = {'Teknis Unit Kerja':'bg-primary','Teknis Individu':'bg-info','Kepemimpinan':'bg-warning text-dark'}[tipe] || 'bg-secondary';
-    return '<span class="badge '+kelas+'">'+tipe+'</span>';
+    var kelas = {'Teknis Unit Kerja':'badge-info','Teknis Individu':'badge-info','Kepemimpinan':'badge-warning'}[tipe] || 'badge-secondary';
+    return '<span class="'+kelas+'">'+tipe+'</span>';
 }
 
 function renderBadgeRewardPunishment(rp){
-    var kelas = {'Reward':'bg-success','Punishment':'bg-danger','Reward & Punishment':'bg-info text-dark'}[rp] || 'bg-secondary';
-    return '<span class="badge '+kelas+'">'+rp+'</span>';
+    var kelas = {'Reward':'badge-success','Punishment':'badge-danger','Reward & Punishment':'badge-info'}[rp] || 'badge-secondary';
+    return '<span class="'+kelas+'">'+rp+'</span>';
 }
 
 function escapeHtml(text){
@@ -260,13 +260,13 @@ function renderBaris(k){
 
     var aksi = tr.querySelector('td:last-child');
     var btnDetail = document.createElement('button');
-    btnDetail.type = 'button'; btnDetail.className = 'btn btn-sm btn-info me-1 mb-1'; btnDetail.textContent = 'Lihat Detail';
+    btnDetail.type = 'button'; btnDetail.className = 'btn-info btn-sm mr-1 mb-1'; btnDetail.textContent = 'Lihat Detail';
     btnDetail.onclick = function(){ lihatDetail(k.id); };
     var btnIsi = document.createElement('button');
-    btnIsi.type = 'button'; btnIsi.className = 'btn btn-sm btn-primary me-1 mb-1'; btnIsi.textContent = 'Isi KPI';
+    btnIsi.type = 'button'; btnIsi.className = 'btn-primary btn-sm mr-1 mb-1'; btnIsi.textContent = 'Isi KPI';
     btnIsi.onclick = function(){ bukaIsiKpi(k); };
     var btnUpload = document.createElement('button');
-    btnUpload.type = 'button'; btnUpload.className = 'btn btn-sm btn-warning mb-1'; btnUpload.textContent = 'Upload Capaian';
+    btnUpload.type = 'button'; btnUpload.className = 'btn-warning btn-sm mb-1'; btnUpload.textContent = 'Upload Capaian';
     btnUpload.onclick = function(){ bukaUploadCapaian(k.id); };
     aksi.append(btnDetail, btnIsi, btnUpload);
 

@@ -3,15 +3,15 @@
 @section('title', 'Master Soal SKI - PAK Laravel')
 
 @section('content')
-<div class="card shadow-sm">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Soal SKI</h5>
-        <button type="button" class="btn btn-success btn-sm" onclick="bukaTambahSoal();">Tambah Soal</button>
+<div class="card">
+    <div class="card-header flex items-center justify-between">
+        <span>Soal SKI</span>
+        <button type="button" class="btn-success btn-sm" onclick="bukaTambahSoal();">+ Tambah Soal</button>
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
-        <div class="table-responsive">
-        <table class="table table-hover" style="width:100%">
+        <div class="overflow-x-auto">
+        <table class="table-modern" style="width:100%">
             <thead><tr><th>No</th><th>Periode</th><th>Soal</th><th>Tipe</th><th>NIK</th><th>Jml Jawaban</th><th>Aksi</th></tr></thead>
             <tbody id="bodySoal"></tbody>
         </table>
@@ -22,15 +22,15 @@
 <!-- Modal Tambah/Edit Soal -->
 <div class="modal" id="modalSoal" tabindex="-1">
   <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Soal SKI</h5>
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Soal SKI</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body">
-        <form id="formSoal">
+      <div class="modal-body !p-5">
+        <form id="formSoal" class="space-y-4">
             <input type="hidden" id="soal_id" value="">
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Tipe Soal</label>
                 <select class="form-select" id="f_tipe_ski_id" required>
                     @foreach($tipeList as $tipe)
@@ -38,24 +38,24 @@
                     @endforeach
                 </select>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Soal</label>
-                <textarea class="form-control" id="f_soal" rows="3" required></textarea>
+                <textarea class="form-input" id="f_soal" rows="3" required></textarea>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">Periode</label>
-                <input class="form-control" id="f_periode" type="number" value="{{ now()->year }}" required>
+                <input class="form-input" id="f_periode" type="number" value="{{ now()->year }}" required>
             </div>
-            <div class="mb-3">
+            <div>
                 <label class="form-label">NIK Pegawai (opsional, kosongkan jika soal umum)</label>
-                <input class="form-control" id="f_nik" type="text">
+                <input class="form-input" id="f_nik" type="text">
             </div>
         </form>
-        <div id="pesanSoal"></div>
+        <div id="pesanSoal" class="mt-3"></div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
-        <button type="button" class="btn btn-success" onclick="simpanSoal();">Simpan</button>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn-success" onclick="simpanSoal();">Simpan</button>
       </div>
     </div>
   </div>
@@ -64,14 +64,14 @@
 <!-- Modal Detail + Jawaban Skala -->
 <div class="modal" id="modalDetailSoal" tabindex="-1">
   <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title">Detail Soal & Jawaban Skala 1-4</h5>
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Detail Soal & Jawaban Skala 1-4</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <div class="modal-body" id="isiDetailSoal">Memuat...</div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+      <div class="modal-body !p-5" id="isiDetailSoal">Memuat...</div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Tutup</button>
       </div>
     </div>
   </div>
@@ -115,10 +115,10 @@ function loadSoal(){
                     '<td></td>';
                 var aksi = tr.querySelector('td:last-child');
                 var btnDetail = document.createElement('button');
-                btnDetail.className = 'btn btn-sm btn-info me-1 mb-1'; btnDetail.textContent = 'Lihat Detail';
+                btnDetail.className = 'btn-info btn-sm mr-1 mb-1'; btnDetail.textContent = 'Lihat Detail';
                 btnDetail.onclick = function(){ lihatDetail(s.id); };
                 var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn btn-sm btn-danger mb-1'; btnHapus.textContent = 'Hapus';
+                btnHapus.className = 'btn-danger btn-sm mb-1'; btnHapus.textContent = 'Hapus';
                 btnHapus.onclick = function(){ hapusSoal(s.id); };
                 aksi.append(btnDetail, btnHapus);
                 body.appendChild(tr);
@@ -176,14 +176,14 @@ function lihatDetail(id){
         .then(res => {
             var s = res.soal;
             var html = '<p><strong>Soal:</strong> '+escapeHtml(s.soal)+'</p>';
-            html += '<table class="table table-bordered"><thead><tr><th>Bobot</th><th>Jawaban</th></tr></thead><tbody>';
+            html += '<table class="table-bordered w-full mt-2"><thead><tr><th>Bobot</th><th>Jawaban</th></tr></thead><tbody>';
             var jawabanByBobot = {};
             (s.jawaban || []).forEach(function(j){ jawabanByBobot[j.bobot] = j.jawaban; });
             for(var b = 4; b >= 1; b--){
-                html += '<tr><td>'+b+'</td><td><input class="form-control" data-bobot="'+b+'" value="'+escapeHtml(jawabanByBobot[b] || '')+'"></td></tr>';
+                html += '<tr><td>'+b+'</td><td><input class="form-input" data-bobot="'+b+'" value="'+escapeHtml(jawabanByBobot[b] || '')+'"></td></tr>';
             }
             html += '</tbody></table>';
-            html += '<button type="button" class="btn btn-success btn-sm" onclick="simpanJawabanSkala('+s.id+')">Simpan Jawaban</button>';
+            html += '<button type="button" class="btn-success btn-sm mt-3" onclick="simpanJawabanSkala('+s.id+')">Simpan Jawaban</button>';
             html += '<div id="pesanJawabanSkala" class="mt-2"></div>';
             document.getElementById('isiDetailSoal').innerHTML = html;
         });
