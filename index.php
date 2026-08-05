@@ -219,6 +219,11 @@ if($nik!=''){
 							    </ul>
 							</div>
 						</li>
+						<li class="nav-item <?php if($page=='ski_karyawan') print " active";?>">
+							<a href="index.php?p=ski_karyawan">
+								<i class="fas <?php if($page=='ski_karyawan'){print 'fa-folder-open';}else{print 'fa-folder';}?>"></i><p class='text-dark strong'>SKI Karyawan</p>
+							</a>
+						</li>
 						<li class="nav-item <?php if($page=='raportus') print " active";?>">
 							<a href="index.php?p=raportus">
 								<i class="fas fa-newspaper"></i><p class='text-dark strong'>Raport</p>
