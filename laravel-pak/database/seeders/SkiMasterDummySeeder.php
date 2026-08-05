@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\JawabanSki;
+use App\Models\MenilaiSki;
 use App\Models\SoalSki;
 use App\Models\StandarPegSki;
 use App\Models\TipeSki;
@@ -66,5 +67,14 @@ class SkiMasterDummySeeder extends Seeder
                 'app' => 'n',
             ]
         );
+
+        // Irisan 2: assignment penilai dummy -- user biasa dinilai oleh admin, approver kosong
+        $admin = User::firstWhere('nik', '9000000001');
+        if ($admin) {
+            MenilaiSki::updateOrCreate(
+                ['nikmenilai' => $user->nik, 'periode' => $periode],
+                ['penilai' => $admin->nik, 'approver' => null]
+            );
+        }
     }
 }

@@ -83,8 +83,13 @@ Referensi kode lama: `soal_ski_create.php`, `master_soal_ski.php`, `standard_ski
 - [x] Controller + view: `StandarSkiController` — assign soal ke pegawai (store), approve/unapprove per NIK+periode (port `soal_ski_user.php` act=app/unapp), guard role admin
 - [x] Tes end-to-end via curl: create soal dummy → lihat data → approve standar (app 'n'→'y') → verifikasi
 - [x] Tes keamanan: user non-admin coba akses `master-soal/data` → HTTP 403 (middleware `role:admin` bekerja)
-- [ ] **CATATAN PENTING**: approval saat ini di-gate ke role `admin` sebagai representasi sementara "atasan" — di sistem lama, approval dilakukan Manager/Direktur berdasarkan assignment `menilai_ski` (belum dimigrasi). **Perlu direvisi** begitu tabel `menilai_ski` (assignment penilai) dan konsep role struktural (Manager/Direktur, bukan cuma admin/user) masuk ke Laravel.
-- [ ] **Irisan 2 (belum dikerjakan)**: Model + migration `menilai_ski` (assignment penilai) — assignment siapa menilai siapa per periode
+- [x] **CATATAN**: approval standar SKI (Irisan 1) masih di-gate ke role `admin` sebagai representasi sementara "atasan". Dengan `menilai_ski` sekarang ada (Irisan 2), **masih perlu kerja lanjutan** untuk mengganti guard dari `role:admin` ke "apakah user ini adalah `approver`/`penilai` di `menilai_ski` untuk NIK yang bersangkutan" — belum dilakukan, dicatat sebagai technical debt kecil untuk irisan berikutnya.
+- [x] **Irisan 2 (selesai + teruji)**: Migration + Model `menilai_ski` (nikmenilai, penilai, approver, periode) — assignment siapa menilai siapa per periode
+- [x] `SimpanMenilaiSkiRequest` — 3 validasi bisnis custom via `withValidator()`: (a) duplikasi penilai, (b) tidak boleh menilai diri sendiri, (c) satu assignment per NIK per periode (unique), (d) rate-limit maksimal 10x jadi penilai/approver per periode (port query `UNION ALL` dari `menilai_ski_add.php`)
+- [x] `MenilaiSkiController`: index, data (JOIN nama dari `users`), `getOpsiPenilai` (penyederhanaan: filter departemen saja, bukan jabatan struktural berjenjang — keterbatasan skema `users` saat ini), store, update, destroy — guard role admin
+- [x] View Blade + seeder dummy (1 assignment: user biasa dinilai admin)
+- [x] Tes end-to-end via curl, 7 skenario dari plan **semua lolos**: data dummy tampil, penilai duplikat ditolak (422), self-assign ditolak (422), assignment ganda di periode sama ditolak (422), user non-admin diblok (403), create→update→delete berhasil
+- [ ] **Fitur "Generate Penilai" otomatis** (`lib_generate_penilai.php`, `generate_penilai.php`, `generate_penilai_bulk.php`, `generate_penilai_bulk_dry.php`) — **sengaja ditunda**, di luar scope Irisan 2, jadi irisan terpisah jika dibutuhkan
 - [ ] **Irisan 3 (belum dikerjakan)**: Controller + view Upload evidence/kewajiban (replikasi `upload_ski.php`, `upload_skidetail.php`, `uploadJawaban_ski.php`/`uploadJawaban_ski2.php`) — Laravel Filesystem utk evidence Target Kinerja & Target Wajib
 - [ ] **Irisan 4 (belum dikerjakan)**: Migration + Controller Proses Penilaian SKI (`penilaian_ski`, `penilaiandetail_ski`) + Verifikasi SDM (`verifikasi_ski.php`, `verifikasi_nilai_ski.php`) + agregat hasil (`proses_penilaian_ski2`)
 - [ ] **Irisan 5 (belum dikerjakan)**: Service replikasi logic `vw_hasilnilai_ski` sebagai query builder/Eloquent scope (bukan SQL view), Controller + view Hasil Penilaian SKI per kuartal
@@ -94,7 +99,7 @@ Referensi kode lama: `soal_ski_create.php`, `master_soal_ski.php`, `standard_ski
 - [ ] Deploy ke staging, uji 1 siklus penuh (Master Soal → Standar → Proses Penilaian → Hasil → Raport) untuk 1 departemen pilot
 - [ ] Rollout penuh, **nonaktifkan versi PHP lama modul SKI**
 
-**Kriteria selesai Fase 2**: 1 siklus penuh berjalan mulus di 1 departemen pilot sebelum full rollout, export PDF/Excel asli tervalidasi cocok dengan data lama. **Progres saat ini**: irisan 1 dari 7 selesai (Master Soal + Standar + Approval dasar), 6 irisan tersisa (assignment penilai, upload evidence, proses penilaian, verifikasi, hasil nilai, export) belum dikerjakan.
+**Kriteria selesai Fase 2**: 1 siklus penuh berjalan mulus di 1 departemen pilot sebelum full rollout, export PDF/Excel asli tervalidasi cocok dengan data lama. **Progres saat ini**: irisan 1-2 dari 7 selesai (Master Soal + Standar + Approval dasar, Assignment Penilai), 5 irisan tersisa (upload evidence, proses penilaian, verifikasi, hasil nilai, export) belum dikerjakan.
 
 ---
 

@@ -31,6 +31,7 @@
         </div>
     </div>
     <div class="card-body">
+        <div id="pesanHalaman" class="mb-3"></div>
         <div class="table-responsive">
         <table class="table table-hover" style="width:100%">
             <thead><tr><th>No</th><th>Jabatan</th><th>Soal</th><th>Tipe</th><th>Status</th><th>Aksi</th></tr></thead>
@@ -102,31 +103,37 @@ function approve(){ ubahStatus(ROUTE.approve); }
 function unapprove(){ ubahStatus(ROUTE.unapprove); }
 
 function ubahStatus(url){
+    kosongkanPesan('pesanHalaman');
     var nik = document.getElementById('cariNik').value;
     var periode = document.getElementById('cariPeriode').value;
     var body = new URLSearchParams();
     body.append('nik', nik);
     body.append('periode', periode);
-    fetch(url, {
-        method: 'POST',
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-        body: body
-    })
-    .then(r => r.json())
-    .then(res => { if(res.pesan === 'berhasil'){ cari(); } });
+    tanganiResponse(
+        fetch(url, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanHalaman',
+        function(res){
+            tampilkanSukses('pesanHalaman', 'Status berhasil diubah.');
+            cari();
+        }
+    );
 }
 
 function hapusStandar(id){
     if(!confirm('Yakin ingin menghapus standar ini?')) return;
-    fetch(ROUTE.destroyBase + '/' + id, {
-        method: 'DELETE',
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
-    })
-    .then(r => r.json())
-    .then(res => {
-        if(res.pesan === 'berhasil'){ cari(); }
-        else { alert(res.error || 'Gagal menghapus.'); }
-    });
+    kosongkanPesan('pesanHalaman');
+    tanganiResponse(
+        fetch(ROUTE.destroyBase + '/' + id, {
+            method: 'DELETE',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+        }),
+        'pesanHalaman',
+        function(res){ cari(); }
+    );
 }
 
 document.addEventListener('DOMContentLoaded', cari);

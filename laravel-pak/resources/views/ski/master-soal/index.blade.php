@@ -9,6 +9,7 @@
         <button type="button" class="btn btn-success btn-sm" onclick="bukaTambahSoal();">Tambah Soal</button>
     </div>
     <div class="card-body">
+        <div id="pesanHalaman" class="mb-3"></div>
         <div class="table-responsive">
         <table class="table table-hover" style="width:100%">
             <thead><tr><th>No</th><th>Periode</th><th>Soal</th><th>Tipe</th><th>NIK</th><th>Jml Jawaban</th><th>Aksi</th></tr></thead>
@@ -133,36 +134,38 @@ function bukaTambahSoal(){
 }
 
 function simpanSoal(){
+    kosongkanPesan('pesanSoal');
     var body = new URLSearchParams();
     body.append('tipe_ski_id', document.getElementById('f_tipe_ski_id').value);
     body.append('soal', document.getElementById('f_soal').value);
     body.append('periode', document.getElementById('f_periode').value);
     body.append('nik', document.getElementById('f_nik').value);
 
-    fetch(ROUTE.store, {
-        method: 'POST',
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-        body: body
-    })
-    .then(r => r.json())
-    .then(res => {
-        if(res.pesan === 'berhasil'){
+    tanganiResponse(
+        fetch(ROUTE.store, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanSoal',
+        function(res){
             bootstrap.Modal.getInstance(document.getElementById('modalSoal')).hide();
             loadSoal();
-        }else{
-            document.getElementById('pesanSoal').innerHTML = '<p class="text-danger">'+(res.error || 'Gagal menyimpan.')+'</p>';
         }
-    });
+    );
 }
 
 function hapusSoal(id){
     if(!confirm('Yakin ingin menghapus soal ini?')) return;
-    fetch(ROUTE.showBase + '/' + id, {
-        method: 'DELETE',
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
-    })
-    .then(r => r.json())
-    .then(res => { if(res.pesan === 'berhasil'){ loadSoal(); } });
+    kosongkanPesan('pesanHalaman');
+    tanganiResponse(
+        fetch(ROUTE.showBase + '/' + id, {
+            method: 'DELETE',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+        }),
+        'pesanHalaman',
+        function(res){ loadSoal(); }
+    );
 }
 
 function lihatDetail(id){
@@ -181,27 +184,29 @@ function lihatDetail(id){
             }
             html += '</tbody></table>';
             html += '<button type="button" class="btn btn-success btn-sm" onclick="simpanJawabanSkala('+s.id+')">Simpan Jawaban</button>';
+            html += '<div id="pesanJawabanSkala" class="mt-2"></div>';
             document.getElementById('isiDetailSoal').innerHTML = html;
         });
 }
 
 function simpanJawabanSkala(soalId){
+    kosongkanPesan('pesanJawabanSkala');
     var body = new URLSearchParams();
     document.querySelectorAll('#isiDetailSoal [data-bobot]').forEach(function(input){
         body.append('jawab['+input.dataset.bobot+']', input.value);
     });
-    fetch(ROUTE.showBase + '/' + soalId + '/jawaban', {
-        method: 'POST',
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-        body: body
-    })
-    .then(r => r.json())
-    .then(res => {
-        if(res.pesan === 'berhasil'){
+    tanganiResponse(
+        fetch(ROUTE.showBase + '/' + soalId + '/jawaban', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanJawabanSkala',
+        function(res){
             bootstrap.Modal.getInstance(document.getElementById('modalDetailSoal')).hide();
             loadSoal();
         }
-    });
+    );
 }
 
 document.addEventListener('DOMContentLoaded', loadSoal);

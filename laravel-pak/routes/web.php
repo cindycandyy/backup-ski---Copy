@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BoundaryIndicatorController;
 use App\Http\Controllers\KpiIndividuController;
 use App\Http\Controllers\MasterSoalSkiController;
+use App\Http\Controllers\MenilaiSkiController;
 use App\Http\Controllers\StandarSkiController;
 use Illuminate\Support\Facades\Route;
 
@@ -50,6 +51,15 @@ Route::middleware('auth')->group(function () {
             Route::post('/approve', [StandarSkiController::class, 'approve'])->name('approve');
             Route::post('/unapprove', [StandarSkiController::class, 'unapprove'])->name('unapprove');
             Route::delete('/{standar}', [StandarSkiController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('menilai')->name('menilai.')->group(function () {
+            Route::get('/', [MenilaiSkiController::class, 'index'])->name('index');
+            Route::get('/data', [MenilaiSkiController::class, 'data'])->name('data');
+            Route::get('/opsi-penilai', [MenilaiSkiController::class, 'getOpsiPenilai'])->name('opsi-penilai');
+            Route::post('/', [MenilaiSkiController::class, 'store'])->name('store');
+            Route::put('/{menilai}', [MenilaiSkiController::class, 'update'])->name('update');
+            Route::delete('/{menilai}', [MenilaiSkiController::class, 'destroy'])->name('destroy');
         });
     });
 });

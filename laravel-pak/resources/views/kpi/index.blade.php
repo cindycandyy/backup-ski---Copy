@@ -383,6 +383,7 @@ function bukaIsiKpi(k){
 }
 
 function simpanKpi(){
+    kosongkanPesan('pesanIsiKpi');
     var body = new URLSearchParams();
     body.append('id', document.getElementById('kpi_id').value);
     body.append('nama', document.getElementById('f_nama').value);
@@ -394,23 +395,21 @@ function simpanKpi(){
     body.append('formula_penilaian', document.getElementById('f_formula_penilaian').value);
     body.append('periode', PERIODE_AKTIF);
 
-    fetch(ROUTE.store, {
-        method: 'POST',
-        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-        body: body
-    })
-    .then(r => r.json())
-    .then(res => {
-        if(res.pesan === 'berhasil'){
-            document.getElementById('pesanIsiKpi').innerHTML = '<p class="text-success">Data berhasil disimpan.</p>';
+    tanganiResponse(
+        fetch(ROUTE.store, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanIsiKpi',
+        function(res){
+            tampilkanSukses('pesanIsiKpi', 'Data berhasil disimpan.');
             setTimeout(function(){
                 bootstrap.Modal.getInstance(document.getElementById('modalIsiKpi')).hide();
                 loadKpiIndividu();
             }, 800);
-        }else{
-            document.getElementById('pesanIsiKpi').innerHTML = '<p class="text-danger">'+(res.error || 'Gagal menyimpan data.')+'</p>';
         }
-    });
+    );
 }
 
 function bukaUploadCapaian(kpiId){
@@ -422,6 +421,7 @@ function bukaUploadCapaian(kpiId){
 }
 
 function uploadCapaian(){
+    kosongkanPesan('pesanUploadCapaian');
     var formData = new FormData();
     formData.append('kpi_individu_id', document.getElementById('upload_kpi_id').value);
     formData.append('kuartal', document.getElementById('upload_kuartal').value);
@@ -443,26 +443,28 @@ function uploadCapaian(){
         }
     });
     xhr.onload = function(){
-        var res = JSON.parse(xhr.responseText);
-        if(res.pesan === 'berhasil'){
-            document.getElementById('pesanUploadCapaian').innerHTML = '<p class="text-success">Capaian berhasil disimpan.</p>';
-
-            var row = document.querySelector('tr[data-kpi-id="'+res.kpi_id+'"]');
-            if(row){
-                row.children[4].innerHTML = renderAvgLabel(res.achievement) + renderProgressBar(res.capaian);
-                row.children[5].textContent = parseFloat(res.kontribusi).toFixed(2)+'%';
-            }
-            document.getElementById('totalPencapaian').textContent = parseFloat(res.total_pencapaian).toFixed(2)+'%';
-
-            setTimeout(function(){
-                bootstrap.Modal.getInstance(document.getElementById('modalUploadCapaian')).hide();
-            }, 800);
-        }else{
-            document.getElementById('pesanUploadCapaian').innerHTML = '<p class="text-danger">'+(res.error || 'Gagal mengunggah capaian.')+'</p>';
+        var errMsg = extractErrorMessageXhr(xhr);
+        if(errMsg){
+            tampilkanError('pesanUploadCapaian', errMsg);
+            return;
         }
+
+        var res = JSON.parse(xhr.responseText);
+        tampilkanSukses('pesanUploadCapaian', 'Capaian berhasil disimpan.');
+
+        var row = document.querySelector('tr[data-kpi-id="'+res.kpi_id+'"]');
+        if(row){
+            row.children[4].innerHTML = renderAvgLabel(res.achievement) + renderProgressBar(res.capaian);
+            row.children[5].textContent = parseFloat(res.kontribusi).toFixed(2)+'%';
+        }
+        document.getElementById('totalPencapaian').textContent = parseFloat(res.total_pencapaian).toFixed(2)+'%';
+
+        setTimeout(function(){
+            bootstrap.Modal.getInstance(document.getElementById('modalUploadCapaian')).hide();
+        }, 800);
     };
     xhr.onerror = function(){
-        document.getElementById('pesanUploadCapaian').innerHTML = '<p class="text-danger">Upload gagal, silakan coba lagi.</p>';
+        tampilkanError('pesanUploadCapaian', 'Tidak dapat terhubung ke server, silakan coba lagi.');
     };
     xhr.send(formData);
 }
