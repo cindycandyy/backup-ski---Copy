@@ -11,8 +11,7 @@
 @section('content')
 @php
 $menu = [
-    ['route' => 'master-data.pegawai.index', 'title' => 'Data Pegawai', 'desc' => 'Kelola akun dan data induk pegawai (NIK, nama, jabatan, departemen, foto).', 'icon' => '👤'],
-    ['route' => 'master-data.jabatan.index', 'title' => 'Data Jabatan', 'desc' => 'Kelola daftar jabatan per departemen beserta jenjang senioritasnya.', 'icon' => '🏷️'],
+    ['route' => 'master-data.pegawai.index', 'title' => 'Data Pegawai & Jabatan', 'desc' => 'Kelola data induk pegawai sekaligus daftar jabatan beserta jenjang senioritasnya.', 'icon' => '👤'],
     ['route' => 'master-data.penilai-soft-comp.index', 'title' => 'Assignment Soft Competency', 'desc' => 'Atur sampai 8 penilai per pegawai untuk penilaian Soft Competency.', 'icon' => '🧑‍🤝‍🧑'],
     ['route' => 'master-data.reset.index', 'title' => 'Reset Penilaian', 'desc' => 'Hapus data penilaian KPI SoftComp untuk periode/departemen tertentu.', 'icon' => '♻️'],
     ['route' => 'master-data.setting.index', 'title' => 'Setting', 'desc' => 'Atur periode dan kuartal aktif yang berlaku untuk seluruh sistem.', 'icon' => '⚙️'],

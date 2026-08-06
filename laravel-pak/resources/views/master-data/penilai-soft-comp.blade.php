@@ -16,6 +16,7 @@
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
+        <div id="kontrolPenilai"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
             <thead>
@@ -29,6 +30,7 @@
             <tbody id="bodyPenilai"></tbody>
         </table>
         </div>
+        <div id="navPenilai"></div>
     </div>
 </div>
 
@@ -89,41 +91,44 @@ function escapeHtml(text){
     return div.innerHTML;
 }
 
+const tabelPenilai = pakTabel({
+    body: 'bodyPenilai',
+    kontrol: 'kontrolPenilai',
+    navigasi: 'navPenilai',
+    kolom: 14,
+    kosong: 'Belum ada assignment',
+    baris: function(p, i){
+        var tr = document.createElement('tr');
+        var slotCells = '';
+        for(var s = 1; s <= 8; s++){
+            slotCells += '<td>'+(p['penilai_'+s] || '-')+'</td>';
+        }
+        tr.innerHTML =
+            '<td>'+(i+1)+'</td>' +
+            '<td>'+p.periode+'</td>' +
+            '<td>'+escapeHtml(p.departemen)+'</td>' +
+            '<td>'+escapeHtml(p.nik)+'</td>' +
+            '<td>'+escapeHtml(p.nama)+'</td>' +
+            slotCells +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+        aksi.className = 'flex flex-wrap gap-2';
+        var btnEdit = document.createElement('button');
+        btnEdit.className = 'btn-primary btn-sm min-w-[90px]'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
+        btnEdit.onclick = function(){ bukaEdit(p); };
+        var btnHapus = document.createElement('button');
+        btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
+        btnHapus.onclick = function(){ hapusPenilai(p.id); };
+        aksi.append(btnEdit, btnHapus);
+        return tr;
+    },
+});
+
 function loadPenilai(){
     fetch(ROUTE.data, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            var body = document.getElementById('bodyPenilai');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="14" class="text-center text-muted py-6">Belum ada assignment</td></tr>';
-                return;
-            }
-            res.data.forEach(function(p, i){
-                var tr = document.createElement('tr');
-                var slotCells = '';
-                for(var s = 1; s <= 8; s++){
-                    slotCells += '<td>'+(p['penilai_'+s] || '-')+'</td>';
-                }
-                tr.innerHTML =
-                    '<td>'+(i+1)+'</td>' +
-                    '<td>'+p.periode+'</td>' +
-                    '<td>'+escapeHtml(p.departemen)+'</td>' +
-                    '<td>'+escapeHtml(p.nik)+'</td>' +
-                    '<td>'+escapeHtml(p.nama)+'</td>' +
-                    slotCells +
-                    '<td></td>';
-                var aksi = tr.querySelector('td:last-child');
-                aksi.className = 'flex flex-wrap gap-2';
-                var btnEdit = document.createElement('button');
-                btnEdit.className = 'btn-primary btn-sm min-w-[90px]'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
-                btnEdit.onclick = function(){ bukaEdit(p); };
-                var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-                btnHapus.onclick = function(){ hapusPenilai(p.id); };
-                aksi.append(btnEdit, btnHapus);
-                body.appendChild(tr);
-            });
+            tabelPenilai.set(res.pesan === 'berhasil' ? res.data : []);
         });
 }
 

@@ -90,3 +90,4 @@ window.pakDropdownSync = function (selectId) {
     if (!el) return;
     Alpine.$data(el).baca();
 };
+

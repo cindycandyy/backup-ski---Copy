@@ -15,12 +15,14 @@
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
+        <div id="kontrolSoal"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
             <thead><tr><th>No</th><th>Periode</th><th>Soal</th><th>Tipe</th><th>NIK</th><th>Jml Jawaban</th><th>Aksi</th></tr></thead>
             <tbody id="bodySoal"></tbody>
         </table>
         </div>
+        <div id="navSoal"></div>
     </div>
 </div>
 
@@ -106,37 +108,40 @@ function escapeHtml(text){
     return div.innerHTML;
 }
 
+const tabelSoal = pakTabel({
+    body: 'bodySoal',
+    kontrol: 'kontrolSoal',
+    navigasi: 'navSoal',
+    kolom: 7,
+    kosong: 'Belum ada soal',
+    baris: function(s, i){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+(i+1)+'</td>' +
+            '<td>'+s.periode+'</td>' +
+            '<td>'+escapeHtml(s.soal)+'</td>' +
+            '<td>'+escapeHtml(s.tipe)+'</td>' +
+            '<td>'+(s.nik || '-')+'</td>' +
+            '<td>'+s.jumlah_jawaban+'</td>' +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+        aksi.className = 'flex flex-wrap gap-2';
+        var btnDetail = document.createElement('button');
+        btnDetail.className = 'btn-info btn-sm min-w-[100px]'; btnDetail.innerHTML = pakIcon(LucideIcons.Eye) + ' Lihat Detail';
+        btnDetail.onclick = function(){ lihatDetail(s.id); };
+        var btnHapus = document.createElement('button');
+        btnHapus.className = 'btn-danger btn-sm min-w-[100px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
+        btnHapus.onclick = function(){ hapusSoal(s.id); };
+        aksi.append(btnDetail, btnHapus);
+        return tr;
+    },
+});
+
 function loadSoal(){
     fetch(ROUTE.data, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            var body = document.getElementById('bodySoal');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Belum ada soal</td></tr>';
-                return;
-            }
-            res.data.forEach(function(s, i){
-                var tr = document.createElement('tr');
-                tr.innerHTML =
-                    '<td>'+(i+1)+'</td>' +
-                    '<td>'+s.periode+'</td>' +
-                    '<td>'+escapeHtml(s.soal)+'</td>' +
-                    '<td>'+escapeHtml(s.tipe)+'</td>' +
-                    '<td>'+(s.nik || '-')+'</td>' +
-                    '<td>'+s.jumlah_jawaban+'</td>' +
-                    '<td></td>';
-                var aksi = tr.querySelector('td:last-child');
-                aksi.className = 'flex flex-wrap gap-2';
-                var btnDetail = document.createElement('button');
-                btnDetail.className = 'btn-info btn-sm min-w-[100px]'; btnDetail.innerHTML = pakIcon(LucideIcons.Eye) + ' Lihat Detail';
-                btnDetail.onclick = function(){ lihatDetail(s.id); };
-                var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn-danger btn-sm min-w-[100px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-                btnHapus.onclick = function(){ hapusSoal(s.id); };
-                aksi.append(btnDetail, btnHapus);
-                body.appendChild(tr);
-            });
+            tabelSoal.set(res.pesan === 'berhasil' ? res.data : []);
         });
 }
 

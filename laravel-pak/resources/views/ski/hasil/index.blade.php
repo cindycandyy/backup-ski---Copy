@@ -29,12 +29,14 @@
             </div>
         </div>
         <div id="pesanRekap" class="mb-3"></div>
+        <div id="kontrolRekap"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
             <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>Rata2</th></tr></thead>
             <tbody id="bodyRekap"></tbody>
         </table>
         </div>
+        <div id="navRekap"></div>
     </div>
 </div>
 
@@ -79,6 +81,28 @@ function tutupPanel(){
     document.getElementById('panelDetail').style.display = 'none';
 }
 
+const tabelRekap = pakTabel({
+    body: 'bodyRekap',
+    kontrol: 'kontrolRekap',
+    navigasi: 'navRekap',
+    kolom: 9,
+    kosong: 'Tidak ada data hasil penilaian',
+    baris: function(r){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+r.nik+'</td>' +
+            '<td>'+escapeHtml(r.nama)+'</td>' +
+            '<td>'+escapeHtml(r.jabatan)+'</td>' +
+            '<td>'+escapeHtml(r.departemen)+'</td>' +
+            '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q1\')">'+r.q1.toFixed(2)+'</span></td>' +
+            '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q2\')">'+r.q2.toFixed(2)+'</span></td>' +
+            '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q3\')">'+r.q3.toFixed(2)+'</span></td>' +
+            '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q4\')">'+r.q4.toFixed(2)+'</span></td>' +
+            '<td><span class="text-teal-700 font-bold cursor-pointer hover:underline" onclick="bukaDetailKuartal(\''+r.nik+'\')">'+r.rata2.toFixed(2)+'</span></td>';
+        return tr;
+    },
+});
+
 function loadRekap(){
     kosongkanPesan('pesanRekap');
     tutupPanel();
@@ -88,26 +112,7 @@ function loadRekap(){
     fetch(ROUTE.rekap + '?periode=' + periode + '&departemen=' + encodeURIComponent(departemen), { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            var body = document.getElementById('bodyRekap');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-6">Tidak ada data hasil penilaian</td></tr>';
-                return;
-            }
-            res.data.forEach(function(r){
-                var tr = document.createElement('tr');
-                tr.innerHTML =
-                    '<td>'+r.nik+'</td>' +
-                    '<td>'+escapeHtml(r.nama)+'</td>' +
-                    '<td>'+escapeHtml(r.jabatan)+'</td>' +
-                    '<td>'+escapeHtml(r.departemen)+'</td>' +
-                    '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q1\')">'+r.q1.toFixed(2)+'</span></td>' +
-                    '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q2\')">'+r.q2.toFixed(2)+'</span></td>' +
-                    '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q3\')">'+r.q3.toFixed(2)+'</span></td>' +
-                    '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q4\')">'+r.q4.toFixed(2)+'</span></td>' +
-                    '<td><span class="text-teal-700 font-bold cursor-pointer hover:underline" onclick="bukaDetailKuartal(\''+r.nik+'\')">'+r.rata2.toFixed(2)+'</span></td>';
-                body.appendChild(tr);
-            });
+            tabelRekap.set(res.pesan === 'berhasil' ? res.data : []);
         });
 }
 

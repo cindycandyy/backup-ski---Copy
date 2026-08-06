@@ -29,12 +29,14 @@
 <div class="card mt-6">
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
+        <div id="kontrolSoal"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
             <thead><tr><th>Soal KPI SoftComp</th><th>Tipe</th><th>Status</th><th>Jml Evidence</th><th>Aksi</th></tr></thead>
             <tbody id="bodySoal"></tbody>
         </table>
         </div>
+        <div id="navSoal"></div>
     </div>
 </div>
 
@@ -140,50 +142,53 @@ function renderStatus(app){
         : '<span class="badge-warning">Belum Approve</span>';
 }
 
+const tabelSoal = pakTabel({
+    body: 'bodySoal',
+    kontrol: 'kontrolSoal',
+    navigasi: 'navSoal',
+    kolom: 5,
+    kosong: 'Belum ada soal KPI SoftComp',
+    baris: function(s){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+escapeHtml(s.soal)+'</td>' +
+            '<td>'+escapeHtml(s.tipe)+'</td>' +
+            '<td>'+renderStatus(s.app)+'</td>' +
+            '<td>'+s.jumlah_evidence+'</td>' +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+        aksi.className = 'flex flex-wrap gap-1.5';
+
+        if(s.app === 'y'){
+            var btnUpload = document.createElement('button');
+            btnUpload.className = 'btn-warning btn-sm min-w-[110px]'; btnUpload.innerHTML = pakIcon(LucideIcons.Upload) + ' Upload Evidence';
+            btnUpload.onclick = function(){ bukaUpload(s.soal_ski_id); };
+            aksi.appendChild(btnUpload);
+
+            var btnPenjelasan = document.createElement('button');
+            btnPenjelasan.className = 'btn-primary btn-sm min-w-[110px]'; btnPenjelasan.innerHTML = pakIcon(LucideIcons.FileText) + ' Penjelasan';
+            btnPenjelasan.onclick = function(){ bukaPenjelasan(s.standar_id, s.penjelasan); };
+            aksi.appendChild(btnPenjelasan);
+        }else{
+            var info = document.createElement('span');
+            info.className = 'text-muted text-sm self-center'; info.textContent = 'Menunggu approval atasan';
+            aksi.appendChild(info);
+        }
+
+        var btnLihat = document.createElement('button');
+        btnLihat.className = 'btn-info btn-sm min-w-[110px]'; btnLihat.innerHTML = pakIcon(LucideIcons.Eye) + ' Lihat Evidence';
+        btnLihat.onclick = function(){ lihatEvidence(s.soal_ski_id); };
+        aksi.appendChild(btnLihat);
+
+        return tr;
+    },
+});
+
 function loadSoal(){
     fetch(ROUTE.data + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            var body = document.getElementById('bodySoal');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-6">Belum ada soal KPI SoftComp</td></tr>';
-                return;
-            }
-            res.data.forEach(function(s){
-                var tr = document.createElement('tr');
-                tr.innerHTML =
-                    '<td>'+escapeHtml(s.soal)+'</td>' +
-                    '<td>'+escapeHtml(s.tipe)+'</td>' +
-                    '<td>'+renderStatus(s.app)+'</td>' +
-                    '<td>'+s.jumlah_evidence+'</td>' +
-                    '<td></td>';
-                var aksi = tr.querySelector('td:last-child');
-                aksi.className = 'flex flex-wrap gap-1.5';
-
-                if(s.app === 'y'){
-                    var btnUpload = document.createElement('button');
-                    btnUpload.className = 'btn-warning btn-sm min-w-[110px]'; btnUpload.innerHTML = pakIcon(LucideIcons.Upload) + ' Upload Evidence';
-                    btnUpload.onclick = function(){ bukaUpload(s.soal_ski_id); };
-                    aksi.appendChild(btnUpload);
-
-                    var btnPenjelasan = document.createElement('button');
-                    btnPenjelasan.className = 'btn-primary btn-sm min-w-[110px]'; btnPenjelasan.innerHTML = pakIcon(LucideIcons.FileText) + ' Penjelasan';
-                    btnPenjelasan.onclick = function(){ bukaPenjelasan(s.standar_id, s.penjelasan); };
-                    aksi.appendChild(btnPenjelasan);
-                }else{
-                    var info = document.createElement('span');
-                    info.className = 'text-muted text-sm self-center'; info.textContent = 'Menunggu approval atasan';
-                    aksi.appendChild(info);
-                }
-
-                var btnLihat = document.createElement('button');
-                btnLihat.className = 'btn-info btn-sm min-w-[110px]'; btnLihat.innerHTML = pakIcon(LucideIcons.Eye) + ' Lihat Evidence';
-                btnLihat.onclick = function(){ lihatEvidence(s.soal_ski_id); };
-                aksi.appendChild(btnLihat);
-
-                body.appendChild(tr);
-            });
+            tabelSoal.set(res.pesan === 'berhasil' ? res.data : []);
         });
 }
 

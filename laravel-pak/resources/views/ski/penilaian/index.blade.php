@@ -37,12 +37,14 @@
             </div>
         </div>
         <div id="pesanHalaman" class="mb-3"></div>
+        <div id="kontrolTugas"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
             <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Evidence</th><th>Status</th><th class="w-44">Aksi</th></tr></thead>
             <tbody id="bodyTugas"></tbody>
         </table>
         </div>
+        <div id="navTugas"></div>
     </div>
 </div>
 @endsection
@@ -75,6 +77,46 @@ function renderStatus(t){
     return '<span class="badge-secondary">Upload '+t.persen_upload+'%</span>';
 }
 
+const tabelTugas = pakTabel({
+    body: 'bodyTugas',
+    kontrol: 'kontrolTugas',
+    navigasi: 'navTugas',
+    kolom: 6,
+    kosong: 'Tidak ada yang perlu dinilai',
+    baris: function(t){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+t.nik+'</td>' +
+            '<td>'+escapeHtml(t.nama)+'</td>' +
+            '<td>'+escapeHtml(t.jabatan)+'</td>' +
+            '<td>'+t.jml_evidence+'/'+t.jml_soal+'</td>' +
+            '<td>'+renderStatus(t)+'</td>' +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+
+        if(t.tersimpan === 'y'){
+            var span = document.createElement('span');
+            span.className = 'text-muted text-sm'; span.textContent = 'Selesai';
+            aksi.appendChild(span);
+        }else if(t.idpenilaian){
+            var btnLanjut = document.createElement('a');
+            btnLanjut.className = 'btn-warning btn-aksi'; btnLanjut.innerHTML = pakIcon(LucideIcons.SquarePen) + ' Lanjutkan Penilaian';
+            btnLanjut.href = ROUTE.showBase + '/' + t.idpenilaian;
+            aksi.appendChild(btnLanjut);
+        }else if(t.siap_dinilai){
+            var btnMulai = document.createElement('button');
+            btnMulai.className = 'btn-success btn-aksi'; btnMulai.innerHTML = pakIcon(LucideIcons.SquarePen) + ' Lakukan Penilaian';
+            btnMulai.onclick = function(){ mulai(t.nik); };
+            aksi.appendChild(btnMulai);
+        }else{
+            var info = document.createElement('span');
+            info.className = 'text-muted text-sm'; info.textContent = 'Menunggu evidence lengkap';
+            aksi.appendChild(info);
+        }
+        return tr;
+    },
+});
+
 function loadTugas(){
     kosongkanPesan('pesanHalaman');
     var periode = document.getElementById('cariPeriode').value;
@@ -82,44 +124,7 @@ function loadTugas(){
     fetch(ROUTE.data + '?periode=' + periode + '&quarter=' + quarter, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            var body = document.getElementById('bodyTugas');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-6">Tidak ada yang perlu dinilai</td></tr>';
-                return;
-            }
-            res.data.forEach(function(t){
-                var tr = document.createElement('tr');
-                tr.innerHTML =
-                    '<td>'+t.nik+'</td>' +
-                    '<td>'+escapeHtml(t.nama)+'</td>' +
-                    '<td>'+escapeHtml(t.jabatan)+'</td>' +
-                    '<td>'+t.jml_evidence+'/'+t.jml_soal+'</td>' +
-                    '<td>'+renderStatus(t)+'</td>' +
-                    '<td></td>';
-                var aksi = tr.querySelector('td:last-child');
-
-                if(t.tersimpan === 'y'){
-                    var span = document.createElement('span');
-                    span.className = 'text-muted text-sm'; span.textContent = 'Selesai';
-                    aksi.appendChild(span);
-                }else if(t.idpenilaian){
-                    var btnLanjut = document.createElement('a');
-                    btnLanjut.className = 'btn-warning btn-aksi'; btnLanjut.innerHTML = pakIcon(LucideIcons.SquarePen) + ' Lanjutkan Penilaian';
-                    btnLanjut.href = ROUTE.showBase + '/' + t.idpenilaian;
-                    aksi.appendChild(btnLanjut);
-                }else if(t.siap_dinilai){
-                    var btnMulai = document.createElement('button');
-                    btnMulai.className = 'btn-success btn-aksi'; btnMulai.innerHTML = pakIcon(LucideIcons.SquarePen) + ' Lakukan Penilaian';
-                    btnMulai.onclick = function(){ mulai(t.nik); };
-                    aksi.appendChild(btnMulai);
-                }else{
-                    var info = document.createElement('span');
-                    info.className = 'text-muted text-sm'; info.textContent = 'Menunggu evidence lengkap';
-                    aksi.appendChild(info);
-                }
-                body.appendChild(tr);
-            });
+            tabelTugas.set(res.pesan === 'berhasil' ? res.data : []);
         });
 }
 

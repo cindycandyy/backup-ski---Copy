@@ -125,3 +125,179 @@ function tanganiResponse(fetchPromise, pesanElementId, onSukses) {
             tampilkanError(pesanElementId, 'Tidak dapat terhubung ke server, silakan coba lagi.');
         });
 }
+
+
+/**
+ * Pagination + pencarian sisi klien untuk tabel yang datanya sudah diambil sekaligus
+ * lewat fetch (pola seragam di seluruh app: fetch semua -> forEach bikin <tr>).
+ *
+ * Dipakai dengan MEMINDAHKAN blok pembuat baris yang sudah ada jadi callback `baris`,
+ * sehingga logic render tiap halaman tidak perlu ditulis ulang:
+ *
+ *   var tabelPegawai = pakTabel({
+ *       body: 'bodyPegawai',          // id <tbody>
+ *       kontrol: 'kontrolPegawai',    // id wadah kontrol (atas tabel)
+ *       navigasi: 'navPegawai',       // id wadah info+navigasi (bawah tabel)
+ *       kolom: 8,                     // jumlah kolom, utk colspan baris kosong
+ *       kosong: 'Belum ada data pegawai',
+ *       baris: function (p, i) { ...bikin & kembalikan <tr>... },
+ *   });
+ *   tabelPegawai.set(res.data);       // panggil setelah fetch
+ *
+ * Pencarian mencocokkan kata kunci ke SEMUA nilai teks di objek baris (case-insensitive),
+ * jadi otomatis relevan di semua tabel tanpa perlu konfigurasi kolom per halaman.
+ */
+window.pakTabel = function (config) {
+    var PILIHAN_PER_HALAMAN = [10, 20, 30];
+
+    var state = {
+        semua: [],
+        cari: '',
+        perHalaman: config.perHalaman || 10,
+        halaman: 1,
+    };
+
+    function elBody() { return document.getElementById(config.body); }
+    function elKontrol() { return config.kontrol ? document.getElementById(config.kontrol) : null; }
+    function elNavigasi() { return config.navigasi ? document.getElementById(config.navigasi) : null; }
+
+    function cocok(item) {
+        if (!state.cari) return true;
+        var kunci = state.cari.toLowerCase();
+        return Object.values(item).some(function (nilai) {
+            if (nilai === null || nilai === undefined) return false;
+            if (typeof nilai === 'object') return false;
+            return String(nilai).toLowerCase().indexOf(kunci) !== -1;
+        });
+    }
+
+    function terfilter() {
+        return state.semua.filter(cocok);
+    }
+
+    function totalHalaman(jml) {
+        return Math.max(1, Math.ceil(jml / state.perHalaman));
+    }
+
+    function renderKontrol() {
+        var wadah = elKontrol();
+        if (!wadah) return;
+
+        // Dibangun sekali saja; render ulang berikutnya cukup sinkronkan nilainya
+        // supaya fokus/kursor di kotak cari tidak hilang saat mengetik.
+        if (!wadah.dataset.pakSiap) {
+            var opsi = PILIHAN_PER_HALAMAN.map(function (n) {
+                return '<option value="' + n + '">' + n + '</option>';
+            }).join('');
+
+            wadah.className = 'flex flex-wrap items-center justify-between gap-3 mb-4';
+            wadah.innerHTML =
+                '<label class="flex items-center gap-2 text-sm text-slate-600">Tampilkan' +
+                '<select class="form-select w-20" data-pak-per-halaman>' + opsi + '</select>entri</label>' +
+                '<label class="flex items-center gap-2 text-sm text-slate-600">Cari' +
+                '<input type="search" class="form-input w-56" placeholder="Ketik untuk mencari..." data-pak-cari></label>';
+
+            wadah.querySelector('[data-pak-per-halaman]').addEventListener('change', function (e) {
+                state.perHalaman = parseInt(e.target.value, 10);
+                state.halaman = 1;
+                render();
+            });
+            wadah.querySelector('[data-pak-cari]').addEventListener('input', function (e) {
+                state.cari = e.target.value;
+                state.halaman = 1;
+                render();
+            });
+
+            wadah.dataset.pakSiap = '1';
+        }
+
+        wadah.querySelector('[data-pak-per-halaman]').value = String(state.perHalaman);
+    }
+
+    function renderNavigasi(jmlTerfilter, mulai, selesai) {
+        var wadah = elNavigasi();
+        if (!wadah) return;
+
+        var total = totalHalaman(jmlTerfilter);
+        wadah.className = 'flex flex-wrap items-center justify-between gap-3 mt-4';
+
+        var info = jmlTerfilter === 0
+            ? 'Tidak ada data untuk ditampilkan'
+            : 'Menampilkan ' + (mulai + 1) + '–' + selesai + ' dari ' + jmlTerfilter + ' data';
+
+        // Jendela nomor halaman (maks 5) supaya tidak meluber saat data banyak.
+        var awal = Math.max(1, state.halaman - 2);
+        var akhir = Math.min(total, awal + 4);
+        awal = Math.max(1, akhir - 4);
+
+        var tombol = '';
+        for (var h = awal; h <= akhir; h++) {
+            tombol += '<button type="button" class="' +
+                (h === state.halaman ? 'btn-primary btn-sm' : 'btn-secondary btn-sm') +
+                '" data-pak-halaman="' + h + '">' + h + '</button>';
+        }
+
+        wadah.innerHTML =
+            '<span class="text-sm text-slate-500">' + info + '</span>' +
+            '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<button type="button" class="btn-secondary btn-sm" data-pak-nav="prev"' +
+                    (state.halaman <= 1 ? ' disabled' : '') + '>Sebelumnya</button>' +
+                tombol +
+                '<button type="button" class="btn-secondary btn-sm" data-pak-nav="next"' +
+                    (state.halaman >= total ? ' disabled' : '') + '>Berikutnya</button>' +
+            '</div>';
+
+        wadah.querySelectorAll('[data-pak-halaman]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                state.halaman = parseInt(btn.dataset.pakHalaman, 10);
+                render();
+            });
+        });
+        var prev = wadah.querySelector('[data-pak-nav="prev"]');
+        var next = wadah.querySelector('[data-pak-nav="next"]');
+        if (prev) prev.addEventListener('click', function () {
+            if (state.halaman > 1) { state.halaman--; render(); }
+        });
+        if (next) next.addEventListener('click', function () {
+            if (state.halaman < totalHalaman(jmlTerfilter)) { state.halaman++; render(); }
+        });
+    }
+
+    function render() {
+        var body = elBody();
+        if (!body) return;
+
+        var data = terfilter();
+        var total = totalHalaman(data.length);
+        if (state.halaman > total) state.halaman = total;
+
+        var mulai = (state.halaman - 1) * state.perHalaman;
+        var potong = data.slice(mulai, mulai + state.perHalaman);
+
+        body.innerHTML = '';
+        if (potong.length === 0) {
+            var pesan = state.cari
+                ? 'Tidak ada data yang cocok dengan pencarian "' + state.cari + '"'
+                : (config.kosong || 'Belum ada data');
+            body.innerHTML = '<tr><td colspan="' + (config.kolom || 1) +
+                '" class="text-center text-muted py-6">' + pesan + '</td></tr>';
+        } else {
+            potong.forEach(function (item, i) {
+                // indeks nomor urut mengikuti posisi asli di hasil filter (bukan per halaman)
+                body.appendChild(config.baris(item, mulai + i));
+            });
+        }
+
+        renderKontrol();
+        renderNavigasi(data.length, mulai, Math.min(mulai + state.perHalaman, data.length));
+    }
+
+    return {
+        set: function (data) {
+            state.semua = Array.isArray(data) ? data : [];
+            state.halaman = 1;
+            render();
+        },
+        render: render,
+    };
+};

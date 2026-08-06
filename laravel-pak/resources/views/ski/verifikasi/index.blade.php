@@ -37,12 +37,14 @@
             </div>
         </div>
         <div id="pesanDaftar" class="mb-3"></div>
+        <div id="kontrolKaryawan"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
             <thead><tr><th>NIK</th><th>Nama</th><th>Penilai</th><th>Status</th><th class="w-36">Aksi</th></tr></thead>
             <tbody id="bodyKaryawan"></tbody>
         </table>
         </div>
+        <div id="navKaryawan"></div>
     </div>
 </div>
 
@@ -106,6 +108,37 @@ function renderStatus(t){
     return '<span class="badge-secondary">Penilai Belum Mulai</span>';
 }
 
+const tabelKaryawan = pakTabel({
+    body: 'bodyKaryawan',
+    kontrol: 'kontrolKaryawan',
+    navigasi: 'navKaryawan',
+    kolom: 5,
+    kosong: 'Tidak ada karyawan yang perlu Anda verifikasi',
+    baris: function(t){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+t.nik+'</td>' +
+            '<td>'+escapeHtml(t.nama)+'</td>' +
+            '<td>'+escapeHtml(t.nama_penilai)+'</td>' +
+            '<td>'+renderStatus(t)+'</td>' +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+        if(t.idpenilaian && t.tersimpan === 'y'){
+            var btn = document.createElement('button');
+            btn.className = 'btn-primary btn-aksi';
+            var sudahVerifikasi = t.verifikasi === 'y';
+            btn.innerHTML = pakIcon(sudahVerifikasi ? LucideIcons.Eye : LucideIcons.SquarePen) + ' ' + (sudahVerifikasi ? 'Lihat Detail' : 'Verifikasi');
+            btn.onclick = function(){ bukaPanel(t.idpenilaian); };
+            aksi.appendChild(btn);
+        }else{
+            var info = document.createElement('span');
+            info.className = 'text-muted text-sm'; info.textContent = 'Belum bisa diverifikasi';
+            aksi.appendChild(info);
+        }
+        return tr;
+    },
+});
+
 function loadKaryawan(){
     kosongkanPesan('pesanDaftar');
     tutupPanel();
@@ -114,35 +147,7 @@ function loadKaryawan(){
     fetch(ROUTE.data + '?periode=' + periode + '&quarter=' + quarter, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            var body = document.getElementById('bodyKaryawan');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-6">Tidak ada karyawan yang perlu Anda verifikasi</td></tr>';
-                return;
-            }
-            res.data.forEach(function(t){
-                var tr = document.createElement('tr');
-                tr.innerHTML =
-                    '<td>'+t.nik+'</td>' +
-                    '<td>'+escapeHtml(t.nama)+'</td>' +
-                    '<td>'+escapeHtml(t.nama_penilai)+'</td>' +
-                    '<td>'+renderStatus(t)+'</td>' +
-                    '<td></td>';
-                var aksi = tr.querySelector('td:last-child');
-                if(t.idpenilaian && t.tersimpan === 'y'){
-                    var btn = document.createElement('button');
-                    btn.className = 'btn-primary btn-aksi';
-                    var sudahVerifikasi = t.verifikasi === 'y';
-                    btn.innerHTML = pakIcon(sudahVerifikasi ? LucideIcons.Eye : LucideIcons.SquarePen) + ' ' + (sudahVerifikasi ? 'Lihat Detail' : 'Verifikasi');
-                    btn.onclick = function(){ bukaPanel(t.idpenilaian); };
-                    aksi.appendChild(btn);
-                }else{
-                    var info = document.createElement('span');
-                    info.className = 'text-muted text-sm'; info.textContent = 'Belum bisa diverifikasi';
-                    aksi.appendChild(info);
-                }
-                body.appendChild(tr);
-            });
+            tabelKaryawan.set(res.pesan === 'berhasil' ? res.data : []);
         });
 }
 

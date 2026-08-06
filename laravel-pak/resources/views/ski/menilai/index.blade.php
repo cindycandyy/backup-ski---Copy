@@ -15,12 +15,14 @@
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
+        <div id="kontrolMenilai"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
             <thead><tr><th>No</th><th>Periode</th><th>Dept.</th><th>Yang Dinilai</th><th>Nama</th><th>Penilai</th><th>Approver</th><th class="w-28">Aksi</th></tr></thead>
             <tbody id="bodyMenilai"></tbody>
         </table>
         </div>
+        <div id="navMenilai"></div>
     </div>
 </div>
 
@@ -101,34 +103,37 @@ function escapeHtml(text){
     return div.innerHTML;
 }
 
+const tabelMenilai = pakTabel({
+    body: 'bodyMenilai',
+    kontrol: 'kontrolMenilai',
+    navigasi: 'navMenilai',
+    kolom: 8,
+    kosong: 'Belum ada assignment',
+    baris: function(m, i){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+(i+1)+'</td>' +
+            '<td>'+m.periode+'</td>' +
+            '<td>'+escapeHtml(m.departemen)+'</td>' +
+            '<td>'+m.nikmenilai+'</td>' +
+            '<td>'+escapeHtml(m.nama)+'</td>' +
+            '<td>'+m.penilai+'</td>' +
+            '<td>'+(m.approver || 'Belum diatur')+'</td>' +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+        var btnHapus = document.createElement('button');
+        btnHapus.className = 'btn-danger btn-aksi'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
+        btnHapus.onclick = function(){ hapusMenilai(m.id); };
+        aksi.appendChild(btnHapus);
+        return tr;
+    },
+});
+
 function loadMenilai(){
     fetch(ROUTE.data, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            var body = document.getElementById('bodyMenilai');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="8" class="text-center text-muted">Belum ada assignment</td></tr>';
-                return;
-            }
-            res.data.forEach(function(m, i){
-                var tr = document.createElement('tr');
-                tr.innerHTML =
-                    '<td>'+(i+1)+'</td>' +
-                    '<td>'+m.periode+'</td>' +
-                    '<td>'+escapeHtml(m.departemen)+'</td>' +
-                    '<td>'+m.nikmenilai+'</td>' +
-                    '<td>'+escapeHtml(m.nama)+'</td>' +
-                    '<td>'+m.penilai+'</td>' +
-                    '<td>'+(m.approver || 'Belum diatur')+'</td>' +
-                    '<td></td>';
-                var aksi = tr.querySelector('td:last-child');
-                var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn-danger btn-aksi'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-                btnHapus.onclick = function(){ hapusMenilai(m.id); };
-                aksi.appendChild(btnHapus);
-                body.appendChild(tr);
-            });
+            tabelMenilai.set(res.pesan === 'berhasil' ? res.data : []);
         });
 }
 

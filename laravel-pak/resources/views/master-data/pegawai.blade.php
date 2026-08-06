@@ -1,25 +1,59 @@
 @extends('layouts.app')
 
-@section('title', 'Data Pegawai - PAK Laravel')
+@section('title', 'Data Pegawai & Jabatan - PAK Laravel')
 
-@section('page-title', 'Data Pegawai')
+@section('page-title', 'Data Pegawai & Jabatan')
 @section('page-actions')
     <a href="{{ route('master-data.index') }}" class="btn-secondary btn-sm">Kembali ke Master Data</a>
 @endsection
 
 @section('content')
 <div class="card">
-    <div class="card-header flex items-center justify-between">
-        <span>Daftar Pegawai</span>
-        <button type="button" class="btn-success btn-sm" onclick="bukaTambahPegawai();">+ Tambah Pegawai</button>
-    </div>
-    <div class="card-body">
+    <div class="card-body" x-data="{ tab: 'pegawai' }">
         <div id="pesanHalaman" class="mb-3"></div>
-        <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
-            <thead><tr><th>No</th><th>Foto</th><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Akses</th><th class="w-32">Aksi</th></tr></thead>
-            <tbody id="bodyPegawai"></tbody>
-        </table>
+
+        <ul class="flex gap-1 border-b border-slate-200 mb-4" role="tablist">
+            <li class="nav-item">
+                <a href="#" @click.prevent="tab = 'pegawai'"
+                   :class="tab === 'pegawai' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Pegawai</a>
+            </li>
+            <li class="nav-item">
+                <a href="#" @click.prevent="tab = 'jabatan'"
+                   :class="tab === 'jabatan' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Jabatan</a>
+            </li>
+        </ul>
+
+        {{-- Tab Pegawai --}}
+        <div x-show="tab === 'pegawai'">
+            <div class="flex justify-end mb-3">
+                <button type="button" class="btn-success btn-sm" onclick="bukaTambahPegawai();">+ Tambah Pegawai</button>
+            </div>
+            <div id="kontrolPegawai"></div>
+            <div class="overflow-x-auto">
+            <table class="table-modern" style="width:100%">
+                <thead><tr><th>No</th><th>Foto</th><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Akses</th><th class="w-32">Aksi</th></tr></thead>
+                <tbody id="bodyPegawai"></tbody>
+            </table>
+            </div>
+            <div id="navPegawai"></div>
+        </div>
+
+        {{-- Tab Jabatan --}}
+        <div x-show="tab === 'jabatan'" x-cloak>
+            <div class="flex justify-end mb-3">
+                <button type="button" class="btn-success btn-sm" onclick="bukaTambahJabatan();">+ Tambah Jabatan</button>
+            </div>
+            <div id="kontrolJabatan"></div>
+            <div class="overflow-x-auto">
+            <table class="table-modern" style="width:100%">
+                <thead><tr><th>Departemen</th><th>Kode</th><th>Jabatan</th><th>Urutan Jenjang</th><th class="w-32">Aksi</th></tr></thead>
+                <tbody id="bodyJabatan"></tbody>
+            </table>
+            </div>
+            <div id="navJabatan"></div>
+            <p class="text-xs text-slate-500 mt-3">Urutan jenjang menentukan senioritas dalam departemen (angka lebih kecil = lebih senior) &mdash; dipakai sebagai indikator siapa berhak menilai siapa.</p>
         </div>
     </div>
 </div>
@@ -120,15 +154,77 @@
     </div>
   </div>
 </div>
+
+<!-- Modal Tambah/Edit Jabatan -->
+<div class="modal" id="modalJabatan" x-data="{ open: false }" x-show="open" x-transition.opacity>
+  <div class="modal-dialog">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900" id="judulModalJabatan">Tambah Jabatan</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-5">
+        <form id="formJabatan" class="space-y-4">
+            <input type="hidden" id="jabatan_id" value="">
+            <div class="relative" x-data="pakDropdown('fj_departemen_id', '-- Pilih Departemen --')" @click.outside="open = false">
+                <label class="form-label">Departemen</label>
+                <select class="sr-only" id="fj_departemen_id">
+                    <option value="">-- Pilih Departemen --</option>
+                    @foreach($departemenList as $dep)
+                        <option value="{{ $dep->id }}">{{ $dep->nama }}</option>
+                    @endforeach
+                </select>
+                <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                    <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                </button>
+                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                    <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                    </template>
+                </ul>
+            </div>
+            <div>
+                <label class="form-label">Atau Buat Departemen Baru</label>
+                <input class="form-input" id="fj_departemen_baru" type="text" placeholder="Kosongkan jika memilih departemen di atas">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="form-label">Kode Jabatan</label>
+                    <input class="form-input" id="fj_kode" type="text" placeholder="Contoh: 1.1" required>
+                </div>
+                <div>
+                    <label class="form-label">Urutan Jenjang</label>
+                    <input class="form-input" id="fj_urutan" type="number" min="1" placeholder="1 = tertinggi" required>
+                </div>
+            </div>
+            <div>
+                <label class="form-label">Nama Jabatan</label>
+                <input class="form-input" id="fj_nama" type="text" required>
+            </div>
+        </form>
+        <div id="pesanJabatan" class="mt-3"></div>
+      </div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
+        <button type="button" class="btn-success" onclick="simpanJabatan();">Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>
 @endsection
 
 @section('scripts')
 <script>
 const CSRF_TOKEN = '{{ csrf_token() }}';
-const ROUTE = {
+const ROUTE_PEGAWAI = {
     data: "{{ route('master-data.pegawai.data') }}",
     store: "{{ route('master-data.pegawai.store') }}",
     base: "{{ url('/master-data/pegawai') }}",
+};
+const ROUTE_JABATAN = {
+    data: "{{ route('master-data.jabatan.data') }}",
+    store: "{{ route('master-data.jabatan.store') }}",
+    base: "{{ url('/master-data/jabatan') }}",
 };
 const JABATAN_LIST = @json($jabatanList->map(fn($j) => ['id' => $j->id, 'departemen_id' => $j->departemen_id, 'nama' => $j->nama]));
 
@@ -137,6 +233,41 @@ function escapeHtml(text){
     div.innerText = text || '';
     return div.innerHTML;
 }
+
+/* ---------------- Tab Pegawai ---------------- */
+
+const tabelPegawai = pakTabel({
+    body: 'bodyPegawai',
+    kontrol: 'kontrolPegawai',
+    navigasi: 'navPegawai',
+    kolom: 8,
+    kosong: 'Belum ada data pegawai',
+    baris: function(p, i){
+        var tr = document.createElement('tr');
+        var fotoHtml = p.foto
+            ? '<img src="/storage/fotoProfil/'+p.foto+'" class="w-10 h-10 rounded-full object-cover" alt="Foto '+escapeHtml(p.nama)+'">'
+            : '<div class="employee-avatar-fallback" style="width:2.5rem;height:2.5rem;font-size:1rem;">'+escapeHtml(p.nama.charAt(0).toUpperCase())+'</div>';
+        tr.innerHTML =
+            '<td>'+(i+1)+'</td>' +
+            '<td>'+fotoHtml+'</td>' +
+            '<td>'+escapeHtml(p.nik)+'</td>' +
+            '<td>'+escapeHtml(p.nama)+'</td>' +
+            '<td>'+escapeHtml(p.jabatan)+'</td>' +
+            '<td>'+escapeHtml(p.departemen)+'</td>' +
+            '<td class="capitalize">'+escapeHtml(p.akses)+'</td>' +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+        aksi.className = 'flex flex-wrap gap-2';
+        var btnEdit = document.createElement('button');
+        btnEdit.className = 'btn-primary btn-sm min-w-[90px]'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
+        btnEdit.onclick = function(){ bukaEditPegawai(p); };
+        var btnHapus = document.createElement('button');
+        btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
+        btnHapus.onclick = function(){ hapusPegawai(p.id); };
+        aksi.append(btnEdit, btnHapus);
+        return tr;
+    },
+});
 
 function muatOpsiJabatan(jabatanTerpilih){
     var depId = document.getElementById('f_departemen_id').value;
@@ -153,40 +284,10 @@ function muatOpsiJabatan(jabatanTerpilih){
 }
 
 function loadPegawai(){
-    fetch(ROUTE.data, { headers: { 'Accept': 'application/json' } })
+    fetch(ROUTE_PEGAWAI.data, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            var body = document.getElementById('bodyPegawai');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-6">Belum ada data pegawai</td></tr>';
-                return;
-            }
-            res.data.forEach(function(p, i){
-                var tr = document.createElement('tr');
-                var fotoHtml = p.foto
-                    ? '<img src="/storage/fotoProfil/'+p.foto+'" class="w-10 h-10 rounded-full object-cover" alt="Foto '+escapeHtml(p.nama)+'">'
-                    : '<div class="employee-avatar-fallback" style="width:2.5rem;height:2.5rem;font-size:1rem;">'+escapeHtml(p.nama.charAt(0).toUpperCase())+'</div>';
-                tr.innerHTML =
-                    '<td>'+(i+1)+'</td>' +
-                    '<td>'+fotoHtml+'</td>' +
-                    '<td>'+escapeHtml(p.nik)+'</td>' +
-                    '<td>'+escapeHtml(p.nama)+'</td>' +
-                    '<td>'+escapeHtml(p.jabatan)+'</td>' +
-                    '<td>'+escapeHtml(p.departemen)+'</td>' +
-                    '<td class="capitalize">'+escapeHtml(p.akses)+'</td>' +
-                    '<td></td>';
-                var aksi = tr.querySelector('td:last-child');
-                aksi.className = 'flex flex-wrap gap-2';
-                var btnEdit = document.createElement('button');
-                btnEdit.className = 'btn-primary btn-sm min-w-[90px]'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
-                btnEdit.onclick = function(){ bukaEditPegawai(p); };
-                var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-                btnHapus.onclick = function(){ hapusPegawai(p.id); };
-                aksi.append(btnEdit, btnHapus);
-                body.appendChild(tr);
-            });
+            tabelPegawai.set(res.pesan === 'berhasil' ? res.data : []);
         });
 }
 
@@ -235,10 +336,10 @@ function simpanPegawai(){
         formData.append('foto', fileInput.files[0]);
     }
 
-    var url = ROUTE.store;
+    var url = ROUTE_PEGAWAI.store;
     if(id){
         formData.append('_method', 'PUT');
-        url = ROUTE.base + '/' + id;
+        url = ROUTE_PEGAWAI.base + '/' + id;
     }
 
     tanganiResponse(
@@ -259,7 +360,7 @@ function hapusPegawai(id){
     if(!confirm('Yakin ingin menghapus pegawai ini? Akun & data terkait akan hilang.')) return;
     kosongkanPesan('pesanHalaman');
     tanganiResponse(
-        fetch(ROUTE.base + '/' + id, {
+        fetch(ROUTE_PEGAWAI.base + '/' + id, {
             method: 'DELETE',
             headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
         }),
@@ -268,6 +369,111 @@ function hapusPegawai(id){
     );
 }
 
-document.addEventListener('DOMContentLoaded', loadPegawai);
+/* ---------------- Tab Jabatan ---------------- */
+
+const tabelJabatan = pakTabel({
+    body: 'bodyJabatan',
+    kontrol: 'kontrolJabatan',
+    navigasi: 'navJabatan',
+    kolom: 5,
+    kosong: 'Belum ada data jabatan',
+    baris: function(j){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+escapeHtml(j.departemen)+'</td>' +
+            '<td>'+escapeHtml(j.kode)+'</td>' +
+            '<td>'+escapeHtml(j.nama)+'</td>' +
+            '<td>'+j.urutan+'</td>' +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+        aksi.className = 'flex flex-wrap gap-2';
+        var btnEdit = document.createElement('button');
+        btnEdit.className = 'btn-primary btn-sm min-w-[90px]'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
+        btnEdit.onclick = function(){ bukaEditJabatan(j); };
+        var btnHapus = document.createElement('button');
+        btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
+        btnHapus.onclick = function(){ hapusJabatan(j.id); };
+        aksi.append(btnEdit, btnHapus);
+        return tr;
+    },
+});
+
+function loadJabatan(){
+    fetch(ROUTE_JABATAN.data, { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => {
+            tabelJabatan.set(res.pesan === 'berhasil' ? res.data : []);
+        });
+}
+
+function bukaTambahJabatan(){
+    document.getElementById('formJabatan').reset();
+    document.getElementById('jabatan_id').value = '';
+    document.getElementById('judulModalJabatan').textContent = 'Tambah Jabatan';
+    document.getElementById('pesanJabatan').innerHTML = '';
+    pakDropdownSync('fj_departemen_id');
+    pakModalOpen('modalJabatan');
+}
+
+function bukaEditJabatan(j){
+    document.getElementById('formJabatan').reset();
+    document.getElementById('jabatan_id').value = j.id;
+    document.getElementById('judulModalJabatan').textContent = 'Edit Jabatan';
+    document.getElementById('pesanJabatan').innerHTML = '';
+    document.getElementById('fj_departemen_id').value = j.departemen_id;
+    pakDropdownSync('fj_departemen_id');
+    document.getElementById('fj_kode').value = j.kode;
+    document.getElementById('fj_urutan').value = j.urutan;
+    document.getElementById('fj_nama').value = j.nama;
+    pakModalOpen('modalJabatan');
+}
+
+function simpanJabatan(){
+    kosongkanPesan('pesanJabatan');
+    var id = document.getElementById('jabatan_id').value;
+    var body = new URLSearchParams();
+    body.append('departemen_id', document.getElementById('fj_departemen_id').value);
+    body.append('departemen_baru', document.getElementById('fj_departemen_baru').value);
+    body.append('kode', document.getElementById('fj_kode').value);
+    body.append('urutan', document.getElementById('fj_urutan').value);
+    body.append('nama', document.getElementById('fj_nama').value);
+
+    var url = ROUTE_JABATAN.store;
+    if(id){
+        body.append('_method', 'PUT');
+        url = ROUTE_JABATAN.base + '/' + id;
+    }
+
+    tanganiResponse(
+        fetch(url, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanJabatan',
+        function(res){
+            pakModalClose('modalJabatan');
+            loadJabatan();
+        }
+    );
+}
+
+function hapusJabatan(id){
+    if(!confirm('Yakin ingin menghapus jabatan ini?')) return;
+    kosongkanPesan('pesanHalaman');
+    tanganiResponse(
+        fetch(ROUTE_JABATAN.base + '/' + id, {
+            method: 'DELETE',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+        }),
+        'pesanHalaman',
+        function(res){ loadJabatan(); }
+    );
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+    loadPegawai();
+    loadJabatan();
+});
 </script>
 @endsection

@@ -6,17 +6,9 @@ use App\Http\Requests\SimpanJabatanRequest;
 use App\Models\Departemen;
 use App\Models\Jabatan;
 use Illuminate\Http\JsonResponse;
-use Illuminate\View\View;
 
 class JabatanController extends Controller
 {
-    public function index(): View
-    {
-        return view('master-data.jabatan', [
-            'departemenList' => Departemen::orderBy('nama')->get(),
-        ]);
-    }
-
     public function data(): JsonResponse
     {
         $data = Jabatan::with('departemen')

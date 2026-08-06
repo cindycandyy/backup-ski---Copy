@@ -37,12 +37,14 @@
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
+        <div id="kontrolStandar" class="hidden"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
             <thead><tr><th>No</th><th>Jabatan</th><th>Soal</th><th>Tipe</th><th>Status</th><th class="w-28">Aksi</th></tr></thead>
             <tbody id="bodyStandar"><tr><td colspan="6" class="text-center text-muted">Cari NIK dan periode dulu</td></tr></tbody>
         </table>
         </div>
+        <div id="navStandar" class="hidden"></div>
     </div>
 </div>
 @endsection
@@ -69,6 +71,32 @@ function renderStatus(app){
         : '<span class="badge-warning">Belum Approve</span>';
 }
 
+const tabelStandar = pakTabel({
+    body: 'bodyStandar',
+    kontrol: 'kontrolStandar',
+    navigasi: 'navStandar',
+    kolom: 6,
+    kosong: 'Data belum dibuat',
+    baris: function(s, i){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+(i+1)+'</td>' +
+            '<td>'+escapeHtml(s.nama_jabatan || '-')+'</td>' +
+            '<td>'+escapeHtml(s.soal)+'</td>' +
+            '<td>'+escapeHtml(s.tipe)+'</td>' +
+            '<td>'+renderStatus(s.app)+'</td>' +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+        if(s.app !== 'y'){
+            var btnHapus = document.createElement('button');
+            btnHapus.className = 'btn-danger btn-aksi'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
+            btnHapus.onclick = function(){ hapusStandar(s.id); };
+            aksi.appendChild(btnHapus);
+        }
+        return tr;
+    },
+});
+
 function cari(){
     var nik = document.getElementById('cariNik').value;
     var periode = document.getElementById('cariPeriode').value;
@@ -77,30 +105,11 @@ function cari(){
     })
     .then(r => r.json())
     .then(res => {
-        var body = document.getElementById('bodyStandar');
-        body.innerHTML = '';
-        if(res.pesan !== 'berhasil' || res.data.length === 0){
-            body.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Data belum dibuat</td></tr>';
-            return;
-        }
-        res.data.forEach(function(s, i){
-            var tr = document.createElement('tr');
-            tr.innerHTML =
-                '<td>'+(i+1)+'</td>' +
-                '<td>'+escapeHtml(s.nama_jabatan || '-')+'</td>' +
-                '<td>'+escapeHtml(s.soal)+'</td>' +
-                '<td>'+escapeHtml(s.tipe)+'</td>' +
-                '<td>'+renderStatus(s.app)+'</td>' +
-                '<td></td>';
-            var aksi = tr.querySelector('td:last-child');
-            if(s.app !== 'y'){
-                var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn-danger btn-aksi'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-                btnHapus.onclick = function(){ hapusStandar(s.id); };
-                aksi.appendChild(btnHapus);
-            }
-            body.appendChild(tr);
-        });
+        // Kontrol pagination baru ditampilkan setelah pencarian dijalankan --
+        // sebelum itu tabel cuma berisi ajakan "Cari NIK dan periode dulu".
+        document.getElementById('kontrolStandar').classList.remove('hidden');
+        document.getElementById('navStandar').classList.remove('hidden');
+        tabelStandar.set(res.pesan === 'berhasil' ? res.data : []);
     });
 }
 

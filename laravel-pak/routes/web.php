@@ -129,8 +129,9 @@ Route::middleware('auth')->group(function () {
             Route::delete('/{pegawai}', [PegawaiController::class, 'destroy'])->name('destroy');
         });
 
+        // Halaman Jabatan digabung jadi tab di dalam halaman Data Pegawai --
+        // tidak ada route index tersendiri, hanya endpoint data/CRUD-nya.
         Route::prefix('jabatan')->name('jabatan.')->group(function () {
-            Route::get('/', [JabatanController::class, 'index'])->name('index');
             Route::get('/data', [JabatanController::class, 'data'])->name('data');
             Route::post('/', [JabatanController::class, 'store'])->name('store');
             Route::put('/{jabatan}', [JabatanController::class, 'update'])->name('update');

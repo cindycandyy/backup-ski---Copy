@@ -64,6 +64,7 @@
                 <div class="flex justify-end mb-3">
                     <button type="button" class="btn-primary btn-sm" onclick="bukaIsiKpi(null);">+ Tambah KPI Baru</button>
                 </div>
+                <div id="kontrolKpi"></div>
                 <div class="overflow-x-auto">
                 <table id="tableKpi" class="table-modern table-kpi-lega" style="width:100%">
                     <thead>
@@ -89,6 +90,7 @@
                     </tfoot>
                 </table>
                 </div>
+                <div id="navKpi"></div>
             </div>
             <div x-show="tab === 'wajib'">
                 <p class="text-sm text-slate-500 mb-4">Indikator berikut berlaku untuk seluruh karyawan. Setiap indikator menentukan apakah pencapaiannya berdampak pada reward (penghargaan), punishment (sanksi), atau keduanya.</p>
@@ -355,22 +357,23 @@ function renderBaris(k){
     return tr;
 }
 
-function renderTabelKpi(data){
-    var body = document.getElementById('bodyKpi');
-    body.innerHTML = '';
-    if(data.length === 0){
-        body.innerHTML = '<tr><td colspan="7" class="text-center text-muted">Belum ada data KPI</td></tr>';
-        return;
-    }
-    data.forEach(function(item){ body.appendChild(renderBaris(item)); });
-}
+const tabelKpi = pakTabel({
+    body: 'bodyKpi',
+    kontrol: 'kontrolKpi',
+    navigasi: 'navKpi',
+    kolom: 7,
+    kosong: 'Belum ada data KPI',
+    baris: function(item){ return renderBaris(item); },
+});
 
 function loadKpiIndividu(){
     fetch(ROUTE.data + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
             if(res.pesan === 'berhasil'){
-                renderTabelKpi(res.data);
+                tabelKpi.set(res.data);
+                // Total tetap dari respons server (seluruh data), BUKAN dihitung dari
+                // baris yang tampil -- ini total capaian setahun, bukan subtotal halaman.
                 document.getElementById('totalBobot').textContent = parseFloat(res.total_bobot).toFixed(2)+'%';
                 document.getElementById('totalPencapaian').textContent = parseFloat(res.total_pencapaian).toFixed(2)+'%';
             }
