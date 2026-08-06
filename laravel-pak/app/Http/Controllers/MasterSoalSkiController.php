@@ -36,6 +36,7 @@ class MasterSoalSkiController extends Controller
                 'id' => $s->id,
                 'periode' => $s->periode,
                 'soal' => $s->soal,
+                'tipe_ski_id' => $s->tipe_ski_id,
                 'tipe' => $s->tipeSki->tipe,
                 'iddep' => $s->iddep,
                 'nik' => $s->nik,

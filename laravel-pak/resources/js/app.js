@@ -68,6 +68,9 @@ Alpine.data('pakDropdown', function (selectId, placeholder) {
  */
 Alpine.store('tabPegawai', { aktif: 'pegawai' });
 
+/** Store tab halaman Soal & Kategori Soft Competency -- alasan sama seperti tabPegawai. */
+Alpine.store('tabSoftComp', { aktif: 'soal' });
+
 Alpine.start();
 
 /**

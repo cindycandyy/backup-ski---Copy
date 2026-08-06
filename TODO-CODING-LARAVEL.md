@@ -151,21 +151,31 @@ Referensi kode lama: `master_soalhard.php`, `standard_kkj*.php` (cek juga apakah
 
 Referensi kode lama: `fungsiNilai.php`, `filterOutlier.php`, `master_soal.php`, `standard_kkj.php`, `penilaian_admin.php`, `prosesNilai1.php`, `hasilNilai.php`, `hasilNilaidownloadExport.php`, view `vw_hasilnilai`.
 
-- [ ] **BLOCKING**: review aturan bisnis fallback `±2` (saat IQR=0) di `filterOutlier.php` bersama stakeholder domain (atasan/SDM) — dapatkan jawaban tertulis kenapa angka itu dipilih, apakah pernah divalidasi. Jangan lanjut ke Service class final sebelum ini selesai.
+- [ ] **BLOCKING (MASIH TERBUKA)**: review aturan bisnis fallback `±2` (saat IQR=0) di `filterOutlier.php` bersama stakeholder domain (atasan/SDM) — dapatkan jawaban tertulis kenapa angka itu dipilih, apakah pernah divalidasi. Jangan lanjut ke Service class final sebelum ini selesai.
+- [x] **Irisan A (selesai + teruji) — Tahap penyiapan data, sengaja MENGHINDARI item blocking di atas.** Yang dibangun hanya bagian yang tidak menyentuh kalkulasi nilai sama sekali: Manage Soal & Jawaban (termasuk kategori kompetensi), Standar KKJ, dan monitor Status Penilaian. **Hasil Penilaian + Proses Penilaian (agregasi) TIDAK dibangun** — keduanya bergantung pada `hitungSoftKKJ`/`hitungRataTanpaOutlier` yang masih menunggu review. Di UI, Hasil Penilaian tampil sebagai kartu "Segera Hadir" supaya jelas belum ada, bukan terlewat.
+- [x] Migration skema Soft/KKJ konsolidasi: `tipe_soft_comp`, `soal_soft_comp`, `jawaban_soft_comp`, `standar_soft_comp` (penamaan bersih tanpa suffix `2`, FK antar tabel, `cascadeOnDelete` dari soal ke jawaban+standar)
+- [x] **Penyederhanaan disengaja vs `standarpeg2` lama**: sistem lama menyimpan `idjabatan` + `iddep` + SALINAN TEKS nama jabatan (denormalisasi). Di Laravel cukup `jabatan_id` — departemen dibaca lewat relasi `Jabatan->departemen`. Konsisten dgn modul Data Pegawai & Jabatan.
+- [x] **Perubahan aturan disengaja — pengisian otomatis nilai Std**: sistem lama menebak std dari TEKS nama jabatan (`stripos` "Manager"/"Kabag"/"Kasi"/dst di `standard_kkj_add.php:2-21`); jabatan yang namanya tidak persis cocok diam-diam dapat `std=0` alias tidak ikut dinilai sama sekali. Diganti memakai kolom `jabatan.urutan` yang memang sudah jadi penanda jenjang resmi. **Perhatikan kedua skala berlawanan arah** (`urutan` 1 = paling senior, `std` 5 = paling senior) sehingga nilainya dibalik: `StandarSoftComp::usulanStd()`. Hasilnya cuma usulan awal — SDM tetap bisa mengubah std per baris.
+- [x] Model `TipeSoftComp`, `SoalSoftComp`, `JawabanSoftComp`, `StandarSoftComp` + scope `berlaku()` (menggantikan literal `std != 0` yang tersebar di banyak query sistem lama) + `SoftCompMasterSeeder`
+- [x] `SoalSoftCompController` (CRUD kategori + CRUD soal + generate/replace 4 opsi skala sekaligus, pola sama dgn `MasterSoalSkiController::simpanJawabanSkala`), `StandarSoftCompController` (tambah massal matriks jabatan × soal dgn dedupe, ubah std, hapus), `StatusPenilaianSoftCompController` (monitor read-only)
+- [x] View: `soft-comp/index` (kartu sub-menu), `soft-comp/master-soal/index` (2 tab Soal + Kategori dalam 1 halaman, pola `$store` Alpine yg sama dgn Data Pegawai & Jabatan), `soft-comp/standar/index`, `soft-comp/status/index` — semuanya memakai komponen yang sudah ada (`pakTabel`, `pakTombolIkon`, `pakKonfirmasi`, `pakDropdown`), tanpa CSS/helper JS baru
+- [x] **Catatan jujur di UI**: kolom "Sudah Menilai" di halaman Status Penilaian selalu 0 dan diberi keterangan eksplisit, karena tabel penilaiannya memang belum ada — angkanya sengaja tidak dikarang supaya tidak terlihat seolah sudah ada penilaian masuk
+- [ ] **Sisa Fase 4 (menunggu blocking di atas selesai)**: `OutlierCalculator` + `SoftKkjScoreCalculator` beserta unit test, tabel `penilaian_detail` (normalisasi kolom wide `penilai1..penilai10`), script migrasi data UNPIVOT, form pengisian nilai oleh penilai, agregasi (`prosesNilai.php`), dan Hasil Penilaian + export
 - [ ] Desain tabel `penilaian_detail(id, nik, modul, periode, soal_id, penilai_ke, penilai_nik, nilai, created_at)` — migration
 - [ ] Script migrasi data one-time: UNPIVOT kolom wide `penilai1..penilai8` (dan varian Hard kalau ada dari Fase 3) → baris `penilaian_detail`, skip nilai null/kosong/≤0 (ikuti filter existing di `hitungRataTanpaOutlier`)
 - [ ] Buat `Services/OutlierCalculator.php` — port `hitungRataTanpaOutlier()` **dengan unit test** (test kasus: n<4, n>=4, IQR=0 fallback, nilai null/kosong di-skip)
 - [ ] Buat `Services/SoftKkjScoreCalculator.php` — port `hitungSoftKKJ()`, baca dari `penilaian_detail` (bukan kolom wide), **dengan unit test**
 - [ ] Regression test: jalankan kalkulasi Laravel vs hasil PHP lama untuk data historis riil, cocokkan angka, dokumentasikan selisih (jika ada) dan penjelasannya
-- [ ] Migration skema Soft/KKJ konsolidasi lainnya (`soal`, `jawaban`, `tipe`, `standarpeg2`, dst — audit dulu)
-- [ ] Model + Controller + view: Master Soal & Jawaban KKJ
-- [ ] Model + Controller + view: Standar KKJ
-- [ ] Model + Controller + view: Proses Penilaian (assignment penilai, mirip pola `menilai_ski` tapi utk Soft)
-- [ ] Model + Controller + view: Hasil Penilaian + export asli
+- [x] Migration skema Soft/KKJ konsolidasi lainnya (`soal`, `jawaban`, `tipe`, `standarpeg2`) — selesai di Irisan A
+- [x] Model + Controller + view: Master Soal & Jawaban KKJ — selesai di Irisan A
+- [x] Model + Controller + view: Standar KKJ — selesai di Irisan A
+- [x] Assignment penilai Soft Competency — sudah ada sebelumnya (`penilai_soft_comp`, s.d. 8 penilai/pegawai/periode) di menu Master Data
+- [ ] Model + Controller + view: Proses Penilaian (form pengisian nilai oleh penilai + agregasi) — **menunggu blocking outlier**
+- [ ] Model + Controller + view: Hasil Penilaian + export asli — **menunggu blocking outlier**
 - [ ] Deploy staging, uji 1 siklus penuh, bandingkan hasil dengan periode sebelumnya di sistem lama
 - [ ] Rollout, **nonaktifkan versi PHP lama modul Soft/KKJ**
 
-**Kriteria selesai Fase 4**: aturan outlier sudah direview & terdokumentasi tertulis dari stakeholder, hasil kalkulasi Laravel vs PHP lama cocok pada data historis riil (atau selisih terjelaskan).
+**Kriteria selesai Fase 4**: aturan outlier sudah direview & terdokumentasi tertulis dari stakeholder, hasil kalkulasi Laravel vs PHP lama cocok pada data historis riil (atau selisih terjelaskan). **Progres saat ini**: Irisan A (penyiapan data — soal/kategori/standar/monitor status) selesai & teruji; alur penilaian dan hasil masih diblokir review aturan `±2`.
 
 ---
 

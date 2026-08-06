@@ -87,11 +87,11 @@ $menuKpiSoftcomp = [
     ['route' => 'ski.hasil.index', 'title' => 'Hasil Penilaian KPI SoftComp', 'desc' => 'Rekap nilai akhir per kuartal, export PDF/Excel.', 'icon' => '📈'],
 ];
 $menuAssignment = [
+    ['route' => 'soft-comp.index', 'title' => 'Soft Competency (KKJ)', 'desc' => 'Kelola soal & kategori kompetensi, standar KKJ, dan status penilaian.', 'icon' => '🤝'],
     ['route' => 'ski.menilai.index', 'title' => 'Assignment Penilai KPI SoftComp', 'desc' => 'Atur siapa menilai dan menyetujui siapa per periode.', 'icon' => '🧑‍🤝‍🧑'],
     ['route' => 'master-data.index', 'title' => 'Master Data', 'desc' => 'Kelola Pegawai, Jabatan, Assignment Soft Competency, Reset, dan Setting.', 'icon' => '🗃️'],
 ];
 $menuSegeraHadir = [
-    ['title' => 'Soft Competency', 'desc' => 'Manage soal, standar KKJ, proses dan hasil penilaian.', 'icon' => '🤝'],
     ['title' => 'Hard Competency', 'desc' => 'Manage soal, proses dan hasil penilaian kompetensi hard.', 'icon' => '📝'],
     ['title' => 'Reset Penilaian', 'desc' => 'Reset ulang siklus penilaian untuk periode tertentu.', 'icon' => '♻️'],
     ['title' => 'Pengaturan Hard Competency & Umum', 'desc' => 'Konfigurasi sistem dan parameter Hard Competency.', 'icon' => '⚙️'],

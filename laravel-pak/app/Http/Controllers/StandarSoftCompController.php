@@ -1,0 +1,159 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Departemen;
+use App\Models\Jabatan;
+use App\Models\SoalSoftComp;
+use App\Models\StandarSoftComp;
+use App\Models\TipeSoftComp;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+/**
+ * Standar KKJ -- port standard_kkj.php, standard_kkj_add.php, ubahStdKKJ.php.
+ *
+ * Menyimpan nilai standar (1-5) yang diharapkan untuk tiap kombinasi soal x jabatan.
+ * Seperti sistem lama, standar berlaku global (tidak per periode).
+ */
+class StandarSoftCompController extends Controller
+{
+    public function index(): View
+    {
+        return view('soft-comp.standar.index', [
+            'departemenList' => Departemen::orderBy('nama')->get(),
+            'tipeList' => TipeSoftComp::orderBy('urutan')->orderBy('id')->get(),
+        ]);
+    }
+
+    public function data(Request $request): JsonResponse
+    {
+        $departemenId = $request->query('departemen_id');
+
+        $data = StandarSoftComp::with(['soal.tipe', 'jabatan.departemen'])
+            ->when($departemenId, fn ($q, $dep) => $q->whereHas('jabatan', fn ($j) => $j->where('departemen_id', $dep)))
+            ->get()
+            // Urut jabatan (senior dulu) lalu soal; keduanya di relasi, jadi diurutkan
+            // di PHP setelah eager-load -- bukan orderBy SQL yang butuh join manual.
+            ->sortBy(fn (StandarSoftComp $s) => sprintf(
+                '%05d-%05d',
+                $s->jabatan->urutan ?? 0,
+                $s->soal->urutan ?? 0
+            ))
+            ->values()
+            ->map(fn (StandarSoftComp $s) => [
+                'id' => $s->id,
+                'jabatan' => $s->jabatan->nama ?? '-',
+                'departemen' => $s->jabatan->departemen->nama ?? '-',
+                'kompetensi' => $s->soal->kompetensi ?? '-',
+                'tipe' => $s->soal->tipe->nama ?? '-',
+                'std' => $s->std,
+            ]);
+
+        return response()->json(['pesan' => 'berhasil', 'data' => $data]);
+    }
+
+    /**
+     * Daftar jabatan + soal untuk modal tambah massal. Tiap jabatan membawa `usulan_std`
+     * supaya kolom Std di form sudah terisi otomatis, dan tiap soal membawa `inti`
+     * supaya soal Kompetensi Inti bisa tercentang otomatis (ikut sistem lama).
+     */
+    public function opsi(Request $request): JsonResponse
+    {
+        $departemenId = $request->query('departemen_id');
+
+        $jabatan = Jabatan::query()
+            ->when($departemenId, fn ($q, $dep) => $q->where('departemen_id', $dep))
+            ->orderBy('urutan')->orderBy('nama')->get()
+            ->map(fn (Jabatan $j) => [
+                'id' => $j->id,
+                'nama' => $j->nama,
+                'urutan' => $j->urutan,
+                'usulan_std' => StandarSoftComp::usulanStd($j->urutan),
+            ]);
+
+        $soal = SoalSoftComp::with('tipe')->orderBy('urutan')->orderBy('id')->get()
+            ->map(fn (SoalSoftComp $s) => [
+                'id' => $s->id,
+                'kompetensi' => $s->kompetensi,
+                'tipe' => $s->tipe->nama ?? '-',
+                'inti' => $s->tipe?->isInti() ?? false,
+            ]);
+
+        return response()->json(['pesan' => 'berhasil', 'jabatan' => $jabatan, 'soal' => $soal]);
+    }
+
+    /**
+     * Simpan massal: kombinasi (jabatan terpilih x soal terpilih). Baris yang sudah ada
+     * DILEWATI, bukan ditimpa -- meniru dedupe guard di standard_kkj_add.php:43, supaya
+     * std yang sudah disesuaikan manual oleh SDM tidak tertimpa usulan otomatis.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'jabatan_id' => ['required', 'array', 'min:1'],
+            'jabatan_id.*' => ['integer', 'exists:jabatan,id'],
+            'soal_id' => ['required', 'array', 'min:1'],
+            'soal_id.*' => ['integer', 'exists:soal_soft_comp,id'],
+        ], [
+            'jabatan_id.required' => 'Pilih minimal satu jabatan.',
+            'soal_id.required' => 'Pilih minimal satu soal.',
+        ]);
+
+        $jabatanList = Jabatan::whereIn('id', $validated['jabatan_id'])->get();
+
+        $ditambah = 0;
+        $dilewati = 0;
+
+        foreach ($jabatanList as $jabatan) {
+            foreach ($validated['soal_id'] as $soalId) {
+                $sudahAda = StandarSoftComp::where('soal_soft_comp_id', $soalId)
+                    ->where('jabatan_id', $jabatan->id)
+                    ->exists();
+
+                if ($sudahAda) {
+                    $dilewati++;
+
+                    continue;
+                }
+
+                StandarSoftComp::create([
+                    'soal_soft_comp_id' => $soalId,
+                    'jabatan_id' => $jabatan->id,
+                    'std' => StandarSoftComp::usulanStd($jabatan->urutan),
+                ]);
+                $ditambah++;
+            }
+        }
+
+        return response()->json([
+            'pesan' => 'berhasil',
+            'ditambah' => $ditambah,
+            'dilewati' => $dilewati,
+        ]);
+    }
+
+    /** Hanya `std` yang bisa diubah -- pasangan soal x jabatan-nya tetap. */
+    public function update(Request $request, StandarSoftComp $standar): JsonResponse
+    {
+        $validated = $request->validate([
+            'std' => ['required', 'integer', 'min:0', 'max:'.StandarSoftComp::STD_MAKS],
+        ], [
+            'std.required' => 'Nilai standar wajib diisi.',
+            'std.min' => 'Nilai standar minimal 0 (0 = tidak berlaku).',
+            'std.max' => 'Nilai standar maksimal '.StandarSoftComp::STD_MAKS.'.',
+        ]);
+
+        $standar->update($validated);
+
+        return response()->json(['pesan' => 'berhasil', 'id' => $standar->id]);
+    }
+
+    public function destroy(StandarSoftComp $standar): JsonResponse
+    {
+        $standar->delete();
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
+}

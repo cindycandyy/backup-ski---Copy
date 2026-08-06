@@ -15,7 +15,10 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResetPenilaianController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SkiEvidenceController;
+use App\Http\Controllers\SoalSoftCompController;
 use App\Http\Controllers\StandarSkiController;
+use App\Http\Controllers\StandarSoftCompController;
+use App\Http\Controllers\StatusPenilaianSoftCompController;
 use App\Http\Controllers\VerifikasiSkiController;
 use Illuminate\Support\Facades\Route;
 
@@ -114,6 +117,46 @@ Route::middleware('auth')->group(function () {
             Route::get('/detail-soal', [HasilPenilaianSkiController::class, 'detailSoal'])->name('detail-soal');
             Route::get('/export/pdf', [HasilPenilaianSkiController::class, 'exportPdf'])->name('export.pdf');
             Route::get('/export/excel', [HasilPenilaianSkiController::class, 'exportExcel'])->name('export.excel');
+        });
+    });
+
+    /*
+     * Modul Soft Competency (KKJ) -- Fase 4, BARU SEBAGIAN.
+     * Yang ada di sini cuma tahap penyiapan data (soal/kategori/standar) + monitor status.
+     * Hasil Penilaian belum dibangun: rumus outlier-nya masih menunggu review stakeholder
+     * (lihat TODO-CODING-LARAVEL.md). Jangan tambahkan route hasil/skoring sebelum itu selesai.
+     */
+    Route::middleware('role:admin')->prefix('soft-comp')->name('soft-comp.')->group(function () {
+        Route::get('/', fn () => view('soft-comp.index'))->name('index');
+
+        Route::prefix('master-soal')->name('master-soal.')->group(function () {
+            Route::get('/', [SoalSoftCompController::class, 'index'])->name('index');
+
+            Route::get('/tipe/data', [SoalSoftCompController::class, 'dataTipe'])->name('tipe.data');
+            Route::post('/tipe', [SoalSoftCompController::class, 'storeTipe'])->name('tipe.store');
+            Route::put('/tipe/{tipe}', [SoalSoftCompController::class, 'updateTipe'])->name('tipe.update');
+            Route::delete('/tipe/{tipe}', [SoalSoftCompController::class, 'destroyTipe'])->name('tipe.destroy');
+
+            Route::get('/data', [SoalSoftCompController::class, 'dataSoal'])->name('data');
+            Route::post('/', [SoalSoftCompController::class, 'store'])->name('store');
+            Route::put('/{soal}', [SoalSoftCompController::class, 'update'])->name('update');
+            Route::delete('/{soal}', [SoalSoftCompController::class, 'destroy'])->name('destroy');
+            Route::get('/{soal}/jawaban', [SoalSoftCompController::class, 'dataJawaban'])->name('jawaban.data');
+            Route::post('/{soal}/jawaban', [SoalSoftCompController::class, 'simpanJawabanSkala'])->name('jawaban.store');
+        });
+
+        Route::prefix('standar')->name('standar.')->group(function () {
+            Route::get('/', [StandarSoftCompController::class, 'index'])->name('index');
+            Route::get('/data', [StandarSoftCompController::class, 'data'])->name('data');
+            Route::get('/opsi', [StandarSoftCompController::class, 'opsi'])->name('opsi');
+            Route::post('/', [StandarSoftCompController::class, 'store'])->name('store');
+            Route::put('/{standar}', [StandarSoftCompController::class, 'update'])->name('update');
+            Route::delete('/{standar}', [StandarSoftCompController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('status')->name('status.')->group(function () {
+            Route::get('/', [StatusPenilaianSoftCompController::class, 'index'])->name('index');
+            Route::get('/data', [StatusPenilaianSoftCompController::class, 'data'])->name('data');
         });
     });
 
