@@ -1,1 +1,92 @@
 import './bootstrap';
+import Alpine from 'alpinejs';
+import { createElement as createIcon, Eye, Pencil, Upload, Trash2, FileText, SquarePen, Check, X, Bell, Search } from 'lucide';
+
+window.Alpine = Alpine;
+
+/**
+ * Ikon inline (Lucide) untuk tombol kolom Aksi -- dipakai lewat window.pakIcon(NamaIkon)
+ * di renderBaris()/loadX() dst, mis. btn.innerHTML = pakIcon(Eye) + ' Lihat Detail'.
+ * window.LucideIcons dipakai supaya nama ikon bisa dirujuk dari <script> halaman
+ * tanpa perlu import ES module di tiap file Blade.
+ */
+window.LucideIcons = { Eye, Pencil, Upload, Trash2, FileText, SquarePen, Check, X, Bell, Search };
+
+window.pakIcon = function (iconNode) {
+    return createIcon(iconNode, { width: 16, height: 16, class: 'inline-block shrink-0' }).outerHTML;
+};
+
+/**
+ * Komponen dropdown custom -- menggantikan tampilan panel <option> native (yang
+ * tidak bisa di-style CSS sama sekali di semua browser) dengan panel Tailwind biasa.
+ * Pola "progressive enhancement": <select> asli TETAP ADA di DOM (disembunyikan via
+ * .sr-only) sebagai satu-satunya sumber kebenaran nilai/opsi -- semua kode JS existing
+ * yang membaca document.getElementById(id).value, atau mengisi opsi via appendChild
+ * (mis. muatOpsiPenilai()), tetap bekerja tanpa perubahan sama sekali.
+ */
+Alpine.data('pakDropdown', function (selectId, placeholder) {
+    return {
+        selectId: selectId,
+        placeholder: placeholder || '-- Pilih --',
+        open: false,
+        value: '',
+        label: '',
+        options: [],
+        init() {
+            this.baca();
+            this.$el.setAttribute('data-pak-dropdown', selectId);
+        },
+        baca() {
+            var select = document.getElementById(this.selectId);
+            if (!select) return;
+            this.options = Array.from(select.options).map(function (o) {
+                return { value: o.value, text: o.textContent };
+            });
+            this.value = select.value;
+            var selected = select.options[select.selectedIndex];
+            this.label = (selected && selected.value !== '') ? selected.textContent : '';
+        },
+        toggle() {
+            this.open = !this.open;
+        },
+        pilih(value) {
+            var select = document.getElementById(this.selectId);
+            if (!select) return;
+            select.value = value;
+            select.dispatchEvent(new Event('change'));
+            this.baca();
+            this.open = false;
+        },
+    };
+});
+
+Alpine.start();
+
+/**
+ * Helper global pengganti new bootstrap.Modal(el).show()/.hide() (Bootstrap JS
+ * sudah dilepas -- modal sekarang dikendalikan Alpine x-data="{ open: false }" x-show="open").
+ * Dipanggil dari onclick inline & callback fetch sukses di berbagai halaman, tanpa
+ * perlu mengubah logic bisnis yang sudah ada di masing-masing view.
+ */
+window.pakModalOpen = function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    Alpine.$data(el).open = true;
+};
+
+window.pakModalClose = function (id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    Alpine.$data(el).open = false;
+};
+
+/**
+ * Dipanggil setelah kode existing men-set select.value atau select.options secara
+ * programatik (mis. bukaIsiKpi() mengisi value edit, muatOpsiPenilai() mengisi ulang
+ * opsi via appendChild) -- supaya tampilan dropdown custom ikut sinkron.
+ */
+window.pakDropdownSync = function (selectId) {
+    var el = document.querySelector('[data-pak-dropdown="' + selectId + '"]');
+    if (!el) return;
+    Alpine.$data(el).baca();
+};

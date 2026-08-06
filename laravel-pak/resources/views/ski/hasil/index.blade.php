@@ -1,31 +1,36 @@
 @extends('layouts.app')
 
-@section('title', 'Hasil Penilaian SKI - PAK Laravel')
+@section('title', 'Hasil Penilaian KPI SoftComp - PAK Laravel')
+
+@section('page-title', 'Hasil Penilaian KPI SoftComp')
+@section('page-subtitle', 'Rekap nilai akhir per kuartal')
+@section('page-actions')
+    <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
+@endsection
 
 @section('content')
-<div class="card shadow-sm mb-3">
-    <div class="card-header"><h5 class="mb-0">Hasil Penilaian SKI per Kuartal</h5></div>
+<div class="card mb-6">
     <div class="card-body">
-        <div class="row g-2 mb-3 align-items-end">
-            <div class="col-auto">
+        <div class="flex flex-wrap items-end gap-3 mb-5">
+            <div>
                 <label class="form-label">Periode</label>
-                <input class="form-control" id="cariPeriode" type="number" value="{{ now()->year }}">
+                <input class="form-input w-32" id="cariPeriode" type="number" value="{{ now()->year }}">
             </div>
-            <div class="col-auto">
+            <div>
                 <label class="form-label">Departemen</label>
-                <input class="form-control" id="cariDepartemen" type="text" placeholder="Kosongkan = semua departemen">
+                <input class="form-input w-64" id="cariDepartemen" type="text" placeholder="Kosongkan = semua departemen">
             </div>
-            <div class="col-auto">
-                <button type="button" class="btn btn-primary" onclick="loadRekap();">Cari</button>
+            <div>
+                <button type="button" class="btn-primary" onclick="loadRekap();">Cari</button>
             </div>
-            <div class="col-auto ms-auto">
-                <a id="linkExportPdf" href="#" class="btn btn-outline-danger" target="_blank">Export PDF</a>
-                <a id="linkExportExcel" href="#" class="btn btn-outline-success">Export Excel</a>
+            <div class="ml-auto flex gap-2">
+                <a id="linkExportPdf" href="#" class="btn-outline-danger" target="_blank">Export PDF</a>
+                <a id="linkExportExcel" href="#" class="btn-outline-success">Export Excel</a>
             </div>
         </div>
         <div id="pesanRekap" class="mb-3"></div>
-        <div class="table-responsive">
-        <table class="table table-hover" style="width:100%">
+        <div class="overflow-x-auto">
+        <table class="table-modern" style="width:100%">
             <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Q4</th><th>Rata2</th></tr></thead>
             <tbody id="bodyRekap"></tbody>
         </table>
@@ -33,10 +38,10 @@
     </div>
 </div>
 
-<div class="card shadow-sm" id="panelDetail" style="display:none;">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0" id="judulDetail">Detail Nilai</h5>
-        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="tutupPanel();">Tutup</button>
+<div class="card" id="panelDetail" style="display:none;">
+    <div class="card-header flex items-center justify-between">
+        <span id="judulDetail">Detail Nilai</span>
+        <button type="button" class="btn-secondary btn-sm" onclick="tutupPanel();">Tutup</button>
     </div>
     <div class="card-body">
         <div id="isiDetail"></div>
@@ -86,7 +91,7 @@ function loadRekap(){
             var body = document.getElementById('bodyRekap');
             body.innerHTML = '';
             if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="9" class="text-center text-muted">Tidak ada data hasil penilaian</td></tr>';
+                body.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-6">Tidak ada data hasil penilaian</td></tr>';
                 return;
             }
             res.data.forEach(function(r){
@@ -96,11 +101,11 @@ function loadRekap(){
                     '<td>'+escapeHtml(r.nama)+'</td>' +
                     '<td>'+escapeHtml(r.jabatan)+'</td>' +
                     '<td>'+escapeHtml(r.departemen)+'</td>' +
-                    '<td><span class="link-primary" style="cursor:pointer" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q1\')">'+r.q1.toFixed(2)+'</span></td>' +
-                    '<td><span class="link-primary" style="cursor:pointer" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q2\')">'+r.q2.toFixed(2)+'</span></td>' +
-                    '<td><span class="link-primary" style="cursor:pointer" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q3\')">'+r.q3.toFixed(2)+'</span></td>' +
-                    '<td><span class="link-primary" style="cursor:pointer" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q4\')">'+r.q4.toFixed(2)+'</span></td>' +
-                    '<td><b><span class="link-primary" style="cursor:pointer" onclick="bukaDetailKuartal(\''+r.nik+'\')">'+r.rata2.toFixed(2)+'</span></b></td>';
+                    '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q1\')">'+r.q1.toFixed(2)+'</span></td>' +
+                    '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q2\')">'+r.q2.toFixed(2)+'</span></td>' +
+                    '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q3\')">'+r.q3.toFixed(2)+'</span></td>' +
+                    '<td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+r.nik+'\',\'Q4\')">'+r.q4.toFixed(2)+'</span></td>' +
+                    '<td><span class="text-teal-700 font-bold cursor-pointer hover:underline" onclick="bukaDetailKuartal(\''+r.nik+'\')">'+r.rata2.toFixed(2)+'</span></td>';
                 body.appendChild(tr);
             });
         });
@@ -116,12 +121,12 @@ function bukaDetailKuartal(nik){
         .then(r => r.json())
         .then(res => {
             if(res.pesan !== 'berhasil') return;
-            var html = '<table class="table"><thead><tr><th>Kuartal</th><th>Rata-rata</th></tr></thead><tbody>';
+            var html = '<table class="table-modern"><thead><tr><th>Kuartal</th><th>Rata-rata</th></tr></thead><tbody>';
             res.per_kuartal.forEach(function(k){
-                html += '<tr><td><span class="link-primary" style="cursor:pointer" onclick="bukaDetailSoal(\''+nik+'\',\''+k.quarter+'\')">'+k.quarter+'</span></td><td>'+k.rata2.toFixed(2)+'</td></tr>';
+                html += '<tr><td><span class="text-teal-600 font-medium cursor-pointer hover:underline" onclick="bukaDetailSoal(\''+nik+'\',\''+k.quarter+'\')">'+k.quarter+'</span></td><td>'+k.rata2.toFixed(2)+'</td></tr>';
             });
-            html += '<tr style="font-weight:bold;background:#f8f9fa"><td>RATA-RATA TAHUNAN</td><td>'+res.rata_tahunan.toFixed(2)+'</td></tr>';
-            html += '</tbody></table><p class="text-muted small">Klik kuartal untuk melihat rincian per soal.</p>';
+            html += '<tr class="font-bold bg-slate-50"><td>RATA-RATA TAHUNAN</td><td>'+res.rata_tahunan.toFixed(2)+'</td></tr>';
+            html += '</tbody></table><p class="text-muted text-sm mt-2">Klik kuartal untuk melihat rincian per soal.</p>';
             document.getElementById('isiDetail').innerHTML = html;
         });
 }
@@ -140,11 +145,11 @@ function bukaDetailSoal(nik, quarter){
                 document.getElementById('isiDetail').innerHTML = '<p class="text-muted">Belum ada nilai terverifikasi untuk kuartal ini.</p>';
                 return;
             }
-            var html = '<table class="table"><thead><tr><th>Tipe</th><th>Soal</th><th>Nilai</th></tr></thead><tbody>';
+            var html = '<table class="table-modern"><thead><tr><th>Tipe</th><th>Soal</th><th>Nilai</th></tr></thead><tbody>';
             res.items.forEach(function(s){
                 html += '<tr><td>'+escapeHtml(s.tipe)+'</td><td>'+escapeHtml(s.soal)+'</td><td>'+s.nilai.toFixed(2)+'</td></tr>';
             });
-            html += '<tr style="font-weight:bold;background:#f8f9fa"><td colspan="2">TOTAL / RATA-RATA</td><td>'+res.rata2.toFixed(2)+'</td></tr>';
+            html += '<tr class="font-bold bg-slate-50"><td colspan="2">TOTAL / RATA-RATA</td><td>'+res.rata2.toFixed(2)+'</td></tr>';
             html += '</tbody></table>';
             document.getElementById('isiDetail').innerHTML = html;
         });

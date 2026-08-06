@@ -1,15 +1,20 @@
 @extends('layouts.app')
 
-@section('title', 'Standar SKI - PAK Laravel')
+@section('title', 'Standar KPI SoftComp - PAK Laravel')
+
+@section('page-title', 'Standar KPI SoftComp')
+@section('page-actions')
+    <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
+@endsection
 
 @section('content')
 <div class="card">
-    <div class="card-header">Cari Standar SKI Pegawai</div>
+    <div class="card-header">Cari Standar KPI SoftComp Pegawai</div>
     <div class="card-body">
         <div class="flex flex-wrap gap-3 items-end">
             <div>
                 <label class="form-label">NIK</label>
-                <input class="form-input" id="cariNik" type="text" value="TP18366">
+                <input class="form-input" id="cariNik" type="text" value="{{ request('nik', 'TP18366') }}">
             </div>
             <div>
                 <label class="form-label">Periode</label>
@@ -22,19 +27,19 @@
     </div>
 </div>
 
-<div class="card mt-4">
+<div class="card mt-6">
     <div class="card-header flex items-center justify-between">
         <span>Daftar Standar</span>
         <div class="flex gap-2">
-            <button type="button" class="btn-success btn-sm" onclick="approve();">Approve</button>
-            <button type="button" class="btn-danger btn-sm" onclick="unapprove();">UnApprove</button>
+            <button type="button" class="btn-success btn-sm" onclick="approve();" id="btnApprove">Approve</button>
+            <button type="button" class="btn-danger btn-sm" onclick="unapprove();" id="btnUnapprove">UnApprove</button>
         </div>
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
-            <thead><tr><th>No</th><th>Jabatan</th><th>Soal</th><th>Tipe</th><th>Status</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>No</th><th>Jabatan</th><th>Soal</th><th>Tipe</th><th>Status</th><th class="w-28">Aksi</th></tr></thead>
             <tbody id="bodyStandar"><tr><td colspan="6" class="text-center text-muted">Cari NIK dan periode dulu</td></tr></tbody>
         </table>
         </div>
@@ -90,7 +95,7 @@ function cari(){
             var aksi = tr.querySelector('td:last-child');
             if(s.app !== 'y'){
                 var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn-danger btn-sm'; btnHapus.textContent = 'Hapus';
+                btnHapus.className = 'btn-danger btn-aksi'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
                 btnHapus.onclick = function(){ hapusStandar(s.id); };
                 aksi.appendChild(btnHapus);
             }
@@ -136,6 +141,10 @@ function hapusStandar(id){
     );
 }
 
-document.addEventListener('DOMContentLoaded', cari);
+document.addEventListener('DOMContentLoaded', function(){
+    document.getElementById('btnApprove').innerHTML = pakIcon(LucideIcons.Check) + ' Approve';
+    document.getElementById('btnUnapprove').innerHTML = pakIcon(LucideIcons.X) + ' UnApprove';
+    cari();
+});
 </script>
 @endsection

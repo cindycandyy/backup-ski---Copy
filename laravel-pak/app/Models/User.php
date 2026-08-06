@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -29,10 +30,13 @@ class User extends Authenticatable
         'jabatan',
         'departemen',
         'iddep',
+        'departemen_id',
+        'jabatan_id',
         'akses',
         'password',
         'password_migrated',
         'aktif',
+        'foto',
     ];
 
     /**
@@ -58,5 +62,15 @@ class User extends Authenticatable
     public function hasRole(string $role): bool
     {
         return $this->akses === $role;
+    }
+
+    public function departemenRef(): BelongsTo
+    {
+        return $this->belongsTo(Departemen::class, 'departemen_id');
+    }
+
+    public function jabatanRef(): BelongsTo
+    {
+        return $this->belongsTo(Jabatan::class, 'jabatan_id');
     }
 }

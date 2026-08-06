@@ -1,56 +1,68 @@
 @extends('layouts.app')
 
-@section('title', 'Verifikasi Penilaian SKI - PAK Laravel')
+@section('title', 'Verifikasi Penilaian KPI SoftComp - PAK Laravel')
+
+@section('page-title', 'Verifikasi Penilaian KPI SoftComp')
+@section('page-actions')
+    <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
+@endsection
 
 @section('content')
-<div class="card shadow-sm mb-3">
-    <div class="card-header"><h5 class="mb-0">Verifikasi Penilaian SKI</h5></div>
+<div class="card mb-6">
     <div class="card-body">
-        <div class="row g-2 mb-3 align-items-end">
-            <div class="col-auto">
+        <div class="flex flex-wrap items-end gap-3 mb-5">
+            <div>
                 <label class="form-label">Periode</label>
-                <input class="form-control" id="cariPeriode" type="number" value="{{ now()->year }}">
+                <input class="form-input w-32" id="cariPeriode" type="number" value="{{ now()->year }}">
             </div>
-            <div class="col-auto">
+            <div class="relative" x-data="pakDropdown('cariQuarter')" @click.outside="open = false">
                 <label class="form-label">Kuartal</label>
-                <select class="form-select" id="cariQuarter">
+                <select class="sr-only" id="cariQuarter">
                     <option value="Q1">Q1</option>
                     <option value="Q2">Q2</option>
                     <option value="Q3">Q3</option>
                     <option value="Q4">Q4</option>
                 </select>
+                <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                    <span x-text="label"></span>
+                </button>
+                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                    <template x-for="opt in options" :key="opt.value">
+                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                    </template>
+                </ul>
             </div>
-            <div class="col-auto">
-                <button type="button" class="btn btn-primary" onclick="loadKaryawan();">Cari</button>
+            <div>
+                <button type="button" class="btn-primary" onclick="loadKaryawan();">Cari</button>
             </div>
         </div>
         <div id="pesanDaftar" class="mb-3"></div>
-        <div class="table-responsive">
-        <table class="table table-hover" style="width:100%">
-            <thead><tr><th>NIK</th><th>Nama</th><th>Penilai</th><th>Status</th><th>Aksi</th></tr></thead>
+        <div class="overflow-x-auto">
+        <table class="table-modern" style="width:100%">
+            <thead><tr><th>NIK</th><th>Nama</th><th>Penilai</th><th>Status</th><th class="w-36">Aksi</th></tr></thead>
             <tbody id="bodyKaryawan"></tbody>
         </table>
         </div>
     </div>
 </div>
 
-<div class="card shadow-sm" id="panelSoal" style="display:none;">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Detail Penilaian</h5>
-        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="tutupPanel();">Tutup</button>
+<div class="card" id="panelSoal" style="display:none;">
+    <div class="card-header flex items-center justify-between">
+        <span>Detail Penilaian</span>
+        <button type="button" class="btn-secondary btn-sm" onclick="tutupPanel();">Tutup</button>
     </div>
     <div class="card-body">
         <div id="pesanSoal" class="mb-3"></div>
-        <div id="infoVerifikasi" class="mb-2 small text-muted"></div>
-        <ul class="nav nav-tabs" id="navTipe"></ul>
-        <div class="tab-content mt-3" id="tabContentTipe"></div>
-        <hr>
-        <div class="form-check mb-2">
-            <input class="form-check-input" type="checkbox" id="ceklisTerverifikasi">
-            <label class="form-check-label" for="ceklisTerverifikasi">Terverifikasi</label>
+        <div id="infoVerifikasi" class="mb-3 text-sm text-muted"></div>
+        <ul class="flex gap-1 border-b border-slate-200" id="navTipe" role="tablist"></ul>
+        <div class="tab-content mt-4" id="tabContentTipe"></div>
+        <hr class="my-5 border-slate-200">
+        <div class="flex items-center gap-2.5 mb-4">
+            <input class="h-4 w-4 accent-teal-600" type="checkbox" id="ceklisTerverifikasi">
+            <label class="text-sm font-medium text-slate-700" for="ceklisTerverifikasi">Terverifikasi</label>
         </div>
-        <button type="button" class="btn btn-success" onclick="simpanVerifikasi();">Simpan Verifikasi</button>
-        <span class="text-muted small ms-2">Anda dapat mengoreksi jawaban penilai sebelum menyimpan verifikasi.</span>
+        <button type="button" class="btn-success" onclick="simpanVerifikasi();">Simpan Verifikasi</button>
+        <span class="text-muted text-sm ml-2">Anda dapat mengoreksi jawaban penilai sebelum menyimpan verifikasi.</span>
     </div>
 </div>
 @endsection
@@ -74,17 +86,24 @@ function slugTipe(tipe){
     return tipe.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
+function aktifkanTabVerifikasi(slug, linkEl){
+    document.querySelectorAll('#navTipe .nav-tab-link').forEach(function(el){ el.classList.remove('active'); });
+    document.querySelectorAll('#tabContentTipe .tab-pane-js').forEach(function(el){ el.classList.remove('active'); });
+    linkEl.classList.add('active');
+    document.getElementById('tab-'+slug).classList.add('active');
+}
+
 function renderStatus(t){
     if(t.verifikasi === 'y'){
-        return '<span class="badge bg-success">Terverifikasi</span>';
+        return '<span class="badge-success">Terverifikasi</span>';
     }
     if(t.tersimpan === 'y'){
-        return '<span class="badge bg-warning text-dark">Siap Diverifikasi</span>';
+        return '<span class="badge-warning">Siap Diverifikasi</span>';
     }
     if(t.idpenilaian){
-        return '<span class="badge bg-info text-dark">Penilai Masih Proses</span>';
+        return '<span class="badge-info">Penilai Masih Proses</span>';
     }
-    return '<span class="badge bg-secondary">Penilai Belum Mulai</span>';
+    return '<span class="badge-secondary">Penilai Belum Mulai</span>';
 }
 
 function loadKaryawan(){
@@ -98,7 +117,7 @@ function loadKaryawan(){
             var body = document.getElementById('bodyKaryawan');
             body.innerHTML = '';
             if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Tidak ada karyawan yang perlu Anda verifikasi</td></tr>';
+                body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-6">Tidak ada karyawan yang perlu Anda verifikasi</td></tr>';
                 return;
             }
             res.data.forEach(function(t){
@@ -112,13 +131,14 @@ function loadKaryawan(){
                 var aksi = tr.querySelector('td:last-child');
                 if(t.idpenilaian && t.tersimpan === 'y'){
                     var btn = document.createElement('button');
-                    btn.className = 'btn btn-sm btn-primary';
-                    btn.textContent = t.verifikasi === 'y' ? 'Lihat Detail' : 'Verifikasi';
+                    btn.className = 'btn-primary btn-aksi';
+                    var sudahVerifikasi = t.verifikasi === 'y';
+                    btn.innerHTML = pakIcon(sudahVerifikasi ? LucideIcons.Eye : LucideIcons.SquarePen) + ' ' + (sudahVerifikasi ? 'Lihat Detail' : 'Verifikasi');
                     btn.onclick = function(){ bukaPanel(t.idpenilaian); };
                     aksi.appendChild(btn);
                 }else{
                     var info = document.createElement('span');
-                    info.className = 'text-muted small'; info.textContent = 'Belum bisa diverifikasi';
+                    info.className = 'text-muted text-sm'; info.textContent = 'Belum bisa diverifikasi';
                     aksi.appendChild(info);
                 }
                 body.appendChild(tr);
@@ -164,29 +184,34 @@ function loadSoal(){
                 var slug = slugTipe(tipe);
                 var navItem = document.createElement('li');
                 navItem.className = 'nav-item';
-                navItem.innerHTML = '<a class="nav-link'+(i===0 ? ' active' : '')+'" data-bs-toggle="tab" href="#tab-'+slug+'">'+escapeHtml(tipe)+'</a>';
+                var link = document.createElement('a');
+                link.className = 'nav-tab-link' + (i===0 ? ' active' : '');
+                link.textContent = tipe;
+                link.href = '#';
+                link.onclick = function(e){ e.preventDefault(); aktifkanTabVerifikasi(slug, this); };
+                navItem.appendChild(link);
                 nav.appendChild(navItem);
 
                 var pane = document.createElement('div');
-                pane.className = 'tab-pane fade'+(i===0 ? ' show active' : '');
+                pane.className = 'tab-pane-js' + (i===0 ? ' active' : '');
                 pane.id = 'tab-'+slug;
 
                 res.data[tipe].forEach(function(soal){
                     var soalDiv = document.createElement('div');
-                    soalDiv.className = 'mb-3 p-3 border rounded';
-                    var html = '<p class="fw-bold">'+escapeHtml(soal.soal)+'</p>';
+                    soalDiv.className = 'mb-4 p-4 border border-slate-200 rounded-lg space-y-2.5';
+                    var html = '<p class="font-semibold text-slate-900 mb-2">'+escapeHtml(soal.soal)+'</p>';
                     soal.opsi.forEach(function(o){
                         var checked = (soal.jawaban_terpilih && soal.jawaban_terpilih === o.id) ? 'checked' : '';
-                        html += '<div class="form-check">' +
-                            '<input class="form-check-input" type="radio" name="soal_'+soal.soal_ski_id+'" ' +
+                        html += '<div class="flex items-center gap-2.5">' +
+                            '<input class="h-4 w-4 accent-teal-600" type="radio" name="soal_'+soal.soal_ski_id+'" ' +
                             'id="opsi_'+o.id+'" value="'+o.id+'" '+checked+' ' +
                             (res.verifikasi === 'y' ? 'disabled' : '') +
                             ' onchange="simpanKoreksi('+soal.soal_ski_id+','+o.id+')">' +
-                            '<label class="form-check-label" for="opsi_'+o.id+'">'+escapeHtml(o.jawaban)+' (bobot '+o.bobot+')</label>' +
+                            '<label class="text-sm text-slate-700" for="opsi_'+o.id+'">'+escapeHtml(o.jawaban)+' (bobot '+o.bobot+')</label>' +
                             '</div>';
                     });
                     if(soal.penjelasan){
-                        html += '<p class="text-muted small mt-2 mb-0">Penjelasan: '+escapeHtml(soal.penjelasan)+'</p>';
+                        html += '<p class="text-muted text-sm mt-2 mb-0">Penjelasan: '+escapeHtml(soal.penjelasan)+'</p>';
                     }
                     soalDiv.innerHTML = html;
                     pane.appendChild(soalDiv);

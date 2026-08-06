@@ -1,33 +1,45 @@
 @extends('layouts.app')
 
-@section('title', 'Status Tugas Penilaian SKI - PAK Laravel')
+@section('title', 'Status Tugas Penilaian KPI SoftComp - PAK Laravel')
+
+@section('page-title', 'Status Tugas Penilaian KPI SoftComp')
+@section('page-actions')
+    <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
+@endsection
 
 @section('content')
-<div class="card shadow-sm">
-    <div class="card-header"><h5 class="mb-0">Status Tugas Penilaian SKI</h5></div>
+<div class="card">
     <div class="card-body">
-        <div class="row g-2 mb-3 align-items-end">
-            <div class="col-auto">
+        <div class="flex flex-wrap items-end gap-3 mb-5">
+            <div>
                 <label class="form-label">Periode</label>
-                <input class="form-control" id="cariPeriode" type="number" value="{{ now()->year }}">
+                <input class="form-input w-32" id="cariPeriode" type="number" value="{{ now()->year }}">
             </div>
-            <div class="col-auto">
+            <div class="relative" x-data="pakDropdown('cariQuarter')" @click.outside="open = false">
                 <label class="form-label">Kuartal</label>
-                <select class="form-select" id="cariQuarter">
+                <select class="sr-only" id="cariQuarter">
                     <option value="Q1">Q1</option>
                     <option value="Q2">Q2</option>
                     <option value="Q3">Q3</option>
                     <option value="Q4">Q4</option>
                 </select>
+                <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                    <span x-text="label"></span>
+                </button>
+                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                    <template x-for="opt in options" :key="opt.value">
+                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                    </template>
+                </ul>
             </div>
-            <div class="col-auto">
-                <button type="button" class="btn btn-primary" onclick="loadTugas();">Cari</button>
+            <div>
+                <button type="button" class="btn-primary" onclick="loadTugas();">Cari</button>
             </div>
         </div>
         <div id="pesanHalaman" class="mb-3"></div>
-        <div class="table-responsive">
-        <table class="table table-hover" style="width:100%">
-            <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Evidence</th><th>Status</th><th>Aksi</th></tr></thead>
+        <div class="overflow-x-auto">
+        <table class="table-modern" style="width:100%">
+            <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Evidence</th><th>Status</th><th class="w-44">Aksi</th></tr></thead>
             <tbody id="bodyTugas"></tbody>
         </table>
         </div>
@@ -52,15 +64,15 @@ function escapeHtml(text){
 
 function renderStatus(t){
     if(t.tersimpan === 'y'){
-        return '<span class="badge bg-success">Selesai Dinilai</span>';
+        return '<span class="badge-success">Selesai Dinilai</span>';
     }
     if(t.idpenilaian){
-        return '<span class="badge bg-warning text-dark">Proses Dinilai</span>';
+        return '<span class="badge-warning">Proses Dinilai</span>';
     }
     if(t.siap_dinilai){
-        return '<span class="badge bg-info text-dark">Siap Dinilai</span>';
+        return '<span class="badge-info">Siap Dinilai</span>';
     }
-    return '<span class="badge bg-secondary">Upload '+t.persen_upload+'%</span>';
+    return '<span class="badge-secondary">Upload '+t.persen_upload+'%</span>';
 }
 
 function loadTugas(){
@@ -73,7 +85,7 @@ function loadTugas(){
             var body = document.getElementById('bodyTugas');
             body.innerHTML = '';
             if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Tidak ada yang perlu dinilai</td></tr>';
+                body.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-6">Tidak ada yang perlu dinilai</td></tr>';
                 return;
             }
             res.data.forEach(function(t){
@@ -89,21 +101,21 @@ function loadTugas(){
 
                 if(t.tersimpan === 'y'){
                     var span = document.createElement('span');
-                    span.className = 'text-muted small'; span.textContent = 'Selesai';
+                    span.className = 'text-muted text-sm'; span.textContent = 'Selesai';
                     aksi.appendChild(span);
                 }else if(t.idpenilaian){
                     var btnLanjut = document.createElement('a');
-                    btnLanjut.className = 'btn btn-sm btn-warning'; btnLanjut.textContent = 'Lanjutkan Penilaian';
+                    btnLanjut.className = 'btn-warning btn-aksi'; btnLanjut.innerHTML = pakIcon(LucideIcons.SquarePen) + ' Lanjutkan Penilaian';
                     btnLanjut.href = ROUTE.showBase + '/' + t.idpenilaian;
                     aksi.appendChild(btnLanjut);
                 }else if(t.siap_dinilai){
                     var btnMulai = document.createElement('button');
-                    btnMulai.className = 'btn btn-sm btn-success'; btnMulai.textContent = 'Lakukan Penilaian';
+                    btnMulai.className = 'btn-success btn-aksi'; btnMulai.innerHTML = pakIcon(LucideIcons.SquarePen) + ' Lakukan Penilaian';
                     btnMulai.onclick = function(){ mulai(t.nik); };
                     aksi.appendChild(btnMulai);
                 }else{
                     var info = document.createElement('span');
-                    info.className = 'text-muted small'; info.textContent = 'Menunggu evidence lengkap';
+                    info.className = 'text-muted text-sm'; info.textContent = 'Menunggu evidence lengkap';
                     aksi.appendChild(info);
                 }
                 body.appendChild(tr);

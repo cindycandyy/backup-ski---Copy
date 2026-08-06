@@ -2,11 +2,18 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BoundaryIndicatorController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HasilPenilaianSkiController;
+use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\KpiIndividuController;
 use App\Http\Controllers\MasterSoalSkiController;
 use App\Http\Controllers\MenilaiSkiController;
+use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenilaianSkiController;
+use App\Http\Controllers\PenilaiSoftCompController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ResetPenilaianController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SkiEvidenceController;
 use App\Http\Controllers\StandarSkiController;
 use App\Http\Controllers\VerifikasiSkiController;
@@ -22,7 +29,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
-    Route::get('/dashboard', fn () => view('dashboard'))->name('dashboard');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
     // Modul KPI Individu / SKI Karyawan -- Fase 1 pilot (role user, sama seperti sistem lama)
     Route::middleware('role:user,admin')->prefix('kpi-individu')->name('kpi.')->group(function () {
@@ -104,6 +114,46 @@ Route::middleware('auth')->group(function () {
             Route::get('/detail-soal', [HasilPenilaianSkiController::class, 'detailSoal'])->name('detail-soal');
             Route::get('/export/pdf', [HasilPenilaianSkiController::class, 'exportPdf'])->name('export.pdf');
             Route::get('/export/excel', [HasilPenilaianSkiController::class, 'exportExcel'])->name('export.excel');
+        });
+    });
+
+    // Modul Master Data -- Pegawai/Jabatan/Assignment Soft Competency/Reset/Setting, role admin
+    Route::middleware('role:admin')->prefix('master-data')->name('master-data.')->group(function () {
+        Route::get('/', fn () => view('master-data.index'))->name('index');
+
+        Route::prefix('pegawai')->name('pegawai.')->group(function () {
+            Route::get('/', [PegawaiController::class, 'index'])->name('index');
+            Route::get('/data', [PegawaiController::class, 'data'])->name('data');
+            Route::post('/', [PegawaiController::class, 'store'])->name('store');
+            Route::put('/{pegawai}', [PegawaiController::class, 'update'])->name('update');
+            Route::delete('/{pegawai}', [PegawaiController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('jabatan')->name('jabatan.')->group(function () {
+            Route::get('/', [JabatanController::class, 'index'])->name('index');
+            Route::get('/data', [JabatanController::class, 'data'])->name('data');
+            Route::post('/', [JabatanController::class, 'store'])->name('store');
+            Route::put('/{jabatan}', [JabatanController::class, 'update'])->name('update');
+            Route::delete('/{jabatan}', [JabatanController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('penilai-soft-comp')->name('penilai-soft-comp.')->group(function () {
+            Route::get('/', [PenilaiSoftCompController::class, 'index'])->name('index');
+            Route::get('/data', [PenilaiSoftCompController::class, 'data'])->name('data');
+            Route::post('/', [PenilaiSoftCompController::class, 'store'])->name('store');
+            Route::put('/{penilaiSoftComp}', [PenilaiSoftCompController::class, 'update'])->name('update');
+            Route::delete('/{penilaiSoftComp}', [PenilaiSoftCompController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::prefix('reset')->name('reset.')->group(function () {
+            Route::get('/', [ResetPenilaianController::class, 'index'])->name('index');
+            Route::post('/', [ResetPenilaianController::class, 'reset'])->name('reset');
+        });
+
+        Route::prefix('setting')->name('setting.')->group(function () {
+            Route::get('/', [SettingController::class, 'index'])->name('index');
+            Route::get('/data', [SettingController::class, 'data'])->name('data');
+            Route::put('/{setting}', [SettingController::class, 'update'])->name('update');
         });
     });
 });

@@ -6,6 +6,7 @@ use App\Http\Requests\SimpanKpiIndividuRequest;
 use App\Http\Requests\UploadCapaianKuartalRequest;
 use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
+use App\Models\Setting;
 use App\Services\KpiScoreCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class KpiIndividuController extends Controller
     /** Halaman utama SKI Karyawan (port dari ski_karyawan.php). */
     public function index(Request $request): View
     {
-        $periode = (int) $request->session()->get('periode_aktif', now()->year);
+        $periode = (int) Setting::get('periode_aktif', (string) now()->year);
 
         return view('kpi.index', [
             'user' => $request->user(),

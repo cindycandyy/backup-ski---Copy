@@ -18,23 +18,100 @@
     body {
         @apply bg-slate-50 text-slate-800 antialiased;
     }
+
+    [x-cloak] {
+        display: none !important;
+    }
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold
+           transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
+           disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+}
+@utility alert {
+    @apply rounded-lg border px-4 py-3 text-sm font-medium;
+}
+@utility form-input {
+    @apply block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 placeholder-slate-400
+           focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30;
 }
 
 @layer components {
-    /* Tombol -- selalu berlabel teks, ukuran target sentuh cukup besar (min 40px tinggi) */
-    .btn {
-        @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold
-               transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
-               disabled:cursor-not-allowed disabled:opacity-50;
+    /* Modal -- visibility dikendalikan Alpine x-show="open" (Bootstrap JS+CSS sudah dilepas
+       sepenuhnya), CSS di sini hanya styling backdrop/dialog/content, bukan show/hide state. */
+    .modal {
+        @apply fixed inset-0 z-50 overflow-y-auto bg-slate-900/50;
     }
+    .modal-dialog {
+        @apply relative w-full max-w-lg mx-auto my-8 px-4;
+    }
+    .modal-dialog.modal-lg {
+        @apply max-w-2xl;
+    }
+    .modal-content {
+        @apply relative flex flex-col bg-white rounded-lg border border-slate-200 shadow-lg;
+    }
+    .modal-header {
+        @apply flex items-center justify-between px-4 py-3 border-b border-slate-200;
+    }
+    .modal-title {
+        @apply font-semibold text-slate-900;
+    }
+    .modal-body {
+        @apply p-4;
+    }
+    .modal-footer {
+        @apply flex items-center justify-end gap-2 px-4 py-3 border-t border-slate-200;
+    }
+    .btn-close {
+        @apply w-5 h-5 rounded text-slate-400 hover:text-slate-600 relative shrink-0;
+    }
+    .btn-close::before {
+        content: '\2715';
+        @apply absolute inset-0 flex items-center justify-center text-sm;
+    }
+
+    /* Tab dinamis (JS murni, tanpa Bootstrap/Alpine) -- warna & visibility SEPENUHNYA
+       ditentukan oleh class .active/.tab-pane-active yang di-toggle via JS pada elemen
+       yang benar-benar aktif, bukan class statis per-elemen yang tidak sinkron dgn state. */
+    .nav-tab-link {
+        @apply inline-block px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 cursor-pointer;
+    }
+    .nav-tab-link.active {
+        @apply border-teal-600 text-teal-600;
+    }
+    .tab-pane-js {
+        @apply hidden;
+    }
+    .tab-pane-js.active {
+        @apply block;
+    }
+
+    /* Tombol -- selalu berlabel teks, ukuran target sentuh cukup besar (min 40px tinggi) */
     .btn-sm {
         @apply px-3 py-1.5 text-sm;
     }
     .btn-primary {
-        @apply btn bg-indigo-600 text-white hover:bg-indigo-700 focus-visible:ring-indigo-500;
+        @apply btn bg-teal-600 text-white hover:bg-teal-700 focus-visible:ring-teal-500;
     }
     .btn-secondary {
         @apply btn bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus-visible:ring-slate-400;
+    }
+    .btn-ghost {
+        @apply btn bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 focus-visible:ring-slate-400;
+    }
+    .btn-ghost-accent {
+        @apply btn bg-white text-teal-700 border border-teal-300 hover:bg-teal-50 focus-visible:ring-teal-400;
+    }
+    .btn-ghost-info {
+        @apply btn bg-white text-sky-700 border border-sky-300 hover:bg-sky-50 focus-visible:ring-sky-400;
+    }
+    .btn-teal-soft {
+        @apply btn bg-teal-50 text-teal-700 hover:bg-teal-100 focus-visible:ring-teal-400;
     }
     .btn-success {
         @apply btn bg-emerald-600 text-white hover:bg-emerald-700 focus-visible:ring-emerald-500;
@@ -48,10 +125,17 @@
     .btn-outline-success {
         @apply btn border border-emerald-300 text-emerald-700 bg-white hover:bg-emerald-50 focus-visible:ring-emerald-400;
     }
+    /* Kolom Aksi dengan 1 elemen per baris (tombol/link bergantian dgn teks status) --
+       lebar penuh kolom supaya semua baris terlihat sejajar, dipasangkan dgn lebar
+       tetap pada <td>/<th> kolom Aksi di masing-masing tabel. */
+    .btn-aksi {
+        @apply btn w-full;
+    }
 
     /* Card */
     .card {
-        @apply bg-white rounded-xl border border-slate-200 shadow-sm;
+        @apply bg-white rounded-2xl border border-slate-200 shadow-md
+               transition-all duration-200 hover:shadow-lg hover:border-slate-300;
     }
     .card-header {
         @apply px-5 py-4 border-b border-slate-200 font-semibold text-slate-900 text-lg;
@@ -64,12 +148,25 @@
     .form-label {
         @apply block text-sm font-medium text-slate-700 mb-1.5;
     }
-    .form-input {
-        @apply block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 placeholder-slate-400
-               focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30;
-    }
     .form-select {
-        @apply form-input pr-8;
+        @apply form-input pr-10 appearance-none bg-no-repeat text-left cursor-pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2364748b'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+        background-position: right 0.75rem center;
+        background-size: 1.1em 1.1em;
+    }
+    .form-select-placeholder {
+        @apply text-slate-400;
+    }
+
+    /* Panel opsi dropdown custom (pengganti <option> native yg tak bisa di-style) */
+    .dropdown-panel {
+        @apply absolute z-20 mt-1 w-full bg-white border border-slate-200 rounded-lg shadow-lg max-h-60 overflow-y-auto py-1;
+    }
+    .dropdown-option {
+        @apply px-3 py-2 text-sm text-slate-700 cursor-pointer hover:bg-teal-50;
+    }
+    .dropdown-option.active {
+        @apply bg-teal-50 text-teal-700 font-medium;
     }
 
     /* Tabel */
@@ -91,11 +188,11 @@
     .table-modern tbody tr:hover {
         @apply bg-slate-50;
     }
+    .table-kpi-lega td {
+        @apply py-4 align-top;
+    }
 
     /* Badge status -- SELALU disertai teks eksplisit, tidak hanya warna */
-    .badge {
-        @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
-    }
     .badge-success {
         @apply badge bg-emerald-100 text-emerald-800;
     }
@@ -111,11 +208,11 @@
     .badge-danger {
         @apply badge bg-rose-100 text-rose-800;
     }
+    .badge-pink {
+        @apply badge bg-rose-50 text-rose-600;
+    }
 
     /* Alert -- target elemen error-helper.js (tampilkanError/tampilkanSukses) */
-    .alert {
-        @apply rounded-lg border px-4 py-3 text-sm font-medium;
-    }
     .alert-danger {
         @apply alert bg-rose-50 border-rose-200 text-rose-800;
     }
@@ -123,15 +220,19 @@
         @apply alert bg-emerald-50 border-emerald-200 text-emerald-800;
     }
 
-    /* Progress bar 4 segmen KPI (dipindah dari <style> inline di layout lama) */
+    /* Progress bar 4 segmen (Q1-Q4) -- tiap kuartal adalah mini track + fill terisi PARSIAL
+       sesuai persentase asli (bukan blok solid penuh 1 warna, bukan 1 bar tunggal gabungan). */
     .kpi-progress-4seg {
-        @apply flex w-40 h-5 rounded border border-slate-300 overflow-hidden;
+        @apply flex w-48 h-2.5 gap-1;
     }
     .kpi-progress-4seg .seg {
-        @apply flex-1 border-r border-white last:border-r-0;
+        @apply flex-1 relative bg-slate-200 rounded-full overflow-hidden;
+    }
+    .kpi-progress-4seg .seg-fill {
+        @apply absolute inset-y-0 left-0 rounded-full transition-all;
     }
     .kpi-quarter-labels {
-        @apply flex w-40 text-xs text-center text-slate-500;
+        @apply flex w-48 text-xs text-center text-slate-500;
     }
     .kpi-quarter-labels span {
         @apply flex-1;
@@ -140,7 +241,7 @@
         @apply text-sm text-slate-700 mb-0.5;
     }
     .employee-avatar-fallback {
-        @apply w-16 h-16 rounded-full bg-indigo-600 text-white flex items-center justify-center text-2xl font-bold;
+        @apply w-16 h-16 rounded-full bg-teal-600 text-white flex items-center justify-center text-2xl font-bold;
     }
 
     /* Alias util teks umum -- dipakai di banyak view yang tadinya Bootstrap text-muted/text-danger */

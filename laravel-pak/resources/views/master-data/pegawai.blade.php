@@ -1,0 +1,273 @@
+@extends('layouts.app')
+
+@section('title', 'Data Pegawai - PAK Laravel')
+
+@section('page-title', 'Data Pegawai')
+@section('page-actions')
+    <a href="{{ route('master-data.index') }}" class="btn-secondary btn-sm">Kembali ke Master Data</a>
+@endsection
+
+@section('content')
+<div class="card">
+    <div class="card-header flex items-center justify-between">
+        <span>Daftar Pegawai</span>
+        <button type="button" class="btn-success btn-sm" onclick="bukaTambahPegawai();">+ Tambah Pegawai</button>
+    </div>
+    <div class="card-body">
+        <div id="pesanHalaman" class="mb-3"></div>
+        <div class="overflow-x-auto">
+        <table class="table-modern" style="width:100%">
+            <thead><tr><th>No</th><th>Foto</th><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Akses</th><th class="w-32">Aksi</th></tr></thead>
+            <tbody id="bodyPegawai"></tbody>
+        </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Tambah/Edit Pegawai -->
+<div class="modal" id="modalPegawai" x-data="{ open: false }" x-show="open" x-transition.opacity>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900" id="judulModalPegawai">Tambah Pegawai</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-5">
+        <form id="formPegawai" class="space-y-4" enctype="multipart/form-data">
+            <input type="hidden" id="pegawai_id" value="">
+            <div class="flex items-center gap-5">
+                <div class="employee-avatar-fallback" id="previewFoto">P</div>
+                <div>
+                    <label class="form-label mb-1">Foto Profil</label>
+                    <input class="form-input" id="f_foto" name="foto" type="file" accept="image/png,image/jpeg">
+                    <p class="text-xs text-slate-500 mt-1">Format JPG/PNG, maksimum 5MB. Opsional.</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="form-label">NIK</label>
+                    <input class="form-input" id="f_nik" type="text" required>
+                </div>
+                <div>
+                    <label class="form-label">Nama</label>
+                    <input class="form-input" id="f_nama" type="text" required>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="relative" x-data="pakDropdown('f_departemen_id', '-- Pilih Departemen --')" @click.outside="open = false">
+                    <label class="form-label">Departemen</label>
+                    <select class="sr-only" id="f_departemen_id" onchange="muatOpsiJabatan(); pakDropdownSync('f_departemen_id');" required>
+                        <option value="">-- Pilih Departemen --</option>
+                        @foreach($departemenList as $dep)
+                            <option value="{{ $dep->id }}">{{ $dep->nama }}</option>
+                        @endforeach
+                    </select>
+                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }"
+                                @click="pilih(opt.value); muatOpsiJabatan();" x-text="opt.text"></li>
+                        </template>
+                    </ul>
+                </div>
+                <div class="relative" x-data="pakDropdown('f_jabatan_id', '-- Pilih Jabatan --')" @click.outside="open = false">
+                    <label class="form-label">Jabatan</label>
+                    <select class="sr-only" id="f_jabatan_id" required>
+                        <option value="">-- Pilih Jabatan --</option>
+                    </select>
+                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                        <li x-show="options.filter(o => o.value !== '').length === 0" class="px-3 py-2 text-sm text-muted">Pilih departemen dahulu</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="relative" x-data="pakDropdown('f_akses', '-- Pilih Akses --')" @click.outside="open = false">
+                <label class="form-label">Akses</label>
+                <select class="sr-only" id="f_akses" required>
+                    <option value="">-- Pilih Akses --</option>
+                    <option value="user">User (Karyawan)</option>
+                    <option value="admin">Admin</option>
+                    <option value="ver">Verifikator</option>
+                </select>
+                <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                    <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                </button>
+                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                    <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                    </template>
+                </ul>
+            </div>
+            <div>
+                <label class="form-label" id="labelPassword">Password</label>
+                <input class="form-input" id="f_password" type="password">
+                <p class="text-xs text-slate-500 mt-1" id="hintPassword">Wajib diisi untuk pegawai baru.</p>
+            </div>
+        </form>
+        <div id="pesanPegawai" class="mt-3"></div>
+      </div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
+        <button type="button" class="btn-success" onclick="simpanPegawai();">Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>
+@endsection
+
+@section('scripts')
+<script>
+const CSRF_TOKEN = '{{ csrf_token() }}';
+const ROUTE = {
+    data: "{{ route('master-data.pegawai.data') }}",
+    store: "{{ route('master-data.pegawai.store') }}",
+    base: "{{ url('/master-data/pegawai') }}",
+};
+const JABATAN_LIST = @json($jabatanList->map(fn($j) => ['id' => $j->id, 'departemen_id' => $j->departemen_id, 'nama' => $j->nama]));
+
+function escapeHtml(text){
+    var div = document.createElement('div');
+    div.innerText = text || '';
+    return div.innerHTML;
+}
+
+function muatOpsiJabatan(jabatanTerpilih){
+    var depId = document.getElementById('f_departemen_id').value;
+    var select = document.getElementById('f_jabatan_id');
+    select.innerHTML = '<option value="">-- Pilih Jabatan --</option>';
+    JABATAN_LIST.filter(function(j){ return String(j.departemen_id) === String(depId); }).forEach(function(j){
+        var opt = document.createElement('option');
+        opt.value = j.id;
+        opt.textContent = j.nama;
+        select.appendChild(opt);
+    });
+    if(jabatanTerpilih){ select.value = jabatanTerpilih; }
+    pakDropdownSync('f_jabatan_id');
+}
+
+function loadPegawai(){
+    fetch(ROUTE.data, { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => {
+            var body = document.getElementById('bodyPegawai');
+            body.innerHTML = '';
+            if(res.pesan !== 'berhasil' || res.data.length === 0){
+                body.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-6">Belum ada data pegawai</td></tr>';
+                return;
+            }
+            res.data.forEach(function(p, i){
+                var tr = document.createElement('tr');
+                var fotoHtml = p.foto
+                    ? '<img src="/storage/fotoProfil/'+p.foto+'" class="w-10 h-10 rounded-full object-cover" alt="Foto '+escapeHtml(p.nama)+'">'
+                    : '<div class="employee-avatar-fallback" style="width:2.5rem;height:2.5rem;font-size:1rem;">'+escapeHtml(p.nama.charAt(0).toUpperCase())+'</div>';
+                tr.innerHTML =
+                    '<td>'+(i+1)+'</td>' +
+                    '<td>'+fotoHtml+'</td>' +
+                    '<td>'+escapeHtml(p.nik)+'</td>' +
+                    '<td>'+escapeHtml(p.nama)+'</td>' +
+                    '<td>'+escapeHtml(p.jabatan)+'</td>' +
+                    '<td>'+escapeHtml(p.departemen)+'</td>' +
+                    '<td class="capitalize">'+escapeHtml(p.akses)+'</td>' +
+                    '<td></td>';
+                var aksi = tr.querySelector('td:last-child');
+                aksi.className = 'flex flex-wrap gap-2';
+                var btnEdit = document.createElement('button');
+                btnEdit.className = 'btn-primary btn-sm min-w-[90px]'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
+                btnEdit.onclick = function(){ bukaEditPegawai(p); };
+                var btnHapus = document.createElement('button');
+                btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
+                btnHapus.onclick = function(){ hapusPegawai(p.id); };
+                aksi.append(btnEdit, btnHapus);
+                body.appendChild(tr);
+            });
+        });
+}
+
+function bukaTambahPegawai(){
+    document.getElementById('formPegawai').reset();
+    document.getElementById('pegawai_id').value = '';
+    document.getElementById('judulModalPegawai').textContent = 'Tambah Pegawai';
+    document.getElementById('pesanPegawai').innerHTML = '';
+    document.getElementById('f_password').required = true;
+    document.getElementById('hintPassword').textContent = 'Wajib diisi untuk pegawai baru.';
+    pakDropdownSync('f_departemen_id');
+    muatOpsiJabatan();
+    pakDropdownSync('f_akses');
+    pakModalOpen('modalPegawai');
+}
+
+function bukaEditPegawai(p){
+    document.getElementById('formPegawai').reset();
+    document.getElementById('pegawai_id').value = p.id;
+    document.getElementById('judulModalPegawai').textContent = 'Edit Pegawai';
+    document.getElementById('pesanPegawai').innerHTML = '';
+    document.getElementById('f_nik').value = p.nik;
+    document.getElementById('f_nama').value = p.nama;
+    document.getElementById('f_departemen_id').value = p.departemen_id || '';
+    pakDropdownSync('f_departemen_id');
+    muatOpsiJabatan(p.jabatan_id);
+    document.getElementById('f_akses').value = p.akses;
+    pakDropdownSync('f_akses');
+    document.getElementById('f_password').required = false;
+    document.getElementById('hintPassword').textContent = 'Kosongkan jika tidak ingin mengubah password.';
+    pakModalOpen('modalPegawai');
+}
+
+function simpanPegawai(){
+    kosongkanPesan('pesanPegawai');
+    var id = document.getElementById('pegawai_id').value;
+    var formData = new FormData();
+    formData.append('nik', document.getElementById('f_nik').value);
+    formData.append('nama', document.getElementById('f_nama').value);
+    formData.append('departemen_id', document.getElementById('f_departemen_id').value);
+    formData.append('jabatan_id', document.getElementById('f_jabatan_id').value);
+    formData.append('akses', document.getElementById('f_akses').value);
+    formData.append('password', document.getElementById('f_password').value);
+    var fileInput = document.getElementById('f_foto');
+    if(fileInput.files.length > 0){
+        formData.append('foto', fileInput.files[0]);
+    }
+
+    var url = ROUTE.store;
+    if(id){
+        formData.append('_method', 'PUT');
+        url = ROUTE.base + '/' + id;
+    }
+
+    tanganiResponse(
+        fetch(url, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: formData
+        }),
+        'pesanPegawai',
+        function(res){
+            pakModalClose('modalPegawai');
+            loadPegawai();
+        }
+    );
+}
+
+function hapusPegawai(id){
+    if(!confirm('Yakin ingin menghapus pegawai ini? Akun & data terkait akan hilang.')) return;
+    kosongkanPesan('pesanHalaman');
+    tanganiResponse(
+        fetch(ROUTE.base + '/' + id, {
+            method: 'DELETE',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+        }),
+        'pesanHalaman',
+        function(res){ loadPegawai(); }
+    );
+}
+
+document.addEventListener('DOMContentLoaded', loadPegawai);
+</script>
+@endsection

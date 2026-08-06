@@ -8,26 +8,127 @@
     <p class="text-slate-500 mt-1">{{ auth()->user()->jabatan }} &mdash; {{ auth()->user()->departemen }}</p>
 </div>
 
+<section class="mb-10">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 50)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Pencapaian KPI {{ $periode }}</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ number_format($kpiSummary['total_pencapaian'], 1) }}%</div>
+            <div class="text-sm text-slate-500 mb-3">dari total bobot {{ number_format($kpiSummary['total_bobot'], 0) }}%</div>
+            <div class="kpi-progress-4seg">
+                @foreach($kpiCapaianPerKuartal as $q => $c)
+                <div class="seg" title="{{ $q }}: {{ $c['nilai'] === null ? 'belum ada data' : $c['nilai'].'%' }}">
+                    <div class="seg-fill" style="width:{{ $c['nilai'] ?? 0 }}%;background:{{ $c['warna'] }};"></div>
+                </div>
+                @endforeach
+            </div>
+            <div class="kpi-quarter-labels">
+                @foreach($kpiCapaianPerKuartal as $q => $c)
+                <span>{{ $q }}<br>{{ $c['nilai'] === null ? '-' : $c['nilai'].'%' }}</span>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 100)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">SoftComp &mdash; Tugas Penilaian</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $tugasBelumSelesai }}</div>
+            <p class="text-sm text-slate-500 mt-1">
+                {{ $tugasBelumSelesai > 0 ? 'penilaian belum Anda selesaikan periode ' . $periode : 'Semua penilaian periode ' . $periode . ' sudah selesai' }}
+            </p>
+            <a href="{{ route('ski.penilaian.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Tugas</a>
+        </div>
+
+        @if($isApprover)
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 150)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Menunggu Verifikasi Anda</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $menungguVerifikasi }}</div>
+            <p class="text-sm text-slate-500 mt-1">
+                {{ $menungguVerifikasi > 0 ? 'penilaian siap Anda verifikasi sebagai approver' : 'Tidak ada penilaian yang menunggu verifikasi' }}
+            </p>
+            <a href="{{ route('ski.verifikasi.index') }}" class="btn-ghost-info btn-sm mt-3 inline-block">Lihat Verifikasi</a>
+        </div>
+        @endif
+    </div>
+</section>
+
+<div class="flex items-center gap-2 text-sm text-slate-500 mb-10">
+    <span>Periode penilaian aktif: <strong class="text-slate-700">{{ $periode }}</strong></span>
+    <span class="text-slate-400">&middot;</span>
+    <span>{{ now()->translatedFormat('d F Y') }}</span>
+    <span class="text-slate-400">&middot;</span>
+    <span>{{ $hariTersisaTahunIni }} hari tersisa di tahun ini</span>
+</div>
+
 @php
 $menuIndividu = [
-    ['route' => 'kpi.index', 'title' => 'SKI Karyawan', 'desc' => 'Isi dan pantau capaian KPI individu per kuartal.', 'icon' => '📊'],
-    ['route' => 'ski.upload.index', 'title' => 'Upload Evidence SKI', 'desc' => 'Unggah bukti dokumen pendukung penilaian SKI.', 'icon' => '📎'],
-    ['route' => 'ski.penilaian.index', 'title' => 'Status Tugas Penilaian SKI', 'desc' => 'Lihat dan isi penilaian SKI untuk bawahan Anda.', 'icon' => '📝'],
-    ['route' => 'ski.verifikasi.index', 'title' => 'Verifikasi Penilaian SKI', 'desc' => 'Tinjau dan verifikasi hasil penilaian sebagai approver.', 'icon' => '✅'],
+    ['route' => 'kpi.index', 'title' => 'KPI Karyawan', 'desc' => 'Isi dan pantau capaian KPI individu per kuartal.', 'icon' => '📊'],
+    ['route' => 'ski.penilaian.index', 'title' => 'SoftComp', 'desc' => 'Beri penilaian ke rekan kerja dari berbagai peran & jenjang.', 'icon' => '🤝'],
+    ['title' => 'HardComp', 'desc' => 'Kerjakan soal penilaian dalam batas waktu yang ditentukan.', 'icon' => '📝', 'disabled' => true],
 ];
-$menuAdmin = [
-    ['route' => 'ski.master-soal.index', 'title' => 'Master Soal SKI', 'desc' => 'Kelola daftar soal dan skala jawaban penilaian.', 'icon' => '🗂️'],
-    ['route' => 'ski.standar.index', 'title' => 'Standar SKI', 'desc' => 'Tetapkan dan setujui standar soal per pegawai.', 'icon' => '📐'],
-    ['route' => 'ski.menilai.index', 'title' => 'Assignment Penilai SKI', 'desc' => 'Atur siapa menilai dan menyetujui siapa per periode.', 'icon' => '🧑‍🤝‍🧑'],
-    ['route' => 'ski.hasil.index', 'title' => 'Hasil Penilaian SKI', 'desc' => 'Rekap nilai akhir per kuartal, export PDF/Excel.', 'icon' => '📈'],
+$menuKpiSoftcomp = [
+    ['route' => 'ski.master-soal.index', 'title' => 'Master Soal KPI SoftComp', 'desc' => 'Kelola daftar soal dan skala jawaban penilaian.', 'icon' => '🗂️'],
+    ['route' => 'ski.standar.index', 'title' => 'Standar KPI SoftComp', 'desc' => 'Tetapkan dan setujui standar soal per pegawai.', 'icon' => '📐'],
+    ['route' => 'ski.penilaian.index', 'title' => 'Proses Penilaian', 'desc' => 'Isi penilaian KPI SoftComp sebagai penilai.', 'icon' => '📝'],
+    ['route' => 'ski.verifikasi.index', 'title' => 'Verifikasi Penilaian', 'desc' => 'Tinjau dan verifikasi hasil penilaian sebagai approver.', 'icon' => '✅'],
+    ['route' => 'ski.hasil.index', 'title' => 'Hasil Penilaian KPI SoftComp', 'desc' => 'Rekap nilai akhir per kuartal, export PDF/Excel.', 'icon' => '📈'],
+];
+$menuAssignment = [
+    ['route' => 'ski.menilai.index', 'title' => 'Assignment Penilai KPI SoftComp', 'desc' => 'Atur siapa menilai dan menyetujui siapa per periode.', 'icon' => '🧑‍🤝‍🧑'],
+    ['route' => 'master-data.index', 'title' => 'Master Data', 'desc' => 'Kelola Pegawai, Jabatan, Assignment Soft Competency, Reset, dan Setting.', 'icon' => '🗃️'],
+];
+$menuSegeraHadir = [
+    ['title' => 'Soft Competency', 'desc' => 'Manage soal, standar KKJ, proses dan hasil penilaian.', 'icon' => '🤝'],
+    ['title' => 'Hard Competency', 'desc' => 'Manage soal, proses dan hasil penilaian kompetensi hard.', 'icon' => '📝'],
+    ['title' => 'Reset Penilaian', 'desc' => 'Reset ulang siklus penilaian untuk periode tertentu.', 'icon' => '♻️'],
+    ['title' => 'Pengaturan Hard Competency & Umum', 'desc' => 'Konfigurasi sistem dan parameter Hard Competency.', 'icon' => '⚙️'],
+    ['title' => 'Laporan Gabungan Soft, Hard & KPI', 'desc' => 'Hasil penilaian akhir dan raport admin lintas komponen.', 'icon' => '📊'],
 ];
 @endphp
 
 <section class="mb-10">
     <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">Menu Individu</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @foreach($menuIndividu as $m)
-        <a href="{{ route($m['route']) }}" class="card p-5 hover:shadow-md hover:border-indigo-300 transition">
+        @if(!empty($m['disabled']))
+        <div class="card p-5 opacity-60 cursor-not-allowed" title="Fitur ini akan segera hadir">
+            <div class="flex items-center justify-between">
+                <span class="text-2xl">{{ $m['icon'] }}</span>
+                <span class="badge-secondary">Segera Hadir</span>
+            </div>
+            <h3 class="mt-3 font-semibold text-slate-900">{{ $m['title'] }}</h3>
+            <p class="text-sm text-slate-500 mt-1">{{ $m['desc'] }}</p>
+        </div>
+        @else
+        <a href="{{ route($m['route']) }}" class="card p-5 hover:shadow-md hover:border-teal-300 transition">
+            <span class="text-2xl">{{ $m['icon'] }}</span>
+            <h3 class="mt-3 font-semibold text-slate-900">{{ $m['title'] }}</h3>
+            <p class="text-sm text-slate-500 mt-1">{{ $m['desc'] }}</p>
+        </a>
+        @endif
+        @endforeach
+    </div>
+</section>
+
+@if(auth()->user()->hasRole('admin'))
+<section class="mb-10">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">KPI SoftComp</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach($menuKpiSoftcomp as $m)
+        <a href="{{ route($m['route']) }}" class="card p-5 hover:shadow-md hover:border-teal-300 transition">
             <span class="text-2xl">{{ $m['icon'] }}</span>
             <h3 class="mt-3 font-semibold text-slate-900">{{ $m['title'] }}</h3>
             <p class="text-sm text-slate-500 mt-1">{{ $m['desc'] }}</p>
@@ -36,16 +137,31 @@ $menuAdmin = [
     </div>
 </section>
 
-@if(auth()->user()->hasRole('admin'))
-<section>
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">Menu Admin SKI</h2>
+<section class="mb-10">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">Assignment & Pengaturan</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        @foreach($menuAdmin as $m)
-        <a href="{{ route($m['route']) }}" class="card p-5 hover:shadow-md hover:border-indigo-300 transition">
+        @foreach($menuAssignment as $m)
+        <a href="{{ route($m['route']) }}" class="card p-5 hover:shadow-md hover:border-teal-300 transition">
             <span class="text-2xl">{{ $m['icon'] }}</span>
             <h3 class="mt-3 font-semibold text-slate-900">{{ $m['title'] }}</h3>
             <p class="text-sm text-slate-500 mt-1">{{ $m['desc'] }}</p>
         </a>
+        @endforeach
+    </div>
+</section>
+
+<section>
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">Segera Hadir</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        @foreach($menuSegeraHadir as $m)
+        <div class="card p-5 opacity-60 cursor-not-allowed" title="Fitur ini akan segera hadir">
+            <div class="flex items-center justify-between">
+                <span class="text-2xl">{{ $m['icon'] }}</span>
+                <span class="badge-secondary">Segera Hadir</span>
+            </div>
+            <h3 class="mt-3 font-semibold text-slate-900">{{ $m['title'] }}</h3>
+            <p class="text-sm text-slate-500 mt-1">{{ $m['desc'] }}</p>
+        </div>
         @endforeach
     </div>
 </section>

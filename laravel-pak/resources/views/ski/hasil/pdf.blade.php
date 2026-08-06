@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="utf-8">
-    <title>Hasil Penilaian SKI {{ $periode }}</title>
+    <title>Hasil Penilaian KPI SoftComp {{ $periode }}</title>
     <style>
         body { font-family: sans-serif; font-size: 12px; color: #1e293b; }
         h1 { font-size: 16px; margin-bottom: 2px; }
@@ -15,7 +15,7 @@
     </style>
 </head>
 <body>
-    <h1>Hasil Penilaian SKI</h1>
+    <h1>Hasil Penilaian KPI SoftComp</h1>
     <p class="sub">Periode {{ $periode }}{{ $departemen ? ' — Departemen '.$departemen : ' — Semua Departemen' }}</p>
 
     <table>

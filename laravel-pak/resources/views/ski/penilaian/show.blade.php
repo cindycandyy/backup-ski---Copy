@@ -1,20 +1,20 @@
 @extends('layouts.app')
 
-@section('title', 'Isi Penilaian SKI - PAK Laravel')
+@section('title', 'Isi Penilaian KPI SoftComp - PAK Laravel')
 
 @section('content')
-<div class="card shadow-sm">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h5 class="mb-0">Isi Penilaian SKI</h5>
-        <a href="{{ route('ski.penilaian.index') }}" class="btn btn-outline-secondary btn-sm">Kembali ke Daftar Tugas</a>
+<div class="card">
+    <div class="card-header flex items-center justify-between">
+        <span>Isi Penilaian KPI SoftComp</span>
+        <a href="{{ route('ski.penilaian.index') }}" class="btn-secondary btn-sm">Kembali ke Daftar Tugas</a>
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
-        <ul class="nav nav-tabs" id="navTipe"></ul>
-        <div class="tab-content mt-3" id="tabContentTipe"></div>
-        <hr>
-        <button type="button" class="btn btn-success" onclick="submitFinal();">Simpan Penilaian (Final)</button>
-        <span class="text-muted small ms-2">Semua soal wajib dijawab sebelum bisa disimpan final.</span>
+        <ul class="flex gap-1 border-b border-slate-200" id="navTipe" role="tablist"></ul>
+        <div class="tab-content mt-4" id="tabContentTipe"></div>
+        <hr class="my-5 border-slate-200">
+        <button type="button" class="btn-success" onclick="submitFinal();">Simpan Penilaian (Final)</button>
+        <span class="text-muted text-sm ml-2">Semua soal wajib dijawab sebelum bisa disimpan final.</span>
     </div>
 </div>
 @endsection
@@ -40,6 +40,13 @@ function slugTipe(tipe){
     return tipe.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
+function aktifkanTabPenilaian(slug, linkEl){
+    document.querySelectorAll('#navTipe .nav-tab-link').forEach(function(el){ el.classList.remove('active'); });
+    document.querySelectorAll('#tabContentTipe .tab-pane-js').forEach(function(el){ el.classList.remove('active'); });
+    linkEl.classList.add('active');
+    document.getElementById('tab-'+slug).classList.add('active');
+}
+
 function loadSoal(){
     fetch(ROUTE.soal, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
@@ -56,25 +63,30 @@ function loadSoal(){
                 var slug = slugTipe(tipe);
                 var navItem = document.createElement('li');
                 navItem.className = 'nav-item';
-                navItem.innerHTML = '<a class="nav-link'+(i===0 ? ' active' : '')+'" data-bs-toggle="tab" href="#tab-'+slug+'">'+escapeHtml(tipe)+'</a>';
+                var link = document.createElement('a');
+                link.className = 'nav-tab-link' + (i===0 ? ' active' : '');
+                link.textContent = tipe;
+                link.href = '#';
+                link.onclick = function(e){ e.preventDefault(); aktifkanTabPenilaian(slug, this); };
+                navItem.appendChild(link);
                 nav.appendChild(navItem);
 
                 var pane = document.createElement('div');
-                pane.className = 'tab-pane fade'+(i===0 ? ' show active' : '');
+                pane.className = 'tab-pane-js' + (i===0 ? ' active' : '');
                 pane.id = 'tab-'+slug;
 
                 res.data[tipe].forEach(function(soal){
                     var soalDiv = document.createElement('div');
-                    soalDiv.className = 'mb-3 p-3 border rounded';
-                    var html = '<p class="fw-bold">'+escapeHtml(soal.soal)+'</p>';
+                    soalDiv.className = 'mb-4 p-4 border border-slate-200 rounded-lg space-y-2.5';
+                    var html = '<p class="font-semibold text-slate-900 mb-2">'+escapeHtml(soal.soal)+'</p>';
                     soal.opsi.forEach(function(o){
                         var checked = (soal.jawaban_terpilih && soal.jawaban_terpilih === o.id) ? 'checked' : '';
-                        html += '<div class="form-check">' +
-                            '<input class="form-check-input" type="radio" name="soal_'+soal.soal_ski_id+'" ' +
+                        html += '<div class="flex items-center gap-2.5">' +
+                            '<input class="h-4 w-4 accent-teal-600" type="radio" name="soal_'+soal.soal_ski_id+'" ' +
                             'id="opsi_'+o.id+'" value="'+o.id+'" '+checked+' ' +
                             (res.tersimpan === 'y' ? 'disabled' : '') +
                             ' onchange="simpanJawaban('+soal.soal_ski_id+','+o.id+')">' +
-                            '<label class="form-check-label" for="opsi_'+o.id+'">'+escapeHtml(o.jawaban)+' (bobot '+o.bobot+')</label>' +
+                            '<label class="text-sm text-slate-700" for="opsi_'+o.id+'">'+escapeHtml(o.jawaban)+' (bobot '+o.bobot+')</label>' +
                             '</div>';
                     });
                     soalDiv.innerHTML = html;

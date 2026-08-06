@@ -1,66 +1,103 @@
 @extends('layouts.app')
 
-@section('title', 'SKI Karyawan - PAK Laravel')
+@section('title', 'KPI SoftComp Karyawan - PAK Laravel')
+
+@section('page-title', 'KPI SoftComp Karyawan Tahun ' . $periode)
+@section('page-actions')
+    <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
+@endsection
 
 @section('content')
 <div class="card">
-    <div class="card-header">SKI Karyawan Tahun {{ $periode }}</div>
     <div class="card-body">
-        <div class="flex items-center gap-5 flex-wrap">
-            <div class="employee-avatar-fallback">{{ strtoupper(substr($user->nama, 0, 1)) }}</div>
-            <table class="text-sm">
-                <tr><th class="text-left font-semibold text-slate-600 pr-2 py-0.5">NIK</th><td class="pr-2">:</td><td>{{ $user->nik }}</td></tr>
-                <tr><th class="text-left font-semibold text-slate-600 pr-2 py-0.5">Nama</th><td class="pr-2">:</td><td>{{ $user->nama }}</td></tr>
-                <tr><th class="text-left font-semibold text-slate-600 pr-2 py-0.5">Jabatan</th><td class="pr-2">:</td><td>{{ $user->jabatan ?? '-' }}</td></tr>
-                <tr><th class="text-left font-semibold text-slate-600 pr-2 py-0.5">Departemen</th><td class="pr-2">:</td><td>{{ $user->departemen ?? '-' }}</td></tr>
-            </table>
+        <div class="flex items-center gap-6 flex-wrap">
+            @if($user->foto)
+            <img src="{{ asset('storage/fotoProfil/'.$user->foto) }}" alt="Foto profil {{ $user->nama }}" class="w-16 h-16 rounded-full object-cover shrink-0">
+            @else
+            <div class="employee-avatar-fallback shrink-0">{{ strtoupper(substr($user->nama, 0, 1)) }}</div>
+            @endif
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-1 text-sm flex-1 min-w-[280px]">
+                <div class="flex justify-between sm:justify-start sm:gap-3 py-1 border-b border-slate-100 sm:border-0">
+                    <span class="font-semibold text-slate-600">NIK</span>
+                    <span>{{ $user->nik }}</span>
+                </div>
+                <div class="flex justify-between sm:justify-start sm:gap-3 py-1 border-b border-slate-100 sm:border-0">
+                    <span class="font-semibold text-slate-600">Nama</span>
+                    <span>{{ $user->nama }}</span>
+                </div>
+                <div class="flex justify-between sm:justify-start sm:gap-3 py-1 border-b border-slate-100 sm:border-0">
+                    <span class="font-semibold text-slate-600">Jabatan</span>
+                    <span>{{ $user->jabatan ?? 'Belum diatur' }}</span>
+                </div>
+                <div class="flex justify-between sm:justify-start sm:gap-3 py-1">
+                    <span class="font-semibold text-slate-600">Departemen</span>
+                    <span>{{ $user->departemen ?? 'Belum diatur' }}</span>
+                </div>
+            </div>
         </div>
     </div>
 </div>
 
-<div class="card mt-4">
-    <div class="card-body">
+<div class="card mt-6">
+    <div class="card-header">
+        <div class="flex items-center gap-2.5">
+            <span>Detail KPI</span>
+            <span class="badge-success">APPROVED</span>
+        </div>
+        <p class="text-sm font-normal text-slate-500 mt-1">Pastikan setiap KPI di bawah ini sesuai dengan target yang ditetapkan unit kerja Anda</p>
+    </div>
+    <div class="card-body" x-data="{ tab: 'kinerja' }">
         <ul class="flex gap-1 border-b border-slate-200 mb-4" role="tablist">
-            <li class="nav-item"><a class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 active" data-bs-toggle="tab" href="#tabKinerja">Target Kinerja</a></li>
-            <li class="nav-item"><a class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700" data-bs-toggle="tab" href="#tabWajib">Target Wajib</a></li>
+            <li class="nav-item">
+                <a href="#" @click.prevent="tab = 'kinerja'"
+                   :class="tab === 'kinerja' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Target Kinerja</a>
+            </li>
+            <li class="nav-item">
+                <a href="#" @click.prevent="tab = 'wajib'"
+                   :class="tab === 'wajib' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Target Wajib</a>
+            </li>
         </ul>
-        <div class="tab-content">
-            <div id="tabKinerja" class="tab-pane fade show active">
+        <div>
+            <div x-show="tab === 'kinerja'">
                 <div class="flex justify-end mb-3">
-                    <button type="button" class="btn-primary btn-sm" onclick="bukaIsiKpi(null);">+ Tambah KPI</button>
+                    <button type="button" class="btn-primary btn-sm" onclick="bukaIsiKpi(null);">+ Tambah KPI Baru</button>
                 </div>
                 <div class="overflow-x-auto">
-                <table id="tableKpi" class="table-modern" style="width:100%">
+                <table id="tableKpi" class="table-modern table-kpi-lega" style="width:100%">
                     <thead>
                         <tr>
-                            <th>No</th>
-                            <th>Nama KPI</th>
-                            <th>Tipe KPI</th>
-                            <th>Bobot</th>
-                            <th>Progress Capaian (Q1 - Q4)</th>
-                            <th>Capaian</th>
                             <th>Aksi</th>
+                            <th>KPI</th>
+                            <th>Pencapaian</th>
+                            <th>Target</th>
+                            <th>Polaritas</th>
+                            <th>Tipe</th>
+                            <th>Frekuensi</th>
                         </tr>
                     </thead>
                     <tbody id="bodyKpi"></tbody>
                     <tfoot>
                         <tr class="font-bold bg-slate-50">
-                            <th colspan="3" class="px-4 py-3 text-left">TOTAL</th>
-                            <th id="totalBobot" class="px-4 py-3 text-left">0%</th>
+                            <th class="px-4 py-3 text-left">Total Bobot : <span id="totalBobot">0%</span></th>
                             <th></th>
-                            <th id="totalPencapaian" class="px-4 py-3 text-left">0%</th>
+                            <th class="px-4 py-3 text-left" colspan="2">Total Pencapaian : <span id="totalPencapaian">0%</span></th>
+                            <th></th>
                             <th></th>
                         </tr>
                     </tfoot>
                 </table>
                 </div>
             </div>
-            <div id="tabWajib" class="tab-pane fade">
-                <div class="overflow-x-auto">
-                <table id="tableBoundary" class="table-modern" style="width:100%">
-                    <thead><tr><th>Nama Indikator</th><th>Status Dampak</th><th>Status Pencapaian</th><th>Keterangan</th></tr></thead>
-                    <tbody id="bodyBoundary"></tbody>
-                </table>
+            <div x-show="tab === 'wajib'">
+                <p class="text-sm text-slate-500 mb-4">Indikator berikut berlaku untuk seluruh karyawan. Setiap indikator menentukan apakah pencapaiannya berdampak pada reward (penghargaan), punishment (sanksi), atau keduanya.</p>
+                <div class="border border-slate-200 rounded-lg overflow-hidden">
+                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-semibold text-slate-600 uppercase tracking-wide">
+                        <span>Indikator Batas Kinerja</span>
+                        <span>Status</span>
+                    </div>
+                    <div id="bodyBoundary" class="divide-y divide-slate-100"></div>
                 </div>
             </div>
         </div>
@@ -68,75 +105,103 @@
 </div>
 
 <!-- Modal Lihat Detail -->
-<div class="modal" id="modalDetail" tabindex="-1">
+<div class="modal" id="modalDetail" x-data="{ open: false }" x-show="open" x-transition.opacity>
   <div class="modal-dialog modal-lg">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
         <h5 class="modal-title !font-semibold !text-slate-900">Detail KPI</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5" id="isiModalDetail" style="max-height:calc(100vh - 220px);overflow-y:auto;">Memuat...</div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
-        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" class="btn-secondary" @click="open = false">Tutup</button>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Modal Isi KPI -->
-<div class="modal" id="modalIsiKpi" tabindex="-1">
+<!-- Modal Tambah/Edit KPI -->
+<div class="modal" id="modalIsiKpi" x-data="{ open: false }" x-show="open" x-transition.opacity>
   <div class="modal-dialog modal-lg">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
-        <h5 class="modal-title !font-semibold !text-slate-900">Isi KPI</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <h5 class="modal-title !font-semibold !text-slate-900" id="judulModalIsiKpi">Tambah KPI Baru</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5">
-        <form id="formIsiKpi" class="space-y-4">
+        <form id="formIsiKpi">
             <input type="hidden" id="kpi_id" name="id" value="">
-            <div>
-                <label class="form-label">Nama</label>
-                <input class="form-input" id="f_nama" name="nama" type="text" required>
+
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Informasi Dasar</div>
+            <div class="space-y-4">
+                <div>
+                    <label class="form-label">Nama KPI</label>
+                    <input class="form-input" id="f_nama" name="nama" type="text" placeholder="Contoh: Peningkatan Kualitas Layanan Unit Kerja" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="relative" x-data="pakDropdown('f_tipe_kpi', '-- Pilih Tipe KPI --')" @click.outside="open = false">
+                        <label class="form-label">Tipe KPI</label>
+                        <select class="sr-only" id="f_tipe_kpi" name="tipe_kpi" required>
+                            <option value="">-- Pilih Tipe KPI --</option>
+                            <option value="Teknis Unit Kerja">Teknis Unit Kerja</option>
+                            <option value="Teknis Individu">Teknis Individu</option>
+                            <option value="Kepemimpinan">Kepemimpinan</option>
+                        </select>
+                        <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                            <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                        </button>
+                        <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                            <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                                <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                            </template>
+                        </ul>
+                    </div>
+                    <div>
+                        <label class="form-label">Bobot (%)</label>
+                        <input class="form-input" id="f_bobot" name="bobot" type="number" min="0" max="100" step="0.01" placeholder="Contoh: 25" required>
+                    </div>
+                </div>
             </div>
-            <div>
-                <label class="form-label">Definisi</label>
-                <textarea class="form-input" id="f_definisi" name="definisi" rows="3"></textarea>
-            </div>
-            <div>
-                <label class="form-label">Tujuan KPI</label>
-                <textarea class="form-input" id="f_tujuan_kpi" name="tujuan_kpi" rows="3"></textarea>
-            </div>
-            <div>
-                <label class="form-label">Tipe KPI</label>
-                <select class="form-select" id="f_tipe_kpi" name="tipe_kpi" required>
-                    <option value="">-- Pilih Tipe KPI --</option>
-                    <option value="Teknis Unit Kerja">Teknis Unit Kerja</option>
-                    <option value="Teknis Individu">Teknis Individu</option>
-                    <option value="Kepemimpinan">Kepemimpinan</option>
-                </select>
-            </div>
-            <div>
-                <label class="form-label">Bobot (%)</label>
-                <input class="form-input" id="f_bobot" name="bobot" type="number" min="0" max="100" step="0.01" required>
-            </div>
-            <div>
-                <label class="form-label">Tipe Validitas</label>
-                <select class="form-select" id="f_tipe_validitas" name="tipe_validitas" required>
-                    <option value="">-- Pilih Tipe Validitas --</option>
-                    <option value="ACTIVITY">ACTIVITY</option>
-                    <option value="DOKUMEN">DOKUMEN</option>
-                    <option value="SISTEM">SISTEM</option>
-                </select>
-            </div>
-            <div>
-                <label class="form-label">Formula Penilaian</label>
-                <textarea class="form-input" id="f_formula_penilaian" name="formula_penilaian" rows="3"></textarea>
+
+            <hr class="my-5 border-slate-200">
+
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Detail &amp; Formula Penilaian</div>
+            <div class="space-y-4">
+                <div>
+                    <label class="form-label">Definisi</label>
+                    <textarea class="form-input" id="f_definisi" name="definisi" rows="2" placeholder="Jelaskan secara singkat apa yang diukur oleh KPI ini"></textarea>
+                </div>
+                <div>
+                    <label class="form-label">Tujuan KPI</label>
+                    <textarea class="form-input" id="f_tujuan_kpi" name="tujuan_kpi" rows="2" placeholder="Hasil apa yang ingin dicapai dengan KPI ini"></textarea>
+                </div>
+                <div class="relative" x-data="pakDropdown('f_tipe_validitas', '-- Pilih Tipe Validitas --')" @click.outside="open = false">
+                    <label class="form-label">Tipe Validitas</label>
+                    <select class="sr-only" id="f_tipe_validitas" name="tipe_validitas" required>
+                        <option value="">-- Pilih Tipe Validitas --</option>
+                        <option value="ACTIVITY">ACTIVITY — dinilai dari aktivitas yang dilakukan</option>
+                        <option value="DOKUMEN">DOKUMEN — dinilai dari dokumen bukti pendukung</option>
+                        <option value="SISTEM">SISTEM — dinilai otomatis dari data sistem</option>
+                    </select>
+                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                    </ul>
+                </div>
+                <div>
+                    <label class="form-label">Formula Penilaian</label>
+                    <textarea class="form-input" id="f_formula_penilaian" name="formula_penilaian" rows="2" placeholder="Cara menghitung capaian, mis. Rata-rata skor survei per kuartal"></textarea>
+                </div>
             </div>
         </form>
-        <div id="pesanIsiKpi" class="mt-3"></div>
+        <div id="pesanIsiKpi" class="mt-4"></div>
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
-        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
         <button type="button" class="btn-success" onclick="simpanKpi();">Simpan</button>
       </div>
     </div>
@@ -144,24 +209,32 @@
 </div>
 
 <!-- Modal Upload Capaian Kuartal -->
-<div class="modal" id="modalUploadCapaian" tabindex="-1">
+<div class="modal" id="modalUploadCapaian" x-data="{ open: false }" x-show="open" x-transition.opacity>
   <div class="modal-dialog">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
         <h5 class="modal-title !font-semibold !text-slate-900">Upload Capaian Kuartal</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5">
         <form id="formUploadCapaian" enctype="multipart/form-data" class="space-y-4">
             <input type="hidden" id="upload_kpi_id" name="kpi_individu_id" value="">
-            <div>
+            <div class="relative" x-data="pakDropdown('upload_kuartal')" @click.outside="open = false">
                 <label class="form-label">Kuartal</label>
-                <select class="form-select" id="upload_kuartal" name="kuartal">
+                <select class="sr-only" id="upload_kuartal" name="kuartal">
                     <option value="Q1">Q1</option>
                     <option value="Q2">Q2</option>
                     <option value="Q3">Q3</option>
                     <option value="Q4">Q4</option>
                 </select>
+                <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                    <span x-text="label"></span>
+                </button>
+                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                    <template x-for="opt in options" :key="opt.value">
+                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                    </template>
+                </ul>
             </div>
             <div>
                 <label class="form-label">Persentase Capaian (%)</label>
@@ -174,12 +247,12 @@
             </div>
         </form>
         <div class="w-full h-4 rounded-full bg-slate-200 overflow-hidden mt-3">
-            <div class="progress-bar h-full bg-indigo-600 transition-all" style="width:0%;"></div>
+            <div class="progress-bar h-full bg-teal-600 transition-all" style="width:0%;"></div>
         </div>
         <div id="pesanUploadCapaian" class="mt-3"></div>
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
-        <button type="button" class="btn-secondary" data-bs-dismiss="modal">Batal</button>
+        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
         <button type="button" class="btn-success" onclick="uploadCapaian();">Simpan</button>
       </div>
     </div>
@@ -201,7 +274,7 @@ const ROUTE = {
 
 function warnaSegmenJs(persen){
     // SINKRONKAN dengan KpiScoreCalculator::warnaSegmen() jika threshold berubah.
-    if(persen === null || persen === undefined) return '#e0e0e0';
+    if(persen === null || persen === undefined) return '#cbd5e1';
     if(persen < 40) return '#dc3545';
     if(persen < 80) return '#ffc107';
     return '#28a745';
@@ -214,8 +287,9 @@ function renderProgressBar(capaian){
     quarters.forEach(function(q){
         var v = capaian[q];
         var warna = warnaSegmenJs(v);
+        var lebar = (v === null || v === undefined) ? 0 : v;
         var title = q + ': ' + (v === null || v === undefined ? 'belum ada data' : v + '%');
-        segHtml += '<div class="seg" data-q="'+q+'" style="background:'+warna+';" title="'+title+'"></div>';
+        segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="seg-fill" style="width:'+lebar+'%;background:'+warna+';"></div></div>';
         labelHtml += '<span>'+q+'<br>'+(v === null || v === undefined ? '-' : v+'%')+'</span>';
     });
     segHtml += '</div>';
@@ -231,13 +305,12 @@ function renderAvgLabel(achievement){
 }
 
 function renderBadgeTipeKpi(tipe){
-    var kelas = {'Teknis Unit Kerja':'badge-info','Teknis Individu':'badge-info','Kepemimpinan':'badge-warning'}[tipe] || 'badge-secondary';
-    return '<span class="'+kelas+'">'+tipe+'</span>';
+    return '<span class="badge-secondary">'+(tipe || 'Belum diatur').toUpperCase()+'</span>';
 }
 
 function renderBadgeRewardPunishment(rp){
-    var kelas = {'Reward':'badge-success','Punishment':'badge-danger','Reward & Punishment':'badge-info'}[rp] || 'badge-secondary';
-    return '<span class="'+kelas+'">'+rp+'</span>';
+    var kelas = {'Reward':'badge-success','Punishment':'badge-danger','Reward & Punishment':'badge-warning'}[rp] || 'badge-secondary';
+    return '<span class="'+kelas+' whitespace-nowrap">'+(rp || 'Belum diatur').toUpperCase()+'</span>';
 }
 
 function escapeHtml(text){
@@ -250,23 +323,32 @@ function renderBaris(k){
     var tr = document.createElement('tr');
     tr.setAttribute('data-kpi-id', k.id);
     tr.innerHTML =
-        '<td>'+(k.no_urut||'')+'</td>' +
-        '<td><strong>'+escapeHtml(k.nama)+'</strong>'+(k.sub ? '<br><small class="text-muted">'+escapeHtml(k.sub)+'</small>' : '')+'</td>' +
-        '<td>'+renderBadgeTipeKpi(k.tipe_kpi)+'</td>' +
-        '<td>'+parseFloat(k.bobot).toFixed(2)+'%</td>' +
+        '<td></td>' +
+        '<td><strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
+            (k.sub ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(k.sub)+'</div>' : '') +
+            '<div class="mt-2">'+renderBadgeTipeKpi(k.tipe_kpi)+'</div>' +
+        '</td>' +
         '<td>'+renderAvgLabel(k.achievement) + renderProgressBar(k.capaian)+'</td>' +
-        '<td>'+parseFloat(k.kontribusi).toFixed(2)+'%</td>' +
-        '<td></td>';
+        '<td><div class="font-semibold text-slate-900">'+parseFloat(k.target||0).toFixed(0)+' %</div><div class="text-sm text-muted mt-0.5">Bobot : '+parseFloat(k.bobot).toFixed(0)+'%</div></td>' +
+        '<td>'+escapeHtml(k.polaritas || 'Belum diatur')+'</td>' +
+        '<td><div>Tipe Cascade :<br><strong class="text-slate-900">'+escapeHtml(k.tipe_cascade || 'Belum diatur')+'</strong></div>' +
+            '<div class="mt-2">Tipe Target Bulanan :<br><strong class="text-slate-900">'+escapeHtml(k.tipe_target_bulanan || 'Belum diatur')+'</strong></div>' +
+        '</td>' +
+        '<td>'+escapeHtml(k.frekuensi || 'Belum diatur')+'</td>';
 
-    var aksi = tr.querySelector('td:last-child');
+    var aksi = tr.querySelector('td:first-child');
+    aksi.className = 'flex flex-wrap gap-2';
     var btnDetail = document.createElement('button');
-    btnDetail.type = 'button'; btnDetail.className = 'btn-info btn-sm mr-1 mb-1'; btnDetail.textContent = 'Lihat Detail';
+    btnDetail.type = 'button'; btnDetail.className = 'btn-teal-soft btn-sm min-w-[110px]'; btnDetail.innerHTML = pakIcon(LucideIcons.Eye) + ' Lihat Detail';
+    btnDetail.title = 'Lihat rincian lengkap KPI ini (baca saja)';
     btnDetail.onclick = function(){ lihatDetail(k.id); };
     var btnIsi = document.createElement('button');
-    btnIsi.type = 'button'; btnIsi.className = 'btn-primary btn-sm mr-1 mb-1'; btnIsi.textContent = 'Isi KPI';
+    btnIsi.type = 'button'; btnIsi.className = 'btn-primary btn-sm min-w-[110px]'; btnIsi.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit KPI';
+    btnIsi.title = 'Ubah definisi, bobot, atau formula KPI ini';
     btnIsi.onclick = function(){ bukaIsiKpi(k); };
     var btnUpload = document.createElement('button');
-    btnUpload.type = 'button'; btnUpload.className = 'btn-warning btn-sm mb-1'; btnUpload.textContent = 'Upload Capaian';
+    btnUpload.type = 'button'; btnUpload.className = 'btn-teal-soft btn-sm min-w-[110px]'; btnUpload.innerHTML = pakIcon(LucideIcons.Upload) + ' Input Capaian';
+    btnUpload.title = 'Masukkan persentase capaian per kuartal untuk KPI ini';
     btnUpload.onclick = function(){ bukaUploadCapaian(k.id); };
     aksi.append(btnDetail, btnIsi, btnUpload);
 
@@ -302,24 +384,27 @@ function loadBoundaryIndicator(){
             var body = document.getElementById('bodyBoundary');
             body.innerHTML = '';
             if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Belum ada data</td></tr>';
+                body.innerHTML = '<div class="px-4 py-6 text-center text-muted">Belum ada data</div>';
                 return;
             }
-            res.data.forEach(function(r){
-                var tr = document.createElement('tr');
-                tr.innerHTML =
-                    '<td>'+escapeHtml(r.nama)+'</td>' +
-                    '<td>'+renderBadgeRewardPunishment(r.reward_punishment)+'</td>' +
-                    '<td>'+escapeHtml(r.status)+'</td>' +
-                    '<td>'+escapeHtml(r.keterangan || '-')+'</td>';
-                body.appendChild(tr);
+            res.data.forEach(function(r, i){
+                var row = document.createElement('div');
+                row.className = 'px-4 py-4 flex items-start justify-between gap-4';
+                var keterangan = r.status ? (r.status + (r.keterangan ? ' &mdash; ' + escapeHtml(r.keterangan) : '')) : (r.keterangan || '');
+                row.innerHTML =
+                    '<div>' +
+                        '<div class="font-semibold text-slate-900">'+(i+1)+'. '+escapeHtml(r.nama)+'</div>' +
+                        (keterangan ? '<div class="text-sm text-muted mt-0.5">'+keterangan+'</div>' : '') +
+                    '</div>' +
+                    '<div class="shrink-0">'+renderBadgeRewardPunishment(r.reward_punishment)+'</div>';
+                body.appendChild(row);
             });
         });
 }
 
 function lihatDetail(id){
     document.getElementById('isiModalDetail').innerHTML = 'Memuat...';
-    new bootstrap.Modal(document.getElementById('modalDetail')).show();
+    pakModalOpen('modalDetail');
     fetch(ROUTE.showBase + '/' + id + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
@@ -330,18 +415,18 @@ function lihatDetail(id){
             var k = res.kpi;
             var html = '<table class="table table-bordered">';
             html += '<tr><th style="width:220px;">Nama</th><td>'+escapeHtml(k.nama)+'</td></tr>';
-            html += '<tr><th>Sub</th><td>'+escapeHtml(k.sub||'-')+'</td></tr>';
+            html += '<tr><th>Sub</th><td>'+escapeHtml(k.sub||'Belum diatur')+'</td></tr>';
             html += '<tr><th>Tipe KPI</th><td>'+renderBadgeTipeKpi(k.tipe_kpi)+'</td></tr>';
-            html += '<tr><th>Target</th><td>'+escapeHtml(k.target||'-')+'</td></tr>';
+            html += '<tr><th>Target</th><td>'+escapeHtml(k.target||'Belum diatur')+'</td></tr>';
             html += '<tr><th>Bobot</th><td>'+parseFloat(k.bobot).toFixed(2)+'%</td></tr>';
             html += '<tr><th>Polaritas</th><td>'+k.polaritas+'</td></tr>';
             html += '<tr><th>Tipe Cascade</th><td>'+k.tipe_cascade+'</td></tr>';
             html += '<tr><th>Tipe Target Bulanan</th><td>'+k.tipe_target_bulanan+'</td></tr>';
             html += '<tr><th>Frekuensi</th><td>'+k.frekuensi+'</td></tr>';
-            html += '<tr><th>Definisi</th><td>'+escapeHtml(k.definisi||'-')+'</td></tr>';
-            html += '<tr><th>Tujuan KPI</th><td>'+escapeHtml(k.tujuan_kpi||'-')+'</td></tr>';
+            html += '<tr><th>Definisi</th><td>'+escapeHtml(k.definisi||'Belum diisi')+'</td></tr>';
+            html += '<tr><th>Tujuan KPI</th><td>'+escapeHtml(k.tujuan_kpi||'Belum diisi')+'</td></tr>';
             html += '<tr><th>Tipe Validitas</th><td>'+k.tipe_validitas+'</td></tr>';
-            html += '<tr><th>Formula Penilaian</th><td>'+escapeHtml(k.formula_penilaian||'-')+'</td></tr>';
+            html += '<tr><th>Formula Penilaian</th><td>'+escapeHtml(k.formula_penilaian||'Belum diisi')+'</td></tr>';
             html += '<tr><th>Progress Q1-Q4</th><td>'+renderAvgLabel(res.achievement)+renderProgressBar(res.capaian)+'</td></tr>';
             html += '<tr><th>Kontribusi ke Total</th><td>'+parseFloat(res.kontribusi).toFixed(2)+'%</td></tr>';
             html += '<tr><th>Dokumen Pendukung</th><td>';
@@ -352,7 +437,7 @@ function lihatDetail(id){
                     html += '<a href="/storage/fileKpiIndividu/'+res.dokumen[q].file+'" target="_blank">'+q+': '+res.dokumen[q].file+'</a><br>';
                 }
             });
-            if(!adaDok){ html += '-'; }
+            if(!adaDok){ html += 'Belum ada dokumen diunggah'; }
             html += '</td></tr></table>';
             document.getElementById('isiModalDetail').innerHTML = html;
         });
@@ -361,10 +446,14 @@ function lihatDetail(id){
 function bukaIsiKpi(k){
     document.getElementById('pesanIsiKpi').innerHTML = '';
     document.getElementById('formIsiKpi').reset();
+    pakDropdownSync('f_tipe_kpi');
+    pakDropdownSync('f_tipe_validitas');
+    document.getElementById('judulModalIsiKpi').textContent = k ? 'Edit KPI' : 'Tambah KPI Baru';
     if(k){
         document.getElementById('kpi_id').value = k.id;
         document.getElementById('f_nama').value = k.nama;
         document.getElementById('f_tipe_kpi').value = k.tipe_kpi;
+        pakDropdownSync('f_tipe_kpi');
         document.getElementById('f_bobot').value = k.bobot;
         fetch(ROUTE.showBase + '/' + k.id + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
             .then(r => r.json())
@@ -373,13 +462,14 @@ function bukaIsiKpi(k){
                     document.getElementById('f_definisi').value = res.kpi.definisi || '';
                     document.getElementById('f_tujuan_kpi').value = res.kpi.tujuan_kpi || '';
                     document.getElementById('f_tipe_validitas').value = res.kpi.tipe_validitas || '';
+                    pakDropdownSync('f_tipe_validitas');
                     document.getElementById('f_formula_penilaian').value = res.kpi.formula_penilaian || '';
                 }
             });
     }else{
         document.getElementById('kpi_id').value = '';
     }
-    new bootstrap.Modal(document.getElementById('modalIsiKpi')).show();
+    pakModalOpen('modalIsiKpi');
 }
 
 function simpanKpi(){
@@ -405,7 +495,7 @@ function simpanKpi(){
         function(res){
             tampilkanSukses('pesanIsiKpi', 'Data berhasil disimpan.');
             setTimeout(function(){
-                bootstrap.Modal.getInstance(document.getElementById('modalIsiKpi')).hide();
+                pakModalClose('modalIsiKpi');
                 loadKpiIndividu();
             }, 800);
         }
@@ -414,10 +504,11 @@ function simpanKpi(){
 
 function bukaUploadCapaian(kpiId){
     document.getElementById('formUploadCapaian').reset();
+    pakDropdownSync('upload_kuartal');
     document.getElementById('pesanUploadCapaian').innerHTML = '';
     document.querySelector('#modalUploadCapaian .progress-bar').style.width = '0%';
     document.getElementById('upload_kpi_id').value = kpiId;
-    new bootstrap.Modal(document.getElementById('modalUploadCapaian')).show();
+    pakModalOpen('modalUploadCapaian');
 }
 
 function uploadCapaian(){
@@ -454,13 +545,12 @@ function uploadCapaian(){
 
         var row = document.querySelector('tr[data-kpi-id="'+res.kpi_id+'"]');
         if(row){
-            row.children[4].innerHTML = renderAvgLabel(res.achievement) + renderProgressBar(res.capaian);
-            row.children[5].textContent = parseFloat(res.kontribusi).toFixed(2)+'%';
+            row.children[2].innerHTML = renderAvgLabel(res.achievement) + renderProgressBar(res.capaian);
         }
         document.getElementById('totalPencapaian').textContent = parseFloat(res.total_pencapaian).toFixed(2)+'%';
 
         setTimeout(function(){
-            bootstrap.Modal.getInstance(document.getElementById('modalUploadCapaian')).hide();
+            pakModalClose('modalUploadCapaian');
         }, 800);
     };
     xhr.onerror = function(){

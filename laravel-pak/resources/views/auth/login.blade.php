@@ -6,7 +6,7 @@
 <div class="min-h-[70vh] flex items-center justify-center">
     <div class="w-full max-w-sm">
         <div class="text-center mb-6">
-            <span class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white font-bold text-lg">PAK</span>
+            <span class="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-teal-600 text-white font-bold text-lg">PAK</span>
             <h1 class="mt-3 text-xl font-bold text-slate-900">Masuk ke Aplikasi PAK</h1>
             <p class="text-sm text-slate-500 mt-1">Penilaian Akhir Karyawan</p>
         </div>

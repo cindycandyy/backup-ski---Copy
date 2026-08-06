@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\UploadEvidenceSkiRequest;
+use App\Models\Setting;
 use App\Models\SkiEvidence;
 use App\Models\SoalSki;
 use App\Models\StandarPegSki;
@@ -24,7 +25,7 @@ class SkiEvidenceController extends Controller
 
     public function index(Request $request): View
     {
-        $periode = (int) $request->session()->get('periode_aktif', now()->year);
+        $periode = (int) Setting::get('periode_aktif', (string) now()->year);
 
         return view('ski.upload.index', [
             'user' => $request->user(),
