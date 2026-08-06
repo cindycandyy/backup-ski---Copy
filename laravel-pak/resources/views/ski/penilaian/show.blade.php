@@ -123,19 +123,23 @@ function simpanJawaban(soalId, jawabanId){
 
 function submitFinal(){
     kosongkanPesan('pesanHalaman');
-    if(!confirm('Yakin ingin menyimpan penilaian ini secara final? Setelah disimpan, jawaban tidak bisa diubah lagi.')) return;
-
-    tanganiResponse(
-        fetch(ROUTE.submit, {
-            method: 'POST',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
-            body: new URLSearchParams()
-        }),
-        'pesanHalaman',
-        function(res){
-            tampilkanSukses('pesanHalaman', 'Penilaian berhasil disimpan final.');
-            setTimeout(function(){ window.location.href = ROUTE.index; }, 1000);
-        }
+    pakKonfirmasi(
+        'Yakin ingin menyimpan penilaian ini secara final? Setelah disimpan, jawaban tidak bisa diubah lagi.',
+        function(){
+            tanganiResponse(
+                fetch(ROUTE.submit, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                    body: new URLSearchParams()
+                }),
+                'pesanHalaman',
+                function(res){
+                    tampilkanSukses('pesanHalaman', 'Penilaian berhasil disimpan final.');
+                    setTimeout(function(){ window.location.href = ROUTE.index; }, 1000);
+                }
+            );
+        },
+        { judul: 'Simpan Final', labelSetuju: 'Ya, Simpan Final', gaya: 'btn-success' }
     );
 }
 

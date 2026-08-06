@@ -258,29 +258,29 @@ function lihatEvidence(soalId){
                     '<td>'+escapeHtml(e.nama_file || '-')+'</td>' +
                     '<td><a href="/storage/'+e.file_path+'" target="_blank" class="text-teal-600 hover:underline">Download</a></td>' +
                     '<td></td>';
-                var btnHapus = document.createElement('button');
-                btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-                btnHapus.onclick = function(){ hapusEvidence(e.id, soalId); };
-                tr.querySelector('td:last-child').appendChild(btnHapus);
+                var aksi = tr.querySelector('td:last-child');
+                aksi.className = 'flex gap-1';
+                aksi.appendChild(pakTombolIkon('hapus', 'Hapus', function(){ hapusEvidence(e.id, soalId); }));
                 body.appendChild(tr);
             });
         });
 }
 
 function hapusEvidence(evidenceId, soalId){
-    if(!confirm('Yakin ingin menghapus evidence ini?')) return;
-    kosongkanPesan('pesanEvidence');
-    tanganiResponse(
-        fetch(ROUTE.evidenceDestroyBase + '/' + evidenceId, {
-            method: 'DELETE',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
-        }),
-        'pesanEvidence',
-        function(res){
-            lihatEvidence(soalId);
-            loadSoal();
-        }
-    );
+    pakKonfirmasi('Yakin ingin menghapus evidence ini?', function(){
+        kosongkanPesan('pesanEvidence');
+        tanganiResponse(
+            fetch(ROUTE.evidenceDestroyBase + '/' + evidenceId, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            }),
+            'pesanEvidence',
+            function(res){
+                lihatEvidence(soalId);
+                loadSoal();
+            }
+        );
+    });
 }
 
 function bukaPenjelasan(standarId, penjelasanSaatIni){

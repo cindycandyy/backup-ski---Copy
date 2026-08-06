@@ -62,7 +62,7 @@ class MasterSoalSkiController extends Controller
     public function destroy(Request $request, SoalSki $soal): JsonResponse
     {
         if (! $request->user()->hasRole('admin')) {
-            abort(403);
+            abort(403, 'Hanya admin yang dapat menghapus soal.');
         }
 
         $soal->delete();
@@ -85,7 +85,7 @@ class MasterSoalSkiController extends Controller
     public function simpanJawabanSkala(Request $request, SoalSki $soal): JsonResponse
     {
         if (! $request->user()->hasRole('admin')) {
-            abort(403);
+            abort(403, 'Hanya admin yang dapat mengubah pilihan jawaban soal.');
         }
 
         $validated = $request->validate([
@@ -109,7 +109,7 @@ class MasterSoalSkiController extends Controller
     public function hapusJawaban(Request $request, JawabanSki $jawaban): JsonResponse
     {
         if (! $request->user()->hasRole('admin')) {
-            abort(403);
+            abort(403, 'Hanya admin yang dapat menghapus pilihan jawaban.');
         }
 
         $jawaban->delete();

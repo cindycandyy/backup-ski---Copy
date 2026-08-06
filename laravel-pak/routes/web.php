@@ -148,13 +148,13 @@ Route::middleware('auth')->group(function () {
 
         Route::prefix('reset')->name('reset.')->group(function () {
             Route::get('/', [ResetPenilaianController::class, 'index'])->name('index');
+            Route::get('/pratinjau', [ResetPenilaianController::class, 'pratinjau'])->name('pratinjau');
             Route::post('/', [ResetPenilaianController::class, 'reset'])->name('reset');
         });
 
         Route::prefix('setting')->name('setting.')->group(function () {
             Route::get('/', [SettingController::class, 'index'])->name('index');
-            Route::get('/data', [SettingController::class, 'data'])->name('data');
-            Route::put('/{setting}', [SettingController::class, 'update'])->name('update');
+            Route::post('/', [SettingController::class, 'simpan'])->name('simpan');
         });
     });
 });

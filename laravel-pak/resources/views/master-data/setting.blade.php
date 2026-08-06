@@ -3,122 +3,128 @@
 @section('title', 'Setting - PAK Laravel')
 
 @section('page-title', 'Setting')
-@section('page-subtitle', 'Periode dan kuartal aktif berlaku untuk seluruh sistem (KPI Individu, Upload Evidence, Dashboard).')
+@section('page-subtitle', 'Periode dan kuartal aktif berlaku untuk seluruh sistem.')
 @section('page-actions')
     <a href="{{ route('master-data.index') }}" class="btn-secondary btn-sm">Kembali ke Master Data</a>
 @endsection
 
 @section('content')
-<div class="card">
-    <div class="card-header">Pengaturan Umum</div>
-    <div class="card-body">
-        <div id="pesanHalaman" class="mb-3"></div>
-        <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
-            <thead><tr><th>No</th><th>Keterangan</th><th>Value</th><th class="w-24">Aksi</th></tr></thead>
-            <tbody id="bodySetting"></tbody>
-        </table>
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-4 items-start">
+    {{-- Form pengaturan --}}
+    <div class="card lg:col-span-3">
+        <div class="card-header">Pengaturan Umum</div>
+        <div class="card-body">
+            <div id="pesanHalaman" class="mb-3"></div>
+
+            <form id="formSetting" class="space-y-4" onsubmit="event.preventDefault(); simpanSetting();">
+                <div class="relative" x-data="pakDropdown('f_periode', '-- Pilih Periode --')" @click.outside="open = false">
+                    <label class="form-label">Periode (tahun) penilaian aktif</label>
+                    <select class="sr-only" id="f_periode">
+                        @foreach($opsiPeriode as $tahun)
+                            <option value="{{ $tahun }}" @selected($tahun === $periodeAktif)>{{ $tahun }}</option>
+                        @endforeach
+                    </select>
+                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }"
+                                @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                    </ul>
+                    <p class="text-xs text-slate-500 mt-1">Tahun yang dipakai sebagai default saat membuka Dashboard, KPI Individu, dan Upload Evidence.</p>
+                </div>
+
+                <div class="relative" x-data="pakDropdown('f_kuartal', '-- Pilih Kuartal --')" @click.outside="open = false">
+                    <label class="form-label">Kuartal aktif</label>
+                    <select class="sr-only" id="f_kuartal">
+                        @foreach($opsiKuartal as $q)
+                            <option value="{{ $q }}" @selected($q === $kuartalAktif)>{{ $q }}</option>
+                        @endforeach
+                    </select>
+                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }"
+                                @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                    </ul>
+                    <p class="text-xs text-slate-500 mt-1">Kuartal berjalan dalam periode di atas (Q1&ndash;Q4).</p>
+                </div>
+
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="btn-success" id="btnSimpanSetting">Simpan Pengaturan</button>
+                </div>
+            </form>
         </div>
     </div>
-</div>
 
-<!-- Modal Edit -->
-<div class="modal" id="modalSetting" x-data="{ open: false }" x-show="open" x-transition.opacity>
-  <div class="modal-dialog">
-    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
-      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
-        <h5 class="modal-title !font-semibold !text-slate-900" id="judulModalSetting">Ubah Setting</h5>
-        <button type="button" class="btn-close" @click="open = false"></button>
-      </div>
-      <div class="modal-body !p-5">
-        <form id="formSetting" class="space-y-4">
-            <input type="hidden" id="setting_id" value="">
-            <div>
-                <label class="form-label" id="labelValue">Value</label>
-                <input class="form-input" id="f_value" type="text" required>
+    {{-- Ringkasan dampak: supaya jelas apa yang ikut berubah saat periode diganti. --}}
+    <div class="card lg:col-span-2">
+        <div class="card-header">Dampak Pengaturan Ini</div>
+        <div class="card-body space-y-4">
+            <div class="rounded-lg bg-slate-50 border border-slate-200 p-4">
+                <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Periode aktif sekarang</p>
+                <p class="text-2xl font-bold text-slate-900 mt-1">{{ $periodeAktif }} &middot; {{ $kuartalAktif }}</p>
+                <p class="text-sm text-slate-600 mt-2">
+                    Ada <span class="font-semibold text-slate-900">{{ number_format($jumlahPenilaian) }}</span>
+                    data penilaian tersimpan pada periode ini.
+                </p>
             </div>
-        </form>
-        <div id="pesanSetting" class="mt-3"></div>
-      </div>
-      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
-        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-success" onclick="simpanSetting();">Simpan</button>
-      </div>
+
+            <div>
+                <p class="text-sm font-semibold text-slate-700 mb-2">Halaman yang mengikuti periode ini:</p>
+                <ul class="space-y-1.5 text-sm text-slate-600">
+                    <li class="flex gap-2"><span class="text-teal-600">&bull;</span> Dashboard &mdash; ringkasan &amp; progres penilaian</li>
+                    <li class="flex gap-2"><span class="text-teal-600">&bull;</span> KPI Individu &mdash; target &amp; pencapaian karyawan</li>
+                    <li class="flex gap-2"><span class="text-teal-600">&bull;</span> Upload Evidence &mdash; daftar soal &amp; bukti</li>
+                </ul>
+            </div>
+
+            <p class="rounded-lg border border-amber-200 bg-amber-50 text-amber-800 px-4 py-3 text-xs">
+                Mengganti periode tidak menghapus data apa pun &mdash; data periode lama tetap tersimpan dan akan muncul lagi jika periodenya dipilih kembali.
+            </p>
+        </div>
     </div>
-  </div>
 </div>
 @endsection
 
 @section('scripts')
 <script>
 const CSRF_TOKEN = '{{ csrf_token() }}';
-const ROUTE = {
-    data: "{{ route('master-data.setting.data') }}",
-    base: "{{ url('/master-data/setting') }}",
-};
-
-function escapeHtml(text){
-    var div = document.createElement('div');
-    div.innerText = text || '';
-    return div.innerHTML;
-}
-
-function loadSetting(){
-    fetch(ROUTE.data, { headers: { 'Accept': 'application/json' } })
-        .then(r => r.json())
-        .then(res => {
-            var body = document.getElementById('bodySetting');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-6">Belum ada pengaturan</td></tr>';
-                return;
-            }
-            res.data.forEach(function(s, i){
-                var tr = document.createElement('tr');
-                tr.innerHTML =
-                    '<td>'+(i+1)+'</td>' +
-                    '<td>'+escapeHtml(s.keterangan)+'</td>' +
-                    '<td>'+escapeHtml(s.value)+'</td>' +
-                    '<td></td>';
-                var btnEdit = document.createElement('button');
-                btnEdit.className = 'btn-warning btn-sm'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
-                btnEdit.onclick = function(){ bukaEdit(s); };
-                tr.querySelector('td:last-child').appendChild(btnEdit);
-                body.appendChild(tr);
-            });
-        });
-}
-
-function bukaEdit(s){
-    document.getElementById('setting_id').value = s.id;
-    document.getElementById('judulModalSetting').textContent = 'Ubah ' + s.keterangan;
-    document.getElementById('labelValue').textContent = s.keterangan;
-    document.getElementById('f_value').value = s.value;
-    document.getElementById('pesanSetting').innerHTML = '';
-    pakModalOpen('modalSetting');
-}
+const ROUTE_SIMPAN = "{{ route('master-data.setting.simpan') }}";
 
 function simpanSetting(){
-    kosongkanPesan('pesanSetting');
-    var id = document.getElementById('setting_id').value;
+    kosongkanPesan('pesanHalaman');
+    var btn = document.getElementById('btnSimpanSetting');
+    var sukses = false;
+    btn.disabled = true;
+
     var body = new URLSearchParams();
-    body.append('_method', 'PUT');
-    body.append('value', document.getElementById('f_value').value);
+    body.append('periode', document.getElementById('f_periode').value);
+    body.append('kuartal', document.getElementById('f_kuartal').value);
 
     tanganiResponse(
-        fetch(ROUTE.base + '/' + id, {
+        fetch(ROUTE_SIMPAN, {
             method: 'POST',
             headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
             body: body
         }),
-        'pesanSetting',
+        'pesanHalaman',
         function(res){
-            pakModalClose('modalSetting');
-            loadSetting();
+            sukses = true;
+            tampilkanSukses('pesanHalaman', 'Pengaturan tersimpan. Memuat ulang ringkasan...');
+            // Reload supaya panel dampak (jumlah data periode baru) ikut diperbarui.
+            setTimeout(function(){ window.location.reload(); }, 800);
         }
     );
-}
 
-document.addEventListener('DOMContentLoaded', loadSetting);
+    // tanganiResponse() tidak mengembalikan promise, jadi tombol dinyalakan lagi
+    // lewat timer -- kecuali kalau sudah sukses (halaman keburu di-reload).
+    setTimeout(function(){ if(!sukses) btn.disabled = false; }, 1500);
+}
 </script>
 @endsection

@@ -106,13 +106,18 @@ function extractErrorMessageXhr(xhr) {
  * @param {Promise<Response>} fetchPromise
  * @param {string} pesanElementId - id elemen area pesan (alert box)
  * @param {function(object):void} onSukses - dipanggil dengan body JSON kalau sukses
+ * @param {function(number):void} [saatGagal] - opsional, dipanggil dgn HTTP status kalau gagal.
+ *        Berguna utk memuat ulang tabel saat baris yang dihapus ternyata sudah tidak ada
+ *        (404) -- kalau tidak, baris "hantu" itu tetap terlihat di layar. Opsional supaya
+ *        semua pemanggilan lama tetap jalan tanpa diubah.
  */
-function tanganiResponse(fetchPromise, pesanElementId, onSukses) {
+function tanganiResponse(fetchPromise, pesanElementId, onSukses, saatGagal) {
     fetchPromise
         .then(async function (r) {
             if (!r.ok) {
                 var msg = await extractErrorMessage(r);
                 tampilkanError(pesanElementId, msg);
+                if (typeof saatGagal === 'function') saatGagal(r.status);
                 return null;
             }
             return r.json();
@@ -300,4 +305,70 @@ window.pakTabel = function (config) {
         },
         render: render,
     };
+};
+
+/**
+ * Tombol aksi baris tabel berupa ikon polos + tooltip.
+ *   jenis    : 'edit' | 'hapus' | 'lihat'
+ *   judul    : teks tooltip & aria-label (mis. 'Edit', 'Lihat Detail')
+ *   saatKlik : handler klik
+ * Dipakai di semua tabel supaya kolom Aksi seragam & tidak memakan lebar.
+ */
+window.pakTombolIkon = function (jenis, judul, saatKlik) {
+    var gaya = { edit: 'btn-ikon-edit', hapus: 'btn-ikon-hapus', lihat: 'btn-ikon-lihat' };
+    var ikon = {
+        edit: window.LucideIcons.Pencil,
+        hapus: window.LucideIcons.Trash2,
+        lihat: window.LucideIcons.Eye,
+    };
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = gaya[jenis] || 'btn-ikon-edit';
+    btn.innerHTML = window.pakIcon(ikon[jenis] || window.LucideIcons.Pencil, 18);
+    btn.title = judul;
+    btn.setAttribute('aria-label', judul);
+    btn.onclick = saatKlik;
+    return btn;
+};
+
+/**
+ * Pengganti confirm() bawaan browser -- memakai modal bergaya aplikasi
+ * (resources/views/components/konfirmasi-hapus.blade.php, di-include di layout).
+ *
+ * Beda penting dari confirm(): ini TIDAK memblokir, jadi kode lanjutan harus
+ * ditaruh di dalam callback, bukan setelah pemanggilan.
+ *
+ *   pakKonfirmasi('Yakin hapus?', function () { ... });
+ *   pakKonfirmasi(pesan, callback, { judul: '...', labelSetuju: 'Ya, Simpan', gaya: 'btn-success' });
+ *
+ * Kalau modalnya tidak ada (mis. halaman tanpa layout), jatuh kembali ke confirm()
+ * supaya aksinya tetap bisa jalan dan tidak diam-diam gagal.
+ */
+window.pakKonfirmasi = function (pesan, saatSetuju, opsi) {
+    opsi = opsi || {};
+    var modal = document.getElementById('modalKonfirmasi');
+    var elPesan = document.getElementById('pesanKonfirmasi');
+    var elJudul = document.getElementById('judulKonfirmasi');
+    var btnSetuju = document.getElementById('btnKonfirmasiSetuju');
+
+    if (!modal || !btnSetuju || typeof window.pakModalOpen !== 'function') {
+        if (window.confirm(pesan)) saatSetuju();
+        return;
+    }
+
+    elJudul.textContent = opsi.judul || 'Konfirmasi Hapus';
+    elPesan.textContent = pesan;
+    btnSetuju.textContent = opsi.labelSetuju || 'Ya, Hapus';
+    btnSetuju.className = opsi.gaya || 'btn-danger';
+
+    // Ganti node tombol utk membuang listener dari pemanggilan sebelumnya --
+    // tanpa ini, satu klik bisa menjalankan aksi hapus milik baris-baris lama.
+    var btnBaru = btnSetuju.cloneNode(true);
+    btnSetuju.parentNode.replaceChild(btnBaru, btnSetuju);
+    btnBaru.addEventListener('click', function () {
+        window.pakModalClose('modalKonfirmasi');
+        saatSetuju();
+    });
+
+    window.pakModalOpen('modalKonfirmasi');
 };

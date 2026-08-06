@@ -12,8 +12,9 @@ window.Alpine = Alpine;
  */
 window.LucideIcons = { Eye, Pencil, Upload, Trash2, FileText, SquarePen, Check, X, Bell, Search };
 
-window.pakIcon = function (iconNode) {
-    return createIcon(iconNode, { width: 16, height: 16, class: 'inline-block shrink-0' }).outerHTML;
+window.pakIcon = function (iconNode, ukuran) {
+    var px = ukuran || 16;
+    return createIcon(iconNode, { width: px, height: px, class: 'inline-block shrink-0' }).outerHTML;
 };
 
 /**
@@ -59,6 +60,13 @@ Alpine.data('pakDropdown', function (selectId, placeholder) {
         },
     };
 });
+
+/**
+ * Store tab halaman Data Pegawai & Jabatan. Dipakai store (bukan x-data lokal)
+ * karena tombol "+ Tambah" ada di @section('page-actions') -- di luar card-body,
+ * jadi kedua tempat itu tidak bisa berbagi satu x-data.
+ */
+Alpine.store('tabPegawai', { aktif: 'pegawai' });
 
 Alpine.start();
 

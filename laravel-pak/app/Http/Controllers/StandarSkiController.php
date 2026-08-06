@@ -75,7 +75,7 @@ class StandarSkiController extends Controller
     public function approve(Request $request): JsonResponse
     {
         if (! $request->user()->hasRole('admin')) {
-            abort(403);
+            abort(403, 'Hanya admin yang dapat menyetujui standar penilaian.');
         }
 
         $validated = $request->validate([
@@ -93,7 +93,7 @@ class StandarSkiController extends Controller
     public function unapprove(Request $request): JsonResponse
     {
         if (! $request->user()->hasRole('admin')) {
-            abort(403);
+            abort(403, 'Hanya admin yang dapat membatalkan persetujuan standar.');
         }
 
         $validated = $request->validate([
@@ -111,7 +111,7 @@ class StandarSkiController extends Controller
     public function destroy(Request $request, StandarPegSki $standar): JsonResponse
     {
         if (! $request->user()->hasRole('admin')) {
-            abort(403);
+            abort(403, 'Hanya admin yang dapat menghapus standar penilaian.');
         }
 
         if ($standar->isApproved()) {

@@ -88,7 +88,7 @@ class MenilaiSkiController extends Controller
     public function destroy(Request $request, MenilaiSki $menilai): JsonResponse
     {
         if (! $request->user()->hasRole('admin')) {
-            abort(403);
+            abort(403, 'Hanya admin yang dapat menghapus assignment penilai.');
         }
 
         $menilai->delete();

@@ -35,6 +35,15 @@
 @utility alert {
     @apply rounded-lg border px-4 py-3 text-sm font-medium;
 }
+/* Tombol aksi baris tabel berupa ikon polos (tanpa kotak tombol) -- teksnya dipindah
+   ke title/aria-label supaya tetap terbaca screen reader & muncul sebagai tooltip.
+   Padding sengaja tidak terlalu kecil agar target kliknya tetap nyaman ditekan.
+   Harus @utility (bukan @layer components) supaya bisa di-@apply oleh varian di bawah. */
+@utility btn-ikon {
+    @apply inline-flex items-center justify-center p-1.5 rounded-lg bg-transparent
+           transition-colors duration-150 focus:outline-none focus-visible:ring-2
+           focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50;
+}
 @utility form-input {
     @apply block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 placeholder-slate-400
            focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30;
@@ -130,6 +139,15 @@
        tetap pada <td>/<th> kolom Aksi di masing-masing tabel. */
     .btn-aksi {
         @apply btn w-full;
+    }
+    .btn-ikon-edit {
+        @apply btn-ikon text-teal-700 hover:bg-teal-50 focus-visible:ring-teal-500;
+    }
+    .btn-ikon-hapus {
+        @apply btn-ikon text-rose-600 hover:bg-rose-50 focus-visible:ring-rose-500;
+    }
+    .btn-ikon-lihat {
+        @apply btn-ikon text-sky-700 hover:bg-sky-50 focus-visible:ring-sky-500;
     }
 
     /* Card */

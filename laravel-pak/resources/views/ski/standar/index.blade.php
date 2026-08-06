@@ -88,10 +88,8 @@ const tabelStandar = pakTabel({
             '<td></td>';
         var aksi = tr.querySelector('td:last-child');
         if(s.app !== 'y'){
-            var btnHapus = document.createElement('button');
-            btnHapus.className = 'btn-danger btn-aksi'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-            btnHapus.onclick = function(){ hapusStandar(s.id); };
-            aksi.appendChild(btnHapus);
+            aksi.className = 'flex gap-1';
+            aksi.appendChild(pakTombolIkon('hapus', 'Hapus', function(){ hapusStandar(s.id); }));
         }
         return tr;
     },
@@ -138,16 +136,18 @@ function ubahStatus(url){
 }
 
 function hapusStandar(id){
-    if(!confirm('Yakin ingin menghapus standar ini?')) return;
-    kosongkanPesan('pesanHalaman');
-    tanganiResponse(
-        fetch(ROUTE.destroyBase + '/' + id, {
-            method: 'DELETE',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
-        }),
-        'pesanHalaman',
-        function(res){ cari(); }
-    );
+    pakKonfirmasi('Yakin ingin menghapus standar ini?', function(){
+        kosongkanPesan('pesanHalaman');
+        tanganiResponse(
+            fetch(ROUTE.destroyBase + '/' + id, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            }),
+            'pesanHalaman',
+            function(res){ cari(); },
+            function(status){ if(status === 404) cari(); }
+        );
+    });
 }
 
 document.addEventListener('DOMContentLoaded', function(){

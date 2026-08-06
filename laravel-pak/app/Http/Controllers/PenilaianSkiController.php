@@ -145,7 +145,7 @@ class PenilaianSkiController extends Controller
     public function dataSoal(Request $request, PenilaianSki $penilaian): JsonResponse
     {
         if ($penilaian->nikpenilai !== $request->user()->nik) {
-            abort(403);
+            abort(403, 'Anda tidak memiliki akses ke sesi penilaian ini.');
         }
 
         $standarList = StandarPegSki::with(['soalSki.tipeSki', 'soalSki.jawaban'])
@@ -184,7 +184,7 @@ class PenilaianSkiController extends Controller
     public function simpanJawaban(SimpanJawabanPenilaianRequest $request, PenilaianSki $penilaian): JsonResponse
     {
         if ($penilaian->nikpenilai !== $request->user()->nik) {
-            abort(403);
+            abort(403, 'Anda tidak memiliki akses ke sesi penilaian ini.');
         }
 
         if ($penilaian->isTersimpan()) {
@@ -206,7 +206,7 @@ class PenilaianSkiController extends Controller
     public function submitFinal(Request $request, PenilaianSki $penilaian): JsonResponse
     {
         if ($penilaian->nikpenilai !== $request->user()->nik) {
-            abort(403);
+            abort(403, 'Anda tidak memiliki akses ke sesi penilaian ini.');
         }
 
         if ($penilaian->isTersimpan()) {

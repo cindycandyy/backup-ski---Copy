@@ -125,14 +125,11 @@ const tabelSoal = pakTabel({
             '<td>'+s.jumlah_jawaban+'</td>' +
             '<td></td>';
         var aksi = tr.querySelector('td:last-child');
-        aksi.className = 'flex flex-wrap gap-2';
-        var btnDetail = document.createElement('button');
-        btnDetail.className = 'btn-info btn-sm min-w-[100px]'; btnDetail.innerHTML = pakIcon(LucideIcons.Eye) + ' Lihat Detail';
-        btnDetail.onclick = function(){ lihatDetail(s.id); };
-        var btnHapus = document.createElement('button');
-        btnHapus.className = 'btn-danger btn-sm min-w-[100px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-        btnHapus.onclick = function(){ hapusSoal(s.id); };
-        aksi.append(btnDetail, btnHapus);
+        aksi.className = 'flex gap-1';
+        aksi.append(
+            pakTombolIkon('lihat', 'Lihat Detail', function(){ lihatDetail(s.id); }),
+            pakTombolIkon('hapus', 'Hapus', function(){ hapusSoal(s.id); })
+        );
         return tr;
     },
 });
@@ -176,16 +173,18 @@ function simpanSoal(){
 }
 
 function hapusSoal(id){
-    if(!confirm('Yakin ingin menghapus soal ini?')) return;
-    kosongkanPesan('pesanHalaman');
-    tanganiResponse(
-        fetch(ROUTE.showBase + '/' + id, {
-            method: 'DELETE',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
-        }),
-        'pesanHalaman',
-        function(res){ loadSoal(); }
-    );
+    pakKonfirmasi('Yakin ingin menghapus soal ini?', function(){
+        kosongkanPesan('pesanHalaman');
+        tanganiResponse(
+            fetch(ROUTE.showBase + '/' + id, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            }),
+            'pesanHalaman',
+            function(res){ loadSoal(); },
+            function(status){ if(status === 404) loadSoal(); }
+        );
+    });
 }
 
 function lihatDetail(id){

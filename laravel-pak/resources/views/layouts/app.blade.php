@@ -63,12 +63,19 @@
                 @endif
             </div>
             @hasSection('page-actions')
-            <div class="flex gap-2">@yield('page-actions')</div>
+            {{-- x-data kosong: menandai subtree ini sebagai scope Alpine supaya tombol
+                 aksi yang memakai $store (mis. tombol tambah di Data Pegawai & Jabatan)
+                 ikut diproses Alpine. --}}
+            <div class="flex gap-2" x-data>@yield('page-actions')</div>
             @endif
         </div>
         @endif
         @yield('content')
     </main>
+
+    @auth
+    @include('components.konfirmasi-hapus')
+    @endauth
 
     {{-- Modal/tab kini ditangani Alpine.js (dimuat lewat @vite di atas) + JS murni, bukan Bootstrap lagi. --}}
     <script src="{{ asset('js/error-helper.js') }}"></script>

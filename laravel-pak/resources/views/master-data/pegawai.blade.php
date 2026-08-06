@@ -5,35 +5,38 @@
 @section('page-title', 'Data Pegawai & Jabatan')
 @section('page-actions')
     <a href="{{ route('master-data.index') }}" class="btn-secondary btn-sm">Kembali ke Master Data</a>
+    {{-- Label & aksi mengikuti tab aktif; pakai $store karena section ini di luar card-body. --}}
+    <button type="button" class="btn-success btn-sm"
+            @click="$store.tabPegawai.aktif === 'pegawai' ? bukaTambahPegawai() : bukaTambahJabatan()"
+            x-text="$store.tabPegawai.aktif === 'pegawai' ? '+ Tambah Pegawai' : '+ Tambah Jabatan'">+ Tambah Pegawai</button>
 @endsection
 
 @section('content')
 <div class="card">
-    <div class="card-body" x-data="{ tab: 'pegawai' }">
+    {{-- x-data kosong sebagai penanda scope Alpine; state tab-nya sendiri ada di
+         $store.tabPegawai karena dipakai juga oleh tombol tambah di page-actions. --}}
+    <div class="card-body" x-data>
         <div id="pesanHalaman" class="mb-3"></div>
 
         <ul class="flex gap-1 border-b border-slate-200 mb-4" role="tablist">
             <li class="nav-item">
-                <a href="#" @click.prevent="tab = 'pegawai'"
-                   :class="tab === 'pegawai' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                <a href="#" @click.prevent="$store.tabPegawai.aktif = 'pegawai'"
+                   :class="$store.tabPegawai.aktif === 'pegawai' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                    class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Pegawai</a>
             </li>
             <li class="nav-item">
-                <a href="#" @click.prevent="tab = 'jabatan'"
-                   :class="tab === 'jabatan' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                <a href="#" @click.prevent="$store.tabPegawai.aktif = 'jabatan'"
+                   :class="$store.tabPegawai.aktif === 'jabatan' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                    class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Jabatan</a>
             </li>
         </ul>
 
         {{-- Tab Pegawai --}}
-        <div x-show="tab === 'pegawai'">
-            <div class="flex justify-end mb-3">
-                <button type="button" class="btn-success btn-sm" onclick="bukaTambahPegawai();">+ Tambah Pegawai</button>
-            </div>
+        <div x-show="$store.tabPegawai.aktif === 'pegawai'">
             <div id="kontrolPegawai"></div>
             <div class="overflow-x-auto">
             <table class="table-modern" style="width:100%">
-                <thead><tr><th>No</th><th>Foto</th><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Akses</th><th class="w-32">Aksi</th></tr></thead>
+                <thead><tr><th>No</th><th>Foto</th><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Akses</th><th class="w-24">Aksi</th></tr></thead>
                 <tbody id="bodyPegawai"></tbody>
             </table>
             </div>
@@ -41,14 +44,11 @@
         </div>
 
         {{-- Tab Jabatan --}}
-        <div x-show="tab === 'jabatan'" x-cloak>
-            <div class="flex justify-end mb-3">
-                <button type="button" class="btn-success btn-sm" onclick="bukaTambahJabatan();">+ Tambah Jabatan</button>
-            </div>
+        <div x-show="$store.tabPegawai.aktif === 'jabatan'" x-cloak>
             <div id="kontrolJabatan"></div>
             <div class="overflow-x-auto">
             <table class="table-modern" style="width:100%">
-                <thead><tr><th>Departemen</th><th>Kode</th><th>Jabatan</th><th>Urutan Jenjang</th><th class="w-32">Aksi</th></tr></thead>
+                <thead><tr><th>Departemen</th><th>Kode</th><th>Jabatan</th><th>Urutan Jenjang</th><th class="w-24">Aksi</th></tr></thead>
                 <tbody id="bodyJabatan"></tbody>
             </table>
             </div>
@@ -234,6 +234,18 @@ function escapeHtml(text){
     return div.innerHTML;
 }
 
+/* Kolom Akses ditampilkan sebagai badge; nilai di DB ('user'/'admin'/'ver')
+   dipetakan ke label yang lebih jelas buat tim SDM. */
+function badgeAkses(akses){
+    var peta = {
+        admin: ['badge-info', 'Admin'],
+        ver:   ['badge-warning', 'Verifikator'],
+        user:  ['badge-secondary', 'User'],
+    };
+    var b = peta[akses] || ['badge-secondary', akses || '-'];
+    return '<span class="' + b[0] + '">' + escapeHtml(b[1]) + '</span>';
+}
+
 /* ---------------- Tab Pegawai ---------------- */
 
 const tabelPegawai = pakTabel({
@@ -254,17 +266,14 @@ const tabelPegawai = pakTabel({
             '<td>'+escapeHtml(p.nama)+'</td>' +
             '<td>'+escapeHtml(p.jabatan)+'</td>' +
             '<td>'+escapeHtml(p.departemen)+'</td>' +
-            '<td class="capitalize">'+escapeHtml(p.akses)+'</td>' +
+            '<td>'+badgeAkses(p.akses)+'</td>' +
             '<td></td>';
         var aksi = tr.querySelector('td:last-child');
-        aksi.className = 'flex flex-wrap gap-2';
-        var btnEdit = document.createElement('button');
-        btnEdit.className = 'btn-primary btn-sm min-w-[90px]'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
-        btnEdit.onclick = function(){ bukaEditPegawai(p); };
-        var btnHapus = document.createElement('button');
-        btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-        btnHapus.onclick = function(){ hapusPegawai(p.id); };
-        aksi.append(btnEdit, btnHapus);
+        aksi.className = 'flex gap-1';
+        aksi.append(
+            pakTombolIkon('edit', 'Edit',function(){ bukaEditPegawai(p); }),
+            pakTombolIkon('hapus', 'Hapus',function(){ hapusPegawai(p.id); })
+        );
         return tr;
     },
 });
@@ -357,16 +366,20 @@ function simpanPegawai(){
 }
 
 function hapusPegawai(id){
-    if(!confirm('Yakin ingin menghapus pegawai ini? Akun & data terkait akan hilang.')) return;
-    kosongkanPesan('pesanHalaman');
-    tanganiResponse(
-        fetch(ROUTE_PEGAWAI.base + '/' + id, {
-            method: 'DELETE',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
-        }),
-        'pesanHalaman',
-        function(res){ loadPegawai(); }
-    );
+    pakKonfirmasi('Yakin ingin menghapus pegawai ini? Akun & data terkait akan hilang.', function(){
+        kosongkanPesan('pesanHalaman');
+        tanganiResponse(
+            fetch(ROUTE_PEGAWAI.base + '/' + id, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            }),
+            'pesanHalaman',
+            function(res){ loadPegawai(); },
+            // 404 = barisnya memang sudah tidak ada (mis. dihapus dari tab lain);
+            // tabel dimuat ulang supaya baris "hantu" itu ikut hilang dari layar.
+            function(status){ if(status === 404) loadPegawai(); }
+        );
+    });
 }
 
 /* ---------------- Tab Jabatan ---------------- */
@@ -386,14 +399,11 @@ const tabelJabatan = pakTabel({
             '<td>'+j.urutan+'</td>' +
             '<td></td>';
         var aksi = tr.querySelector('td:last-child');
-        aksi.className = 'flex flex-wrap gap-2';
-        var btnEdit = document.createElement('button');
-        btnEdit.className = 'btn-primary btn-sm min-w-[90px]'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
-        btnEdit.onclick = function(){ bukaEditJabatan(j); };
-        var btnHapus = document.createElement('button');
-        btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-        btnHapus.onclick = function(){ hapusJabatan(j.id); };
-        aksi.append(btnEdit, btnHapus);
+        aksi.className = 'flex gap-1';
+        aksi.append(
+            pakTombolIkon('edit', 'Edit',function(){ bukaEditJabatan(j); }),
+            pakTombolIkon('hapus', 'Hapus',function(){ hapusJabatan(j.id); })
+        );
         return tr;
     },
 });
@@ -459,16 +469,18 @@ function simpanJabatan(){
 }
 
 function hapusJabatan(id){
-    if(!confirm('Yakin ingin menghapus jabatan ini?')) return;
-    kosongkanPesan('pesanHalaman');
-    tanganiResponse(
-        fetch(ROUTE_JABATAN.base + '/' + id, {
-            method: 'DELETE',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
-        }),
-        'pesanHalaman',
-        function(res){ loadJabatan(); }
-    );
+    pakKonfirmasi('Yakin ingin menghapus jabatan ini?', function(){
+        kosongkanPesan('pesanHalaman');
+        tanganiResponse(
+            fetch(ROUTE_JABATAN.base + '/' + id, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            }),
+            'pesanHalaman',
+            function(res){ loadJabatan(); },
+            function(status){ if(status === 404) loadJabatan(); }
+        );
+    });
 }
 
 document.addEventListener('DOMContentLoaded', function(){

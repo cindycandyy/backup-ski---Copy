@@ -71,7 +71,7 @@ class SkiEvidenceController extends Controller
         $evidence = SkiEvidence::where('soal_ski_id', $soal->id)
             ->where('periode', $periode)
             ->when($isTargetKinerja, fn ($q) => $q->where('nik', $nik))
-            ->whenNot($isTargetKinerja, fn ($q) => $q->whereNull('nik'))
+            ->unless($isTargetKinerja, fn ($q) => $q->whereNull('nik'))
             ->orderBy('id')
             ->get(['id', 'nama_file', 'file_path', 'created_at']);
 

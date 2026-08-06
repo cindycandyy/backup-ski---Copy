@@ -112,14 +112,11 @@ const tabelPenilai = pakTabel({
             slotCells +
             '<td></td>';
         var aksi = tr.querySelector('td:last-child');
-        aksi.className = 'flex flex-wrap gap-2';
-        var btnEdit = document.createElement('button');
-        btnEdit.className = 'btn-primary btn-sm min-w-[90px]'; btnEdit.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit';
-        btnEdit.onclick = function(){ bukaEdit(p); };
-        var btnHapus = document.createElement('button');
-        btnHapus.className = 'btn-danger btn-sm min-w-[90px]'; btnHapus.innerHTML = pakIcon(LucideIcons.Trash2) + ' Hapus';
-        btnHapus.onclick = function(){ hapusPenilai(p.id); };
-        aksi.append(btnEdit, btnHapus);
+        aksi.className = 'flex gap-1';
+        aksi.append(
+            pakTombolIkon('edit', 'Edit', function(){ bukaEdit(p); }),
+            pakTombolIkon('hapus', 'Hapus', function(){ hapusPenilai(p.id); })
+        );
         return tr;
     },
 });
@@ -182,16 +179,18 @@ function simpanPenilai(){
 }
 
 function hapusPenilai(id){
-    if(!confirm('Yakin ingin menghapus assignment ini?')) return;
-    kosongkanPesan('pesanHalaman');
-    tanganiResponse(
-        fetch(ROUTE.base + '/' + id, {
-            method: 'DELETE',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
-        }),
-        'pesanHalaman',
-        function(res){ loadPenilai(); }
-    );
+    pakKonfirmasi('Yakin ingin menghapus assignment ini?', function(){
+        kosongkanPesan('pesanHalaman');
+        tanganiResponse(
+            fetch(ROUTE.base + '/' + id, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            }),
+            'pesanHalaman',
+            function(res){ loadPenilai(); },
+            function(status){ if(status === 404) loadPenilai(); }
+        );
+    });
 }
 
 document.addEventListener('DOMContentLoaded', loadPenilai);
