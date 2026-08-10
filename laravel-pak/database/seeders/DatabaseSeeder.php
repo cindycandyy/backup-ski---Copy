@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             SkiEvidenceDummySeeder::class,
             PenilaianSkiDummySeeder::class,
             SoftCompMasterSeeder::class,
+            HardCompMasterSeeder::class,
         ]);
     }
 }

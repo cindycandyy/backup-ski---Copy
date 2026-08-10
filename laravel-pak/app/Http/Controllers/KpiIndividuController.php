@@ -14,9 +14,7 @@ use Illuminate\View\View;
 
 class KpiIndividuController extends Controller
 {
-    public function __construct(private readonly KpiScoreCalculator $calculator)
-    {
-    }
+    public function __construct(private readonly KpiScoreCalculator $calculator) {}
 
     /** Halaman utama SKI Karyawan (port dari ski_karyawan.php). */
     public function index(Request $request): View
@@ -29,16 +27,32 @@ class KpiIndividuController extends Controller
         ]);
     }
 
-    /** Port getKpiIndividu.php -- list + agregat KPI, JSON. */
+    /**
+     * Port getKpiIndividu.php -- list + agregat KPI, JSON.
+     *
+     * Total bobot/pencapaian dihitung HANYA dari KPI yang sudah 'aktif' (lolos approval),
+     * lewat KpiScoreCalculator::hitungTotalKaryawan() seperti biasa. Tapi daftar KPI yang
+     * ditampilkan ke karyawan mencakup SEMUA status_approval (termasuk menunggu_atasan/
+     * menunggu_admin/ditolak) -- karyawan harus tetap bisa lihat status & catatan
+     * penolakan KPI miliknya sendiri, bukan cuma yang sudah aktif.
+     */
     public function data(Request $request): JsonResponse
     {
         $periode = (int) $request->query('periode', now()->year);
         $nik = $request->user()->nik;
 
         $hasil = $this->calculator->hitungTotalKaryawan($nik, $periode);
+        $achievementPerId = $hasil['items']->keyBy(fn (array $item) => $item['kpi']->id);
 
-        $data = $hasil['items']->map(function (array $item) {
-            $kpi = $item['kpi'];
+        $semuaKpi = KpiIndividu::with('capaianKuartal')
+            ->untukKaryawanPeriode($nik, $periode)
+            ->orderBy('no_urut')
+            ->orderBy('id')
+            ->get();
+
+        $data = $semuaKpi->map(function (KpiIndividu $kpi) use ($achievementPerId, $periode) {
+            $item = $achievementPerId->get($kpi->id);
+            $hasilKpi = $item ?? $this->calculator->hitungSatuKpi($kpi, $periode);
 
             return [
                 'id' => $kpi->id,
@@ -52,9 +66,13 @@ class KpiIndividuController extends Controller
                 'tipe_cascade' => $kpi->tipe_cascade,
                 'tipe_target_bulanan' => $kpi->tipe_target_bulanan,
                 'frekuensi' => $kpi->frekuensi,
-                'capaian' => $item['capaian'],
-                'achievement' => $item['achievement'],
-                'kontribusi' => $item['kontribusi'],
+                'capaian' => $hasilKpi['capaian'],
+                'achievement' => $hasilKpi['achievement'],
+                'kontribusi' => $hasilKpi['kontribusi'],
+                'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
+                'status_approval' => $kpi->status_approval,
+                'skor_atasan' => $kpi->skor_atasan,
+                'catatan_penolakan' => $kpi->catatan_penolakan,
             ];
         })->values();
 
@@ -90,19 +108,33 @@ class KpiIndividuController extends Controller
             'achievement' => $hasil['achievement'],
             'kontribusi' => $hasil['kontribusi'],
             'dokumen' => $dokumen,
+            'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
+            'status_approval' => $kpi->status_approval,
+            'skor_atasan' => $kpi->skor_atasan,
+            'catatan_penolakan' => $kpi->catatan_penolakan,
         ]);
     }
 
-    /** Port simpanKpiIndividu.php -- insert/update definisi KPI, JSON. */
+    /**
+     * Port simpanKpiIndividu.php -- insert/update definisi KPI, JSON.
+     *
+     * Karyawan boleh bikin/edit KPI miliknya sendiri lagi (alur approval yang menjaga
+     * kualitasnya, bukan penguncian admin-only). KPI baru dari karyawan masuk status
+     * 'menunggu_atasan'; dari admin (jarang, admin py KPI sendiri) langsung 'aktif'.
+     * Edit oleh pemilik = submit ulang -> reset ke 'menunggu_atasan', bersihkan jejak
+     * approval sebelumnya (skor/catatan/penolak), supaya atasan menilai versi terbaru.
+     */
     public function store(SimpanKpiIndividuRequest $request): JsonResponse
     {
         $nik = $request->user()->nik;
+        $isAdmin = $request->user()->hasRole('admin');
         $validated = $request->validated();
 
         if (empty($validated['id'])) {
             $kpi = KpiIndividu::create([
                 ...collect($validated)->except(['id'])->toArray(),
                 'karyawan_id' => $nik,
+                'status_approval' => $isAdmin ? 'aktif' : 'menunggu_atasan',
             ]);
 
             return response()->json(['pesan' => 'berhasil', 'id' => $kpi->id]);
@@ -115,15 +147,24 @@ class KpiIndividuController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan milik Anda'], 404);
         }
 
-        $kpi->update(collect($validated)->except(['id', 'periode'])->toArray());
+        $perubahan = collect($validated)->except(['id', 'periode'])->toArray();
+
+        if (! $isAdmin) {
+            $perubahan['status_approval'] = 'menunggu_atasan';
+            $perubahan['skor_atasan'] = null;
+            $perubahan['catatan_penolakan'] = null;
+            $perubahan['ditolak_oleh'] = null;
+        }
+
+        $kpi->update($perubahan);
 
         return response()->json(['pesan' => 'berhasil', 'id' => $kpi->id]);
     }
 
-    /** Port hapusKpiIndividu.php. */
+    /** Port hapusKpiIndividu.php. Pemilik boleh hapus KPI-nya sendiri, admin boleh hapus siapa saja. */
     public function destroy(Request $request, KpiIndividu $kpi): JsonResponse
     {
-        if ($kpi->karyawan_id !== $request->user()->nik) {
+        if ($kpi->karyawan_id !== $request->user()->nik && ! $request->user()->hasRole('admin')) {
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan milik Anda'], 404);
         }
 
@@ -183,6 +224,7 @@ class KpiIndividuController extends Controller
             'kontribusi' => $satuKpi['kontribusi'],
             'total_bobot' => $total['total_bobot'],
             'total_pencapaian' => $total['total_pencapaian'],
+            'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
         ]);
     }
 }

@@ -62,6 +62,22 @@
             <a href="{{ route('ski.verifikasi.index') }}" class="btn-ghost-info btn-sm mt-3 inline-block">Lihat Verifikasi</a>
         </div>
         @endif
+
+        @if($isAtasan)
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 150)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Menunggu Approval KPI Anda</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $menungguApprovalSaya }}</div>
+            <p class="text-sm text-slate-500 mt-1">
+                {{ $menungguApprovalSaya > 0 ? 'usulan KPI karyawan bawahan menunggu approval Anda' : 'Tidak ada usulan KPI yang menunggu approval' }}
+            </p>
+            <a href="{{ route('atasan.kpi.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Dashboard Atasan</a>
+        </div>
+        @endif
     </div>
 </section>
 
@@ -88,13 +104,14 @@ $menuKpiSoftcomp = [
 ];
 $menuAssignment = [
     ['route' => 'soft-comp.index', 'title' => 'Soft Competency (KKJ)', 'desc' => 'Kelola soal & kategori kompetensi, standar KKJ, dan status penilaian.', 'icon' => '🤝'],
+    ['route' => 'hard-comp.index', 'title' => 'Hard Competency (Ujian)', 'desc' => 'Kelola set soal ujian, jadwal pengerjaan, status, dan hasil nilai.', 'icon' => '📝'],
     ['route' => 'ski.menilai.index', 'title' => 'Assignment Penilai KPI SoftComp', 'desc' => 'Atur siapa menilai dan menyetujui siapa per periode.', 'icon' => '🧑‍🤝‍🧑'],
+    ['route' => 'laporan.kpi.index', 'title' => 'Laporan KPI Individu', 'desc' => 'Rekap, approve, atur target, dan pantau progres KPI Individu tiap karyawan.', 'icon' => '📈'],
+    ['route' => 'master-data.atasan-karyawan.index', 'title' => 'Assignment Atasan-Karyawan', 'desc' => 'Atur siapa jadi atasan siapa untuk approval KPI Individu.', 'icon' => '🧑‍💼'],
     ['route' => 'master-data.index', 'title' => 'Master Data', 'desc' => 'Kelola Pegawai, Jabatan, Assignment Soft Competency, Reset, dan Setting.', 'icon' => '🗃️'],
 ];
 $menuSegeraHadir = [
-    ['title' => 'Hard Competency', 'desc' => 'Manage soal, proses dan hasil penilaian kompetensi hard.', 'icon' => '📝'],
     ['title' => 'Reset Penilaian', 'desc' => 'Reset ulang siklus penilaian untuk periode tertentu.', 'icon' => '♻️'],
-    ['title' => 'Pengaturan Hard Competency & Umum', 'desc' => 'Konfigurasi sistem dan parameter Hard Competency.', 'icon' => '⚙️'],
     ['title' => 'Laporan Gabungan Soft, Hard & KPI', 'desc' => 'Hasil penilaian akhir dan raport admin lintas komponen.', 'icon' => '📊'],
 ];
 @endphp
@@ -122,6 +139,19 @@ $menuSegeraHadir = [
         @endforeach
     </div>
 </section>
+
+@if(auth()->user()->hasRole('atasan'))
+<section class="mb-10">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">Menu Atasan</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <a href="{{ route('atasan.kpi.index') }}" class="card p-5 hover:shadow-md hover:border-teal-300 transition">
+            <span class="text-2xl">✅</span>
+            <h3 class="mt-3 font-semibold text-slate-900">Dashboard Atasan</h3>
+            <p class="text-sm text-slate-500 mt-1">Approve/tolak usulan KPI karyawan bawahan, pantau progres, dan riwayat.</p>
+        </a>
+    </div>
+</section>
+@endif
 
 @if(auth()->user()->hasRole('admin'))
 <section class="mb-10">

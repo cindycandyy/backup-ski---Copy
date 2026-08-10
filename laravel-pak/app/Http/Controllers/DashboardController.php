@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AtasanKaryawan;
+use App\Models\KpiIndividu;
 use App\Models\MenilaiSki;
 use App\Models\PenilaianSki;
 use App\Models\Setting;
@@ -11,9 +13,7 @@ use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly KpiScoreCalculator $calculator)
-    {
-    }
+    public function __construct(private readonly KpiScoreCalculator $calculator) {}
 
     public function index(Request $request): View
     {
@@ -65,6 +65,16 @@ class DashboardController extends Controller
 
         $hariTersisaTahunIni = (int) now()->diffInDays(now()->endOfYear());
 
+        $isAtasan = $user->hasRole('atasan');
+        $menungguApprovalSaya = 0;
+        if ($isAtasan) {
+            $karyawanSaya = AtasanKaryawan::where('atasan_nik', $user->nik)->where('periode', $periode)->pluck('karyawan_nik');
+            $menungguApprovalSaya = KpiIndividu::whereIn('karyawan_id', $karyawanSaya)
+                ->where('periode', $periode)
+                ->where('status_approval', 'menunggu_atasan')
+                ->count();
+        }
+
         return view('dashboard', [
             'kpiSummary' => $kpiSummary,
             'kpiCapaianPerKuartal' => $kpiCapaianPerKuartal,
@@ -73,6 +83,8 @@ class DashboardController extends Controller
             'isApprover' => $isApprover,
             'menungguVerifikasi' => $menungguVerifikasi,
             'hariTersisaTahunIni' => $hariTersisaTahunIni,
+            'isAtasan' => $isAtasan,
+            'menungguApprovalSaya' => $menungguApprovalSaya,
         ]);
     }
 }

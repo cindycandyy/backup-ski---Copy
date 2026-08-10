@@ -13,12 +13,12 @@
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl mb-4">
+        <div class="flex flex-wrap items-end gap-4 mb-4">
             <div>
                 <label class="form-label">Periode</label>
-                <input class="form-input" id="f_periode" type="number" value="{{ $periodeAktif }}" oninput="muatData();">
+                <input class="form-input w-32" id="f_periode" type="number" value="{{ $periodeAktif }}" oninput="muatData();">
             </div>
-            <div class="relative" x-data="pakDropdown('f_departemen_id', '-- Semua Departemen --')" @click.outside="open = false">
+            <div class="relative min-w-64" x-data="pakDropdown('f_departemen_id', '-- Semua Departemen --')" @click.outside="open = false">
                 <label class="form-label">Departemen</label>
                 <select class="sr-only" id="f_departemen_id" onchange="muatData();">
                     <option value="">-- Semua Departemen --</option>
@@ -35,6 +35,10 @@
                             @click="pilih(opt.value); muatData();" x-text="opt.text"></li>
                     </template>
                 </ul>
+            </div>
+            <div class="ml-auto flex gap-2">
+                <a id="linkExportPdf" href="#" class="btn-outline-danger" target="_blank">Export PDF</a>
+                <a id="linkExportExcel" href="#" class="btn-outline-success">Export Excel</a>
             </div>
         </div>
 
@@ -60,7 +64,20 @@
 <script>
 const ROUTE = {
     data: "{{ route('soft-comp.status.data') }}",
+    exportPdf: "{{ route('soft-comp.status.export.pdf') }}",
+    exportExcel: "{{ route('soft-comp.status.export.excel') }}",
 };
+
+// Link export selalu mengikuti filter yang sedang aktif, supaya isi file sama dengan layar.
+function updateLinkExport(){
+    var params = new URLSearchParams();
+    params.append('periode', document.getElementById('f_periode').value);
+    var dep = document.getElementById('f_departemen_id').value;
+    if(dep){ params.append('departemen_id', dep); }
+    var qs = '?' + params.toString();
+    document.getElementById('linkExportPdf').href = ROUTE.exportPdf + qs;
+    document.getElementById('linkExportExcel').href = ROUTE.exportExcel + qs;
+}
 
 function escapeHtml(text){
     var div = document.createElement('div');
@@ -94,11 +111,15 @@ const tabelStatus = pakTabel({
 let timerMuat = null;
 
 function muatData(){
+    // Link export diperbarui langsung (tidak ikut debounce), supaya mengubah filter lalu
+    // segera klik Export tidak mengunduh hasil filter sebelumnya.
+    updateLinkExport();
     clearTimeout(timerMuat);
     timerMuat = setTimeout(jalankanMuat, 300);
 }
 
 function jalankanMuat(){
+    updateLinkExport();
     var periode = document.getElementById('f_periode').value;
     if(!periode){ tabelStatus.set([]); return; }
 

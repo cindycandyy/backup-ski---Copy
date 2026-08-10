@@ -1,0 +1,141 @@
+@extends('layouts.app')
+
+@section('title', 'Jadwal Ujian Hard Competency - PAK Laravel')
+
+@section('page-title', 'Jadwal Ujian Hard Competency')
+@section('page-subtitle', 'Ujian hanya bisa dikerjakan pada rentang tanggal dan jam yang diatur di sini.')
+@section('page-actions')
+    <a href="{{ route('hard-comp.index') }}" class="btn-secondary btn-sm">Kembali ke Hard Competency</a>
+@endsection
+
+@section('content')
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-4 items-start">
+    {{-- Form jadwal --}}
+    <div class="card lg:col-span-3">
+        <div class="card-header">Atur Jadwal</div>
+        <div class="card-body">
+            <div id="pesanHalaman" class="mb-3"></div>
+
+            <form id="formJadwal" class="space-y-4" onsubmit="event.preventDefault(); simpanJadwal();">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="form-label">Tanggal Mulai</label>
+                        <input class="form-input" id="f_tgl_mulai" type="date" value="{{ $jadwal['tgl_mulai'] }}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Tanggal Berakhir</label>
+                        <input class="form-input" id="f_tgl_berakhir" type="date" value="{{ $jadwal['tgl_berakhir'] }}" required>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="form-label">Jam Buka</label>
+                        <input class="form-input" id="f_jam_awal" type="time" value="{{ $jadwal['jam_awal'] }}" required>
+                    </div>
+                    <div>
+                        <label class="form-label">Jam Tutup</label>
+                        <input class="form-input" id="f_jam_akhir" type="time" value="{{ $jadwal['jam_akhir'] }}" required>
+                    </div>
+                </div>
+
+                <p class="text-xs text-slate-500">
+                    Jam buka dan tutup berlaku <strong>setiap hari</strong> selama rentang tanggal di atas &mdash;
+                    bukan sekali jalan dari tanggal mulai sampai tanggal berakhir.
+                </p>
+
+                <div class="flex justify-end pt-2">
+                    <button type="submit" class="btn-success" id="btnSimpanJadwal">Simpan Jadwal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {{-- Panel status --}}
+    <div class="card lg:col-span-2">
+        <div class="card-header">Status Saat Ini</div>
+        <div class="card-body space-y-4">
+            <div id="panelStatus" class="rounded-lg p-4 {{ $terbuka ? 'bg-emerald-50 border border-emerald-200' : 'bg-slate-50 border border-slate-200' }}">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">{{ $terbuka ? '🟢' : '🔴' }}</span>
+                    <div>
+                        <p class="font-semibold {{ $terbuka ? 'text-emerald-800' : 'text-slate-700' }}" id="labelStatus">
+                            {{ $terbuka ? 'Ujian sedang dibuka' : 'Ujian sedang ditutup' }}
+                        </p>
+                        <p class="text-xs {{ $terbuka ? 'text-emerald-700' : 'text-slate-500' }}" id="alasanStatus">
+                            {{ $alasan ?? 'Karyawan dapat mengerjakan ujian sekarang.' }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="text-sm text-slate-600 space-y-1">
+                <div class="flex justify-between">
+                    <span>Waktu server sekarang</span>
+                    <span class="font-medium text-slate-900">{{ now()->translatedFormat('d F Y, H:i') }}</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Durasi per set soal</span>
+                    <span class="font-medium text-slate-900">{{ \App\Models\SesiUjianHard::DURASI_MENIT }} menit</span>
+                </div>
+                <div class="flex justify-between">
+                    <span>Sesi sedang berjalan</span>
+                    <span class="font-medium text-slate-900">{{ $jumlahSesiAktif }}</span>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-500 border-t border-slate-200 pt-3">
+                Layar pengerjaan ujian oleh karyawan belum dibangun, jadi jadwal ini belum berpengaruh
+                pada siapa pun. Pengaturannya sudah tersimpan dan akan langsung dipakai begitu layar itu ada.
+            </p>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+<script>
+const CSRF_TOKEN = '{{ csrf_token() }}';
+const ROUTE_SIMPAN = "{{ route('hard-comp.jadwal.simpan') }}";
+
+function simpanJadwal(){
+    kosongkanPesan('pesanHalaman');
+
+    var body = new URLSearchParams();
+    body.append('tgl_mulai', document.getElementById('f_tgl_mulai').value);
+    body.append('tgl_berakhir', document.getElementById('f_tgl_berakhir').value);
+    body.append('jam_awal', document.getElementById('f_jam_awal').value);
+    body.append('jam_akhir', document.getElementById('f_jam_akhir').value);
+
+    tanganiResponse(
+        fetch(ROUTE_SIMPAN, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanHalaman',
+        function(res){
+            tampilkanSukses('pesanHalaman', 'Jadwal ujian tersimpan.');
+            perbaruiPanelStatus(res.terbuka, res.alasan);
+        }
+    );
+}
+
+// Panel status ikut berubah setelah simpan, tanpa perlu reload halaman.
+function perbaruiPanelStatus(terbuka, alasan){
+    var panel = document.getElementById('panelStatus');
+    panel.className = 'rounded-lg p-4 ' + (terbuka
+        ? 'bg-emerald-50 border border-emerald-200'
+        : 'bg-slate-50 border border-slate-200');
+    panel.querySelector('span').textContent = terbuka ? '🟢' : '🔴';
+
+    var label = document.getElementById('labelStatus');
+    label.textContent = terbuka ? 'Ujian sedang dibuka' : 'Ujian sedang ditutup';
+    label.className = 'font-semibold ' + (terbuka ? 'text-emerald-800' : 'text-slate-700');
+
+    var alasanEl = document.getElementById('alasanStatus');
+    alasanEl.textContent = alasan || 'Karyawan dapat mengerjakan ujian sekarang.';
+    alasanEl.className = 'text-xs ' + (terbuka ? 'text-emerald-700' : 'text-slate-500');
+}
+</script>
+@endsection

@@ -29,6 +29,10 @@ class KpiIndividu extends Model
         'tipe_validitas',
         'formula_penilaian',
         'status',
+        'status_approval',
+        'skor_atasan',
+        'catatan_penolakan',
+        'ditolak_oleh',
         'periode',
     ];
 
@@ -36,6 +40,7 @@ class KpiIndividu extends Model
         'bobot' => 'decimal:2',
         'no_urut' => 'integer',
         'periode' => 'integer',
+        'skor_atasan' => 'integer',
     ];
 
     public function capaianKuartal(): HasMany
@@ -43,9 +48,12 @@ class KpiIndividu extends Model
         return $this->hasMany(KpiCapaianKuartal::class, 'kpi_individu_id');
     }
 
+    // status = siklus-hidup record (aktif/nonaktif), status_approval = alur approval
+    // karyawan->atasan->admin. KPI baru yang masih menunggu/ditolak dikecualikan dari skor
+    // di sini -- satu titik ini otomatis dibaca KpiScoreCalculator::hitungTotalKaryawan().
     public function scopeAktif($query)
     {
-        return $query->where('status', 'aktif');
+        return $query->where('status', 'aktif')->where('status_approval', 'aktif');
     }
 
     public function scopeUntukKaryawanPeriode($query, string $nik, $periode)

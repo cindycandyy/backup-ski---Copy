@@ -1,11 +1,18 @@
 <?php
 
+use App\Http\Controllers\Admin\AtasanKaryawanController;
+use App\Http\Controllers\Admin\KpiApprovalController;
+use App\Http\Controllers\Admin\KpiIndividuAdminController;
+use App\Http\Controllers\AtasanKpiController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BoundaryIndicatorController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HasilHardCompController;
 use App\Http\Controllers\HasilPenilaianSkiController;
 use App\Http\Controllers\JabatanController;
+use App\Http\Controllers\JadwalUjianHardController;
 use App\Http\Controllers\KpiIndividuController;
+use App\Http\Controllers\LaporanKpiIndividuController;
 use App\Http\Controllers\MasterSoalSkiController;
 use App\Http\Controllers\MenilaiSkiController;
 use App\Http\Controllers\PegawaiController;
@@ -15,10 +22,12 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResetPenilaianController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SkiEvidenceController;
+use App\Http\Controllers\SoalHardCompController;
 use App\Http\Controllers\SoalSoftCompController;
 use App\Http\Controllers\StandarSkiController;
 use App\Http\Controllers\StandarSoftCompController;
 use App\Http\Controllers\StatusPenilaianSoftCompController;
+use App\Http\Controllers\StatusUjianHardController;
 use App\Http\Controllers\VerifikasiSkiController;
 use Illuminate\Support\Facades\Route;
 
@@ -148,6 +157,8 @@ Route::middleware('auth')->group(function () {
         Route::prefix('standar')->name('standar.')->group(function () {
             Route::get('/', [StandarSoftCompController::class, 'index'])->name('index');
             Route::get('/data', [StandarSoftCompController::class, 'data'])->name('data');
+            Route::get('/export/pdf', [StandarSoftCompController::class, 'exportPdf'])->name('export.pdf');
+            Route::get('/export/excel', [StandarSoftCompController::class, 'exportExcel'])->name('export.excel');
             Route::get('/opsi', [StandarSoftCompController::class, 'opsi'])->name('opsi');
             Route::post('/', [StandarSoftCompController::class, 'store'])->name('store');
             Route::put('/{standar}', [StandarSoftCompController::class, 'update'])->name('update');
@@ -157,6 +168,55 @@ Route::middleware('auth')->group(function () {
         Route::prefix('status')->name('status.')->group(function () {
             Route::get('/', [StatusPenilaianSoftCompController::class, 'index'])->name('index');
             Route::get('/data', [StatusPenilaianSoftCompController::class, 'data'])->name('data');
+            Route::get('/export/pdf', [StatusPenilaianSoftCompController::class, 'exportPdf'])->name('export.pdf');
+            Route::get('/export/excel', [StatusPenilaianSoftCompController::class, 'exportExcel'])->name('export.excel');
+        });
+    });
+
+    /*
+     * Modul Hard Competency (Ujian) -- SISI ADMIN saja.
+     * Layar pengerjaan ujian oleh karyawan (timer 15 menit + auto-simpan) BELUM dibangun;
+     * tabel sesi_ujian_hard & jawaban_sesi_hard sudah siap menampung hasilnya.
+     *
+     * Catatan: di sistem lama ada DUA subsistem "hard" yang tidak nyambung -- ujian
+     * (penilaian_hard) dan penilaian-oleh-rekan (penilaianHard, rusak & tidak dipakai).
+     * Yang di-port ke sini hanya subsistem ujian. Jangan campur keduanya.
+     */
+    Route::middleware('role:admin')->prefix('hard-comp')->name('hard-comp.')->group(function () {
+        Route::get('/', fn () => view('hard-comp.index'))->name('index');
+
+        Route::prefix('master-soal')->name('master-soal.')->group(function () {
+            Route::get('/', [SoalHardCompController::class, 'index'])->name('index');
+
+            Route::get('/tipe/data', [SoalHardCompController::class, 'dataTipe'])->name('tipe.data');
+            Route::post('/tipe', [SoalHardCompController::class, 'storeTipe'])->name('tipe.store');
+            Route::put('/tipe/{tipe}', [SoalHardCompController::class, 'updateTipe'])->name('tipe.update');
+            Route::delete('/tipe/{tipe}', [SoalHardCompController::class, 'destroyTipe'])->name('tipe.destroy');
+
+            Route::get('/data', [SoalHardCompController::class, 'dataSoal'])->name('data');
+            // Soal + seluruh pilihan jawabannya disimpan dalam satu request (modal Edit gabungan).
+            Route::post('/', [SoalHardCompController::class, 'simpan'])->name('store');
+            Route::put('/{soal}', [SoalHardCompController::class, 'simpan'])->name('update');
+            Route::delete('/{soal}', [SoalHardCompController::class, 'destroy'])->name('destroy');
+            Route::get('/{soal}/jawaban', [SoalHardCompController::class, 'dataJawaban'])->name('jawaban.data');
+        });
+
+        Route::prefix('jadwal')->name('jadwal.')->group(function () {
+            Route::get('/', [JadwalUjianHardController::class, 'index'])->name('index');
+            Route::post('/', [JadwalUjianHardController::class, 'simpan'])->name('simpan');
+        });
+
+        Route::prefix('status')->name('status.')->group(function () {
+            Route::get('/', [StatusUjianHardController::class, 'index'])->name('index');
+            Route::get('/data', [StatusUjianHardController::class, 'data'])->name('data');
+        });
+
+        Route::prefix('hasil')->name('hasil.')->group(function () {
+            Route::get('/', [HasilHardCompController::class, 'index'])->name('index');
+            Route::get('/rekap', [HasilHardCompController::class, 'rekap'])->name('rekap');
+            Route::get('/detail', [HasilHardCompController::class, 'detail'])->name('detail');
+            Route::get('/export/pdf', [HasilHardCompController::class, 'exportPdf'])->name('export.pdf');
+            Route::get('/export/excel', [HasilHardCompController::class, 'exportExcel'])->name('export.excel');
         });
     });
 
@@ -199,5 +259,46 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [SettingController::class, 'index'])->name('index');
             Route::post('/', [SettingController::class, 'simpan'])->name('simpan');
         });
+
+        // Admin: CRUD target KPI Individu per karyawan (beda-beda per orang).
+        // Dipanggil dari panel detail Laporan KPI Individu, bukan halaman tersendiri.
+        Route::prefix('kpi-individu')->name('kpi.')->group(function () {
+            Route::post('/{nik}', [KpiIndividuAdminController::class, 'store'])->name('store');
+            Route::delete('/{nik}/{kpi}', [KpiIndividuAdminController::class, 'destroy'])->name('destroy');
+        });
+
+        // Admin: assignment atasan->karyawan per periode (siapa jadi atasan siapa).
+        Route::prefix('atasan-karyawan')->name('atasan-karyawan.')->group(function () {
+            Route::get('/', [AtasanKaryawanController::class, 'index'])->name('index');
+            Route::get('/data', [AtasanKaryawanController::class, 'data'])->name('data');
+            Route::get('/opsi', [AtasanKaryawanController::class, 'getOpsiAtasan'])->name('opsi');
+            Route::post('/', [AtasanKaryawanController::class, 'store'])->name('store');
+            Route::put('/{atasanKaryawan}', [AtasanKaryawanController::class, 'update'])->name('update');
+            Route::delete('/{atasanKaryawan}', [AtasanKaryawanController::class, 'destroy'])->name('destroy');
+        });
+    });
+
+    // Laporan rekap KPI Individu semua karyawan + panel detail per-KPI, admin-only.
+    Route::middleware('role:admin')->prefix('laporan/kpi-individu')->name('laporan.kpi.')->group(function () {
+        Route::get('/', [LaporanKpiIndividuController::class, 'index'])->name('index');
+        Route::get('/data', [LaporanKpiIndividuController::class, 'data'])->name('data');
+        Route::get('/detail', [LaporanKpiIndividuController::class, 'detail'])->name('detail');
+    });
+
+    // Admin: gate akhir approval KPI Individu (setelah disetujui atasan).
+    Route::middleware('role:admin')->prefix('kpi-approval')->name('kpi-approval.')->group(function () {
+        Route::get('/pending', [KpiApprovalController::class, 'dataPending'])->name('pending');
+        Route::post('/{kpi}/approve', [KpiApprovalController::class, 'approve'])->name('approve');
+        Route::post('/{kpi}/reject', [KpiApprovalController::class, 'reject'])->name('reject');
+    });
+
+    // Dashboard Atasan: approve/reject usulan KPI karyawan bawahan + skor 1-4.
+    Route::middleware('role:atasan,admin')->prefix('atasan/kpi')->name('atasan.kpi.')->group(function () {
+        Route::get('/', [AtasanKpiController::class, 'index'])->name('index');
+        Route::get('/pending', [AtasanKpiController::class, 'dataPending'])->name('pending');
+        Route::get('/riwayat', [AtasanKpiController::class, 'dataRiwayat'])->name('riwayat');
+        Route::get('/rekap-karyawan', [AtasanKpiController::class, 'dataRekapKaryawan'])->name('rekap');
+        Route::post('/{kpi}/approve', [AtasanKpiController::class, 'approve'])->name('approve');
+        Route::post('/{kpi}/reject', [AtasanKpiController::class, 'reject'])->name('reject');
     });
 });

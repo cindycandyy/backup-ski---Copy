@@ -14,23 +14,29 @@
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
 
-        <div class="relative max-w-md mb-4" x-data="pakDropdown('f_filter_departemen', '-- Semua Departemen --')" @click.outside="open = false">
-            <label class="form-label">Departemen</label>
-            <select class="sr-only" id="f_filter_departemen" onchange="loadStandar();">
-                <option value="">-- Semua Departemen --</option>
-                @foreach($departemenList as $dep)
-                    <option value="{{ $dep->id }}">{{ $dep->nama }}</option>
-                @endforeach
-            </select>
-            <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
-                <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
-            </button>
-            <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                <template x-for="opt in options" :key="opt.value">
-                    <li class="dropdown-option" :class="{ active: opt.value === value }"
-                        @click="pilih(opt.value); loadStandar();" x-text="opt.text"></li>
-                </template>
-            </ul>
+        <div class="flex flex-wrap items-end gap-3 mb-4">
+            <div class="relative max-w-md flex-1 min-w-64" x-data="pakDropdown('f_filter_departemen', '-- Semua Departemen --')" @click.outside="open = false">
+                <label class="form-label">Departemen</label>
+                <select class="sr-only" id="f_filter_departemen" onchange="loadStandar();">
+                    <option value="">-- Semua Departemen --</option>
+                    @foreach($departemenList as $dep)
+                        <option value="{{ $dep->id }}">{{ $dep->nama }}</option>
+                    @endforeach
+                </select>
+                <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                    <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                </button>
+                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                    <template x-for="opt in options" :key="opt.value">
+                        <li class="dropdown-option" :class="{ active: opt.value === value }"
+                            @click="pilih(opt.value); loadStandar();" x-text="opt.text"></li>
+                    </template>
+                </ul>
+            </div>
+            <div class="ml-auto flex gap-2">
+                <a id="linkExportPdf" href="#" class="btn-outline-danger" target="_blank">Export PDF</a>
+                <a id="linkExportExcel" href="#" class="btn-outline-success">Export Excel</a>
+            </div>
         </div>
 
         <div id="kontrolStandar"></div>
@@ -140,7 +146,17 @@ const ROUTE = {
     opsi: "{{ route('soft-comp.standar.opsi') }}",
     store: "{{ route('soft-comp.standar.store') }}",
     base: "{{ url('/soft-comp/standar') }}",
+    exportPdf: "{{ route('soft-comp.standar.export.pdf') }}",
+    exportExcel: "{{ route('soft-comp.standar.export.excel') }}",
 };
+
+// Link export selalu mengikuti filter yang sedang aktif, supaya isi file sama dengan layar.
+function updateLinkExport(){
+    var dep = document.getElementById('f_filter_departemen').value;
+    var qs = dep ? '?departemen_id=' + encodeURIComponent(dep) : '';
+    document.getElementById('linkExportPdf').href = ROUTE.exportPdf + qs;
+    document.getElementById('linkExportExcel').href = ROUTE.exportExcel + qs;
+}
 
 function escapeHtml(text){
     var div = document.createElement('div');
@@ -178,6 +194,7 @@ const tabelStandar = pakTabel({
 });
 
 function loadStandar(){
+    updateLinkExport();
     var dep = document.getElementById('f_filter_departemen').value;
     var url = ROUTE.data + (dep ? '?departemen_id=' + encodeURIComponent(dep) : '');
     fetch(url, { headers: { 'Accept': 'application/json' } })

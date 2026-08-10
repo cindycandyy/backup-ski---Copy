@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\StatusPenilaianSoftCompExport;
 use App\Models\Departemen;
 use App\Models\PenilaiSoftComp;
 use App\Models\Setting;
 use App\Models\User;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Status Penilaian Soft Competency -- port bagian MONITOR dari penilaian_admin.php
@@ -31,20 +36,60 @@ class StatusPenilaianSoftCompController extends Controller
 
     public function data(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        $validated = $this->validasiFilter($request);
+
+        return response()->json([
+            'pesan' => 'berhasil',
+            'data' => $this->rows((int) $validated['periode'], $validated['departemen_id'] ?? null),
+        ]);
+    }
+
+    public function exportPdf(Request $request): Response
+    {
+        $validated = $this->validasiFilter($request);
+        $periode = (int) $validated['periode'];
+        $data = $this->rows($periode, $validated['departemen_id'] ?? null);
+        $departemen = ($validated['departemen_id'] ?? null)
+            ? Departemen::find($validated['departemen_id'])?->nama
+            : null;
+
+        return Pdf::loadView('soft-comp.status.pdf', compact('data', 'periode', 'departemen'))
+            ->download("status-penilaian-soft-comp-{$periode}.pdf");
+    }
+
+    public function exportExcel(Request $request): BinaryFileResponse
+    {
+        $validated = $this->validasiFilter($request);
+        $periode = (int) $validated['periode'];
+
+        return Excel::download(
+            new StatusPenilaianSoftCompExport($this->rows($periode, $validated['departemen_id'] ?? null)),
+            "status-penilaian-soft-comp-{$periode}.xlsx"
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function validasiFilter(Request $request): array
+    {
+        return $request->validate([
             'periode' => ['required', 'digits:4'],
             'departemen_id' => ['nullable', 'integer', 'exists:departemen,id'],
         ], [
             'periode.required' => 'Periode wajib dipilih.',
         ]);
+    }
 
-        $periode = (int) $validated['periode'];
-
+    /**
+     * Satu sumber kebenaran untuk tabel di layar maupun file export.
+     *
+     * @return \Illuminate\Support\Collection<int, array<string, mixed>>
+     */
+    private function rows(int $periode, ?int $departemenId): \Illuminate\Support\Collection
+    {
         $pegawai = User::with(['departemenRef', 'jabatanRef'])
-            ->when(
-                $validated['departemen_id'] ?? null,
-                fn ($q, $dep) => $q->where('departemen_id', $dep)
-            )
+            ->when($departemenId, fn ($q, $dep) => $q->where('departemen_id', $dep))
             ->orderBy('nama')
             ->get();
 
@@ -52,7 +97,7 @@ class StatusPenilaianSoftCompController extends Controller
         // (menghindari query per pegawai).
         $assignment = PenilaiSoftComp::untukPeriode($periode)->get()->keyBy('nik');
 
-        $data = $pegawai->map(function (User $u) use ($assignment) {
+        return $pegawai->map(function (User $u) use ($assignment) {
             $row = $assignment->get($u->nik);
 
             $jumlahPenilai = $row
@@ -71,7 +116,5 @@ class StatusPenilaianSoftCompController extends Controller
                 'status' => $jumlahPenilai > 0 ? 'siap' : 'belum',
             ];
         });
-
-        return response()->json(['pesan' => 'berhasil', 'data' => $data]);
     }
 }

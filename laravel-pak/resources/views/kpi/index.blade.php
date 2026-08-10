@@ -71,6 +71,7 @@
                         <tr>
                             <th>Aksi</th>
                             <th>KPI</th>
+                            <th>Status</th>
                             <th>Pencapaian</th>
                             <th>Target</th>
                             <th>Polaritas</th>
@@ -81,9 +82,10 @@
                     <tbody id="bodyKpi"></tbody>
                     <tfoot>
                         <tr class="font-bold bg-slate-50">
-                            <th class="px-4 py-3 text-left">Total Bobot : <span id="totalBobot">0%</span></th>
+                            <th class="px-4 py-3 text-left" colspan="2">Total Bobot : <span id="totalBobot">0%</span></th>
                             <th></th>
                             <th class="px-4 py-3 text-left" colspan="2">Total Pencapaian : <span id="totalPencapaian">0%</span></th>
+                            <th></th>
                             <th></th>
                             <th></th>
                         </tr>
@@ -282,17 +284,22 @@ function warnaSegmenJs(persen){
     return '#28a745';
 }
 
-function renderProgressBar(capaian){
-    var quarters = ['Q1','Q2','Q3','Q4'];
+function renderProgressBar(capaian, kuartalWajib){
+    // Yearly (cuma Q4 wajib): Q1-Q3 memang tidak berlaku, bukan "belum dinilai" --
+    // jadi cukup 1 kolom, tidak usah tampilkan 3 kolom abu-abu yang menyesatkan.
+    var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
+    var labelKuartal = { Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', Q4: quarters.length === 1 ? 'Penilaian Tahunan' : 'Q4' };
     var segHtml = '<div class="kpi-progress-4seg">';
     var labelHtml = '<div class="kpi-quarter-labels">';
     quarters.forEach(function(q){
         var v = capaian[q];
+        var kosong = (v === null || v === undefined);
         var warna = warnaSegmenJs(v);
-        var lebar = (v === null || v === undefined) ? 0 : v;
-        var title = q + ': ' + (v === null || v === undefined ? 'belum ada data' : v + '%');
-        segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="seg-fill" style="width:'+lebar+'%;background:'+warna+';"></div></div>';
-        labelHtml += '<span>'+q+'<br>'+(v === null || v === undefined ? '-' : v+'%')+'</span>';
+        var title = q + ': ' + (kosong ? 'belum ada data' : v + '%');
+        var fillClass = kosong ? 'seg-fill belum-dinilai' : 'seg-fill';
+        var fillStyle = kosong ? '' : 'style="width:'+v+'%;background:'+warna+';"';
+        segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="'+fillClass+'" '+fillStyle+'></div></div>';
+        labelHtml += '<span>'+labelKuartal[q]+'<br>'+(kosong ? 'Belum Dinilai' : v+'%')+'</span>';
     });
     segHtml += '</div>';
     labelHtml += '</div>';
@@ -310,6 +317,18 @@ function renderBadgeTipeKpi(tipe){
     return '<span class="badge-secondary">'+(tipe || 'Belum diatur').toUpperCase()+'</span>';
 }
 
+function renderBadgeStatusApproval(status){
+    var peta = {
+        menunggu_atasan: ['badge-warning', 'Menunggu Atasan'],
+        menunggu_admin: ['badge-info', 'Menunggu Admin'],
+        aktif: ['badge-success', 'Aktif'],
+        ditolak: ['badge-danger', 'Ditolak'],
+        draft: ['badge-secondary', 'Draft'],
+    };
+    var b = peta[status] || ['badge-secondary', status || '-'];
+    return '<span class="'+b[0]+'">'+b[1]+'</span>';
+}
+
 function renderBadgeRewardPunishment(rp){
     var kelas = {'Reward':'badge-success','Punishment':'badge-danger','Reward & Punishment':'badge-warning'}[rp] || 'badge-secondary';
     return '<span class="'+kelas+' whitespace-nowrap">'+(rp || 'Belum diatur').toUpperCase()+'</span>';
@@ -324,13 +343,21 @@ function escapeHtml(text){
 function renderBaris(k){
     var tr = document.createElement('tr');
     tr.setAttribute('data-kpi-id', k.id);
+    var statusCell = renderBadgeStatusApproval(k.status_approval);
+    if(k.status_approval === 'ditolak' && k.catatan_penolakan){
+        statusCell += '<div class="text-xs text-rose-600 mt-1" title="'+escapeHtml(k.catatan_penolakan)+'">'+escapeHtml(k.catatan_penolakan)+'</div>';
+    }
+    if(k.skor_atasan){
+        statusCell += '<div class="text-xs text-muted mt-1">Skor Atasan: '+k.skor_atasan+'/4</div>';
+    }
     tr.innerHTML =
         '<td></td>' +
         '<td><strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
             (k.sub ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(k.sub)+'</div>' : '') +
             '<div class="mt-2">'+renderBadgeTipeKpi(k.tipe_kpi)+'</div>' +
         '</td>' +
-        '<td>'+renderAvgLabel(k.achievement) + renderProgressBar(k.capaian)+'</td>' +
+        '<td>'+statusCell+'</td>' +
+        '<td>'+renderAvgLabel(k.achievement) + renderProgressBar(k.capaian, k.kuartal_wajib)+'</td>' +
         '<td><div class="font-semibold text-slate-900">'+parseFloat(k.target||0).toFixed(0)+' %</div><div class="text-sm text-muted mt-0.5">Bobot : '+parseFloat(k.bobot).toFixed(0)+'%</div></td>' +
         '<td>'+escapeHtml(k.polaritas || 'Belum diatur')+'</td>' +
         '<td><div>Tipe Cascade :<br><strong class="text-slate-900">'+escapeHtml(k.tipe_cascade || 'Belum diatur')+'</strong></div>' +
@@ -341,12 +368,12 @@ function renderBaris(k){
     var aksi = tr.querySelector('td:first-child');
     aksi.className = 'flex flex-wrap gap-2';
     var btnDetail = document.createElement('button');
-    btnDetail.type = 'button'; btnDetail.className = 'btn-teal-soft btn-sm min-w-[110px]'; btnDetail.innerHTML = pakIcon(LucideIcons.Eye) + ' Lihat Detail';
+    btnDetail.type = 'button'; btnDetail.className = 'btn-primary btn-sm min-w-[110px]'; btnDetail.innerHTML = pakIcon(LucideIcons.Eye) + ' Lihat Detail';
     btnDetail.title = 'Lihat rincian lengkap KPI ini (baca saja)';
     btnDetail.onclick = function(){ lihatDetail(k.id); };
     var btnIsi = document.createElement('button');
     btnIsi.type = 'button'; btnIsi.className = 'btn-primary btn-sm min-w-[110px]'; btnIsi.innerHTML = pakIcon(LucideIcons.Pencil) + ' Edit KPI';
-    btnIsi.title = 'Ubah definisi, bobot, atau formula KPI ini';
+    btnIsi.title = 'Ubah definisi, bobot, atau formula KPI ini (submit ulang ke atasan)';
     btnIsi.onclick = function(){ bukaIsiKpi(k); };
     var btnUpload = document.createElement('button');
     btnUpload.type = 'button'; btnUpload.className = 'btn-teal-soft btn-sm min-w-[110px]'; btnUpload.innerHTML = pakIcon(LucideIcons.Upload) + ' Input Capaian';
@@ -361,7 +388,7 @@ const tabelKpi = pakTabel({
     body: 'bodyKpi',
     kontrol: 'kontrolKpi',
     navigasi: 'navKpi',
-    kolom: 7,
+    kolom: 8,
     kosong: 'Belum ada data KPI',
     baris: function(item){ return renderBaris(item); },
 });
@@ -417,7 +444,14 @@ function lihatDetail(id){
             }
             var k = res.kpi;
             var html = '<table class="table table-bordered">';
-            html += '<tr><th style="width:220px;">Nama</th><td>'+escapeHtml(k.nama)+'</td></tr>';
+            html += '<tr><th style="width:220px;">Status Approval</th><td>'+renderBadgeStatusApproval(res.status_approval)+'</td></tr>';
+            if(res.skor_atasan){
+                html += '<tr><th>Skor Atasan</th><td>'+res.skor_atasan+' / 4</td></tr>';
+            }
+            if(res.status_approval === 'ditolak' && res.catatan_penolakan){
+                html += '<tr><th>Catatan Penolakan</th><td class="text-danger">'+escapeHtml(res.catatan_penolakan)+'</td></tr>';
+            }
+            html += '<tr><th>Nama</th><td>'+escapeHtml(k.nama)+'</td></tr>';
             html += '<tr><th>Sub</th><td>'+escapeHtml(k.sub||'Belum diatur')+'</td></tr>';
             html += '<tr><th>Tipe KPI</th><td>'+renderBadgeTipeKpi(k.tipe_kpi)+'</td></tr>';
             html += '<tr><th>Target</th><td>'+escapeHtml(k.target||'Belum diatur')+'</td></tr>';
@@ -430,7 +464,7 @@ function lihatDetail(id){
             html += '<tr><th>Tujuan KPI</th><td>'+escapeHtml(k.tujuan_kpi||'Belum diisi')+'</td></tr>';
             html += '<tr><th>Tipe Validitas</th><td>'+k.tipe_validitas+'</td></tr>';
             html += '<tr><th>Formula Penilaian</th><td>'+escapeHtml(k.formula_penilaian||'Belum diisi')+'</td></tr>';
-            html += '<tr><th>Progress Q1-Q4</th><td>'+renderAvgLabel(res.achievement)+renderProgressBar(res.capaian)+'</td></tr>';
+            html += '<tr><th>Progress Q1-Q4</th><td>'+renderAvgLabel(res.achievement)+renderProgressBar(res.capaian, res.kuartal_wajib)+'</td></tr>';
             html += '<tr><th>Kontribusi ke Total</th><td>'+parseFloat(res.kontribusi).toFixed(2)+'%</td></tr>';
             html += '<tr><th>Dokumen Pendukung</th><td>';
             var adaDok = false;
@@ -548,7 +582,7 @@ function uploadCapaian(){
 
         var row = document.querySelector('tr[data-kpi-id="'+res.kpi_id+'"]');
         if(row){
-            row.children[2].innerHTML = renderAvgLabel(res.achievement) + renderProgressBar(res.capaian);
+            row.children[2].innerHTML = renderAvgLabel(res.achievement) + renderProgressBar(res.capaian, res.kuartal_wajib);
         }
         document.getElementById('totalPencapaian').textContent = parseFloat(res.total_pencapaian).toFixed(2)+'%';
 

@@ -71,6 +71,9 @@ Alpine.store('tabPegawai', { aktif: 'pegawai' });
 /** Store tab halaman Soal & Kategori Soft Competency -- alasan sama seperti tabPegawai. */
 Alpine.store('tabSoftComp', { aktif: 'soal' });
 
+/** Store tab halaman Soal & Set Soal Hard Competency -- alasan sama seperti tabPegawai. */
+Alpine.store('tabHardComp', { aktif: 'soal' });
+
 Alpine.start();
 
 /**

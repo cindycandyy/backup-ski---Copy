@@ -2,14 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\StandarSoftCompExport;
 use App\Models\Departemen;
 use App\Models\Jabatan;
 use App\Models\SoalSoftComp;
 use App\Models\StandarSoftComp;
 use App\Models\TipeSoftComp;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Standar KKJ -- port standard_kkj.php, standard_kkj_add.php, ubahStdKKJ.php.
@@ -29,9 +34,43 @@ class StandarSoftCompController extends Controller
 
     public function data(Request $request): JsonResponse
     {
-        $departemenId = $request->query('departemen_id');
+        return response()->json([
+            'pesan' => 'berhasil',
+            'data' => $this->rows($request->query('departemen_id')),
+        ]);
+    }
 
-        $data = StandarSoftComp::with(['soal.tipe', 'jabatan.departemen'])
+    public function exportPdf(Request $request): Response
+    {
+        $data = $this->rows($request->query('departemen_id'));
+        $departemen = $this->namaDepartemen($request->query('departemen_id'));
+
+        return Pdf::loadView('soft-comp.standar.pdf', compact('data', 'departemen'))
+            ->download('standar-kkj.pdf');
+    }
+
+    public function exportExcel(Request $request): BinaryFileResponse
+    {
+        return Excel::download(
+            new StandarSoftCompExport($this->rows($request->query('departemen_id'))),
+            'standar-kkj.xlsx'
+        );
+    }
+
+    private function namaDepartemen(?string $departemenId): ?string
+    {
+        return $departemenId ? Departemen::find($departemenId)?->nama : null;
+    }
+
+    /**
+     * Satu sumber kebenaran untuk tabel di layar maupun file export, supaya angka
+     * yang ter-export tidak pernah berbeda dari yang dilihat pengguna.
+     *
+     * @return \Illuminate\Support\Collection<int, array{id:int,jabatan:string,departemen:string,kompetensi:string,tipe:string,std:int}>
+     */
+    private function rows(?string $departemenId): \Illuminate\Support\Collection
+    {
+        return StandarSoftComp::with(['soal.tipe', 'jabatan.departemen'])
             ->when($departemenId, fn ($q, $dep) => $q->whereHas('jabatan', fn ($j) => $j->where('departemen_id', $dep)))
             ->get()
             // Urut jabatan (senior dulu) lalu soal; keduanya di relasi, jadi diurutkan
@@ -50,8 +89,6 @@ class StandarSoftCompController extends Controller
                 'tipe' => $s->soal->tipe->nama ?? '-',
                 'std' => $s->std,
             ]);
-
-        return response()->json(['pesan' => 'berhasil', 'data' => $data]);
     }
 
     /**

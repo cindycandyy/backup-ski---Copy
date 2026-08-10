@@ -1,5 +1,9 @@
 # Todo List Fase Coding — Migrasi Laravel (Sistem PAK)
 
+> **Bingung harus mulai dari mana?** Baca [LANGKAH-SELANJUTNYA.md](LANGKAH-SELANJUTNYA.md) dulu —
+> isinya ringkasan posisi saat ini + langkah konkret berikutnya. Dokumen ini (TODO) adalah
+> checklist detail per fase; dokumen itu adalah panduan urutan kerjanya.
+
 Turunan konkret dari dokumen desain arsitektur: `C:\Users\User-AP\.claude\plans\tambahkan-prompt-integrasi-reactive-lynx.md`
 
 Aturan kerja untuk tiap fase (dari dokumen desain, jangan dilanggar):
@@ -131,19 +135,50 @@ Referensi kode lama: `soal_ski_create.php`, `master_soal_ski.php`, `standard_ski
 
 Referensi kode lama: `master_soalhard.php`, `standard_kkj*.php` (cek juga apakah Hard punya standar sendiri), `penilaian_adminHard.php`, `prosesNilai1Hard.php`, `hasilNilaiHard.php`, `hasilNilaiHarddownloadExport.php`, `detailNilaiHard.php`.
 
-- [ ] **Audit wajib**: resolusi final varian tabel `penilaian_hard`/`penilaianHard`/`penilaianhard` di 14 file terdampak — tentukan satu nama final
-- [ ] Cek apakah Hard Competency juga pakai kolom wide (`penilai1..penilaiN`) seperti Soft — kalau ya, masuk scope normalisasi `penilaian_detail` juga di fase ini (bukan ditunda ke Fase 4)
-- [ ] Migration skema Hard konsolidasi
-- [ ] Model: `SoalHard`, `StandarHard`, `PenilaianHard`, `PenilaianDetailHard`, `ProsesPenilaianHard`
-- [ ] Service: `HardScoreCalculator` (cek dulu apakah logicnya beda dari Soft/KKJ atau sama)
-- [ ] Controller + view: Master Soal & Jawaban Hard
-- [ ] Controller + view: Proses Penilaian Hard
-- [ ] Controller + view: Hasil Penilaian Hard + export asli
-- [ ] Dokumentasikan keputusan dead table (tabel mana yang di-drop, dengan bukti verifikasi produksi)
+### Hasil audit (SELESAI) — ternyata ada DUA subsistem "hard", bukan satu
+
+Dugaan awal di roadmap ini keliru: `penilaian_hard` / `penilaianHard` / `penilaianhard` **bukan** 3 ejaan dari satu tabel, melainkan **dua subsistem berbeda yang tidak saling terhubung**:
+
+| | **A. Ujian** (`penilaian_hard`) | **B. Penilaian rekan** (`penilaianHard`) |
+|---|---|---|
+| Konsep | Karyawan mengerjakan soal pilihan ganda | Orang lain menilai pegawai |
+| Dipakai di | 9 file, UI lengkap & jalan | 5 file |
+| Rumus nilai | `SUM(nilai)/100 × 4`, dibatasi maks 4 | rata-rata `penilai1..penilai10` / std × 4 |
+| Kondisi | **Hidup** | **Rusak/mati** |
+
+Subsistem B rusak parah: UI pengerjaannya (`soalHard.php`) tidak ada di repo, tabel `standarhard` tidak punya halaman kelola sama sekali, dan `entriHard.php` menulis ke `penilaianhard` (huruf kecil) sementara `selesaiHard.php`/`prosesNilaiHard.php` membaca `penilaianHard` (camelCase) — di MySQL Linux itu dua tabel berbeda. **Keputusan: port subsistem A (Ujian) saja.**
+
+Kolom wide `penilai1..penilaiN` hanya ada di subsistem B, jadi normalisasinya **tidak** masuk scope Fase 3. Hard juga **tidak memakai aturan outlier ±2** sama sekali (dikonfirmasi lewat grep: pemakai `hitungRataTanpaOutlier` semuanya file Soft) — karena itu Fase 3 bisa dituntaskan tanpa menunggu review SDM yang memblokir Fase 4.
+
+### Sisi admin (SELESAI)
+
+- [x] **Audit wajib**: resolusi final varian tabel `penilaian_hard`/`penilaianHard`/`penilaianhard` — lihat tabel di atas
+- [x] Cek kolom wide `penilai1..penilaiN` — hanya di subsistem B, di luar scope
+- [x] Migration skema Hard: `tipe_hard_comp`, `soal_hard_comp`, `jawaban_hard_comp`, `sesi_ujian_hard`, `jawaban_sesi_hard`
+- [x] Model: `TipeHardComp`, `SoalHardComp`, `JawabanHardComp`, `SesiUjianHard`, `JawabanSesiHard` + `HardCompMasterSeeder`
+- [x] Service: `HasilHardCompQuery` (rumus + kategori A/B/C/D + status pengerjaan)
+- [x] Controller + view: Soal & Set Soal Hard (1 halaman 2 tab, modal Edit gabungan soal + pilihan jawaban dinamis)
+- [x] Controller + view: Jadwal Ujian (pakai tabel `settings`, bukan klon `t_setting_nilai`)
+- [x] Controller + view: Status Pengerjaan
+- [x] Controller + view: Hasil Penilaian Hard + export PDF/Excel asli
+- [x] Kartu Hard Competency di dashboard diaktifkan (sebelumnya tile mati "Segera Hadir")
+
+**Bug sistem lama yang sengaja TIDAK ditiru** (didokumentasikan di kode):
+1. `jawaban_hard` lama punya DUA kolom nilai (`bobot` & `nilai`); UI admin menulis `bobot`, penilai ujian membaca `nilai` → **soal yang dibuat lewat UI selalu bernilai 0**. Di Laravel cukup satu kolom `nilai`.
+2. Kategori nilai memakai `switch($pak){ case ($pak > 3.6 && ...) }` — PHP membandingkan string dengan boolean sehingga **semua baris selalu jadi "A"**. Di Laravel dipakai `match(true)`; sudah diverifikasi 3.8→A, 3.4→B, 3.0→C, 2.5→D.
+3. `penilaian_adminHard.php` ("Proses Penilaian Hard") membaca tabel **Soft Comp** (`menilai2`/`penilaian2`) dan tidak menyentuh tabel Hard sama sekali → angkanya selama ini salah. Versi Laravel membaca `sesi_ujian_hard`.
+4. Bobot PAK tertulis 20% di satu file dan 10% di file lain; dipakai **10%** mengikuti `hasilPAK.php` yang benar-benar menghitung nilai akhir.
+
+- **Verifikasi end-to-end**: `php artisan migrate`+`db:seed` sukses, `npm run build` sukses, Playwright headless (CRUD soal & set soal, modal Edit tidak menggandakan baris jawaban, jadwal tersimpan & panel status berubah, drill-down hasil, 5 export terunduh sebagai file asli — PDF `%PDF` & XLSX ZIP, bukan HTML palsu, filter langsung terpakai tanpa klik Cari, 768px tanpa overflow, non-admin 403 berbahasa Indonesia, tanpa error console).
+
+### Sisa Fase 3 (BELUM)
+
+- [ ] **Layar pengerjaan ujian oleh karyawan** — timer 15 menit, simpan otomatis, acak urutan jawaban, lanjutkan sesi yang tertunda (port `hardc.php` + `kerja_hard.php`). Tabel `sesi_ujian_hard` & `jawaban_sesi_hard` sudah siap menampung hasilnya.
+- [ ] Dokumentasikan keputusan dead table subsistem B (tabel mana yang di-drop) dengan bukti verifikasi produksi
 - [ ] Deploy staging, uji 1 siklus penuh
 - [ ] Rollout, **nonaktifkan versi PHP lama modul Hard**
 
-**Kriteria selesai Fase 3**: sama seperti Fase 2 + dokumentasi keputusan dead table.
+**Kriteria selesai Fase 3**: sama seperti Fase 2 + dokumentasi keputusan dead table. **Progres saat ini**: seluruh sisi admin selesai & teruji; tinggal layar pengerjaan ujian oleh karyawan.
 
 ---
 
@@ -151,7 +186,7 @@ Referensi kode lama: `master_soalhard.php`, `standard_kkj*.php` (cek juga apakah
 
 Referensi kode lama: `fungsiNilai.php`, `filterOutlier.php`, `master_soal.php`, `standard_kkj.php`, `penilaian_admin.php`, `prosesNilai1.php`, `hasilNilai.php`, `hasilNilaidownloadExport.php`, view `vw_hasilnilai`.
 
-- [ ] **BLOCKING (MASIH TERBUKA)**: review aturan bisnis fallback `±2` (saat IQR=0) di `filterOutlier.php` bersama stakeholder domain (atasan/SDM) — dapatkan jawaban tertulis kenapa angka itu dipilih, apakah pernah divalidasi. Jangan lanjut ke Service class final sebelum ini selesai.
+- [x] **BLOCKING (SELESAI)**: aturan fallback `±2` (saat IQR=0) di `filterOutlier.php` sudah diputuskan bersama pengguna. Angka 2 tidak pernah divalidasi dan pada skala 1-4 justru membuat aturan outlier tidak pernah aktif ([3,3,3,3,4] = 3.2, identik rata-rata biasa). **Keputusan: ganti fallback jadi ±0.5**, sehingga saat penilai bulat sepakat, nilai yang menyimpang dibuang ([3,3,3,3,4] = 3.0). Pengali 1.5*IQR untuk kasus tidak sepakat tetap. Aturan n<4 "jangan buang apa-apa" tetap. Terdokumentasi di const `OutlierCalculator::TOLERANSI_SAAT_SERAGAM`.
 - [x] **Irisan A (selesai + teruji) — Tahap penyiapan data, sengaja MENGHINDARI item blocking di atas.** Yang dibangun hanya bagian yang tidak menyentuh kalkulasi nilai sama sekali: Manage Soal & Jawaban (termasuk kategori kompetensi), Standar KKJ, dan monitor Status Penilaian. **Hasil Penilaian + Proses Penilaian (agregasi) TIDAK dibangun** — keduanya bergantung pada `hitungSoftKKJ`/`hitungRataTanpaOutlier` yang masih menunggu review. Di UI, Hasil Penilaian tampil sebagai kartu "Segera Hadir" supaya jelas belum ada, bukan terlewat.
 - [x] Migration skema Soft/KKJ konsolidasi: `tipe_soft_comp`, `soal_soft_comp`, `jawaban_soft_comp`, `standar_soft_comp` (penamaan bersih tanpa suffix `2`, FK antar tabel, `cascadeOnDelete` dari soal ke jawaban+standar)
 - [x] **Penyederhanaan disengaja vs `standarpeg2` lama**: sistem lama menyimpan `idjabatan` + `iddep` + SALINAN TEKS nama jabatan (denormalisasi). Di Laravel cukup `jabatan_id` — departemen dibaca lewat relasi `Jabatan->departemen`. Konsisten dgn modul Data Pegawai & Jabatan.
@@ -160,22 +195,23 @@ Referensi kode lama: `fungsiNilai.php`, `filterOutlier.php`, `master_soal.php`, 
 - [x] `SoalSoftCompController` (CRUD kategori + CRUD soal + generate/replace 4 opsi skala sekaligus, pola sama dgn `MasterSoalSkiController::simpanJawabanSkala`), `StandarSoftCompController` (tambah massal matriks jabatan × soal dgn dedupe, ubah std, hapus), `StatusPenilaianSoftCompController` (monitor read-only)
 - [x] View: `soft-comp/index` (kartu sub-menu), `soft-comp/master-soal/index` (2 tab Soal + Kategori dalam 1 halaman, pola `$store` Alpine yg sama dgn Data Pegawai & Jabatan), `soft-comp/standar/index`, `soft-comp/status/index` — semuanya memakai komponen yang sudah ada (`pakTabel`, `pakTombolIkon`, `pakKonfirmasi`, `pakDropdown`), tanpa CSS/helper JS baru
 - [x] **Catatan jujur di UI**: kolom "Sudah Menilai" di halaman Status Penilaian selalu 0 dan diberi keterangan eksplisit, karena tabel penilaiannya memang belum ada — angkanya sengaja tidak dikarang supaya tidak terlihat seolah sudah ada penilaian masuk
-- [ ] **Sisa Fase 4 (menunggu blocking di atas selesai)**: `OutlierCalculator` + `SoftKkjScoreCalculator` beserta unit test, tabel `penilaian_detail` (normalisasi kolom wide `penilai1..penilai10`), script migrasi data UNPIVOT, form pengisian nilai oleh penilai, agregasi (`prosesNilai.php`), dan Hasil Penilaian + export
+- [ ] **Sisa Fase 4**: `SoftKkjScoreCalculator` beserta unit test, tabel `penilaian_detail` (normalisasi kolom wide `penilai1..penilai10`), script migrasi data UNPIVOT, form pengisian nilai oleh penilai, agregasi (`prosesNilai.php`), dan Hasil Penilaian + export. `OutlierCalculator` sudah selesai & teruji (bisa berdiri sendiri karena murni fungsi atas array nilai).
 - [ ] Desain tabel `penilaian_detail(id, nik, modul, periode, soal_id, penilai_ke, penilai_nik, nilai, created_at)` — migration
 - [ ] Script migrasi data one-time: UNPIVOT kolom wide `penilai1..penilai8` (dan varian Hard kalau ada dari Fase 3) → baris `penilaian_detail`, skip nilai null/kosong/≤0 (ikuti filter existing di `hitungRataTanpaOutlier`)
-- [ ] Buat `Services/OutlierCalculator.php` — port `hitungRataTanpaOutlier()` **dengan unit test** (test kasus: n<4, n>=4, IQR=0 fallback, nilai null/kosong di-skip)
+- [x] Buat `Services/OutlierCalculator.php` — port `hitungRataTanpaOutlier()` **dengan unit test** (`tests/Unit/OutlierCalculatorTest.php`, 17 kasus: n<4, n>=4, IQR=0 fallback ±0.5, nilai null/kosong/0 di-skip, plus kasus pembeda vs sistem lama)
 - [ ] Buat `Services/SoftKkjScoreCalculator.php` — port `hitungSoftKKJ()`, baca dari `penilaian_detail` (bukan kolom wide), **dengan unit test**
 - [ ] Regression test: jalankan kalkulasi Laravel vs hasil PHP lama untuk data historis riil, cocokkan angka, dokumentasikan selisih (jika ada) dan penjelasannya
 - [x] Migration skema Soft/KKJ konsolidasi lainnya (`soal`, `jawaban`, `tipe`, `standarpeg2`) — selesai di Irisan A
 - [x] Model + Controller + view: Master Soal & Jawaban KKJ — selesai di Irisan A
 - [x] Model + Controller + view: Standar KKJ — selesai di Irisan A
 - [x] Assignment penilai Soft Competency — sudah ada sebelumnya (`penilai_soft_comp`, s.d. 8 penilai/pegawai/periode) di menu Master Data
+- [x] Export PDF/Excel untuk data yang **tidak butuh rumus outlier**: Standar KKJ & Status Penilaian (`StandarSoftCompExport`, `StatusPenilaianSoftCompExport` + view PDF). Export nilai akhir menyusul setelah blocking outlier selesai.
 - [ ] Model + Controller + view: Proses Penilaian (form pengisian nilai oleh penilai + agregasi) — **menunggu blocking outlier**
 - [ ] Model + Controller + view: Hasil Penilaian + export asli — **menunggu blocking outlier**
 - [ ] Deploy staging, uji 1 siklus penuh, bandingkan hasil dengan periode sebelumnya di sistem lama
 - [ ] Rollout, **nonaktifkan versi PHP lama modul Soft/KKJ**
 
-**Kriteria selesai Fase 4**: aturan outlier sudah direview & terdokumentasi tertulis dari stakeholder, hasil kalkulasi Laravel vs PHP lama cocok pada data historis riil (atau selisih terjelaskan). **Progres saat ini**: Irisan A (penyiapan data — soal/kategori/standar/monitor status) selesai & teruji; alur penilaian dan hasil masih diblokir review aturan `±2`.
+**Kriteria selesai Fase 4**: aturan outlier sudah direview & terdokumentasi tertulis dari stakeholder, hasil kalkulasi Laravel vs PHP lama cocok pada data historis riil (atau selisih terjelaskan). **Progres saat ini**: Irisan A (penyiapan data — soal/kategori/standar/monitor status) selesai & teruji, ditambah export PDF/Excel untuk Standar KKJ & Status Penilaian dan `OutlierCalculator` (aturan `±2` sudah diputuskan jadi `±0.5`). Alur penilaian & hasil kini menunggu tabel `penilaian_detail`, bukan lagi review aturan outlier.
 
 ---
 

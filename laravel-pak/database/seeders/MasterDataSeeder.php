@@ -30,6 +30,20 @@ class MasterDataSeeder extends Seeder
             ['nama' => 'PELAKSANA', 'urutan' => 3]
         );
 
+        // Departemen tambahan -- dipakai user dummy [dummy] di DevUserSeeder supaya
+        // filter Departemen di Laporan KPI Individu punya lebih dari 1 pilihan saat testing.
+        $penjualan = Departemen::updateOrCreate(['id' => 2], ['nama' => 'Penjualan']);
+        Jabatan::updateOrCreate(
+            ['departemen_id' => $penjualan->id, 'kode' => '2.1'],
+            ['nama' => 'STAF PENJUALAN', 'urutan' => 3]
+        );
+
+        $produksi = Departemen::updateOrCreate(['id' => 3], ['nama' => 'Produksi']);
+        Jabatan::updateOrCreate(
+            ['departemen_id' => $produksi->id, 'kode' => '3.1'],
+            ['nama' => 'STAF PRODUKSI', 'urutan' => 3]
+        );
+
         Setting::set('periode_aktif', (string) now()->year);
         Setting::set('kuartal_aktif', 'Q1');
     }

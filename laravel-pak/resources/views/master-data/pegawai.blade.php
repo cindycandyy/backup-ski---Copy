@@ -127,6 +127,7 @@
                 <select class="sr-only" id="f_akses" required>
                     <option value="">-- Pilih Akses --</option>
                     <option value="user">User (Karyawan)</option>
+                    <option value="atasan">Atasan</option>
                     <option value="admin">Admin</option>
                     <option value="ver">Verifikator</option>
                 </select>
@@ -234,13 +235,14 @@ function escapeHtml(text){
     return div.innerHTML;
 }
 
-/* Kolom Akses ditampilkan sebagai badge; nilai di DB ('user'/'admin'/'ver')
+/* Kolom Akses ditampilkan sebagai badge; nilai di DB ('user'/'admin'/'ver'/'atasan')
    dipetakan ke label yang lebih jelas buat tim SDM. */
 function badgeAkses(akses){
     var peta = {
-        admin: ['badge-info', 'Admin'],
-        ver:   ['badge-warning', 'Verifikator'],
-        user:  ['badge-secondary', 'User'],
+        admin:  ['badge-info', 'Admin'],
+        atasan: ['badge-success', 'Atasan'],
+        ver:    ['badge-warning', 'Verifikator'],
+        user:   ['badge-secondary', 'User'],
     };
     var b = peta[akses] || ['badge-secondary', akses || '-'];
     return '<span class="' + b[0] + '">' + escapeHtml(b[1]) + '</span>';

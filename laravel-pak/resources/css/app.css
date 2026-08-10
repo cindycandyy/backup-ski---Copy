@@ -249,6 +249,12 @@
     .kpi-progress-4seg .seg-fill {
         @apply absolute inset-y-0 left-0 rounded-full transition-all;
     }
+    /* Kuartal belum dinilai (null): pola garis diagonal mengisi PENUH track, beda
+       jelas dari kuartal yang sungguh bernilai 0% (bar solid merah, lebar 0). */
+    .kpi-progress-4seg .seg-fill.belum-dinilai {
+        width: 100% !important;
+        background: repeating-linear-gradient(45deg, #cbd5e1, #cbd5e1 4px, #e2e8f0 4px, #e2e8f0 8px) !important;
+    }
     .kpi-quarter-labels {
         @apply flex w-48 text-xs text-center text-slate-500;
     }
