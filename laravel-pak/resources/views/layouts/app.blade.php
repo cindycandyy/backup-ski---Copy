@@ -75,6 +75,7 @@
 
     @auth
     @include('components.konfirmasi-hapus')
+    @include('components.info-popup')
     @endauth
 
     {{-- Modal/tab kini ditangani Alpine.js (dimuat lewat @vite di atas) + JS murni, bukan Bootstrap lagi. --}}

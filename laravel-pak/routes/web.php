@@ -3,6 +3,8 @@
 use App\Http\Controllers\Admin\AtasanKaryawanController;
 use App\Http\Controllers\Admin\KpiApprovalController;
 use App\Http\Controllers\Admin\KpiIndividuAdminController;
+use App\Http\Controllers\Admin\PenilaianCapaianApprovalController;
+use App\Http\Controllers\AtasanKpiApprovalController;
 use App\Http\Controllers\AtasanKpiController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BoundaryIndicatorController;
@@ -12,10 +14,12 @@ use App\Http\Controllers\HasilPenilaianSkiController;
 use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\JadwalUjianHardController;
 use App\Http\Controllers\KpiIndividuController;
+use App\Http\Controllers\KpiRiwayatController;
 use App\Http\Controllers\LaporanKpiIndividuController;
 use App\Http\Controllers\MasterSoalSkiController;
 use App\Http\Controllers\MenilaiSkiController;
 use App\Http\Controllers\PegawaiController;
+use App\Http\Controllers\PenilaianCapaianController;
 use App\Http\Controllers\PenilaianSkiController;
 use App\Http\Controllers\PenilaiSoftCompController;
 use App\Http\Controllers\ProfileController;
@@ -258,6 +262,7 @@ Route::middleware('auth')->group(function () {
         Route::prefix('setting')->name('setting.')->group(function () {
             Route::get('/', [SettingController::class, 'index'])->name('index');
             Route::post('/', [SettingController::class, 'simpan'])->name('simpan');
+            Route::post('/jadwal-approval', [SettingController::class, 'simpanJadwalApproval'])->name('jadwal-approval');
         });
 
         // Admin: CRUD target KPI Individu per karyawan (beda-beda per orang).
@@ -285,11 +290,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/detail', [LaporanKpiIndividuController::class, 'detail'])->name('detail');
     });
 
-    // Admin: gate akhir approval KPI Individu (setelah disetujui atasan).
+    // Admin: gate akhir approval KPI Individu (setelah disetujui atasan). Per-orang, bukan per-KPI.
     Route::middleware('role:admin')->prefix('kpi-approval')->name('kpi-approval.')->group(function () {
         Route::get('/pending', [KpiApprovalController::class, 'dataPending'])->name('pending');
-        Route::post('/{kpi}/approve', [KpiApprovalController::class, 'approve'])->name('approve');
-        Route::post('/{kpi}/reject', [KpiApprovalController::class, 'reject'])->name('reject');
+        Route::post('/{nik}/approve', [KpiApprovalController::class, 'approve'])->name('approve');
+        Route::post('/{nik}/reject', [KpiApprovalController::class, 'reject'])->name('reject');
+    });
+
+    // Riwayat kronologis approve/reject/kembalikan -- dipakai Atasan 2 & Admin utk lihat jejak keputusan sebelumnya.
+    Route::middleware('role:atasan,admin')->prefix('kpi-riwayat')->name('kpi-riwayat.')->group(function () {
+        Route::get('/target-kpi/{kpiIndividuId}', [KpiRiwayatController::class, 'targetKpi'])->name('target-kpi');
+        Route::get('/capaian/{kpiCapaianKuartalId}', [KpiRiwayatController::class, 'capaian'])->name('capaian');
     });
 
     // Dashboard Atasan: approve/reject usulan KPI karyawan bawahan + skor 1-4.
@@ -300,5 +311,34 @@ Route::middleware('auth')->group(function () {
         Route::get('/rekap-karyawan', [AtasanKpiController::class, 'dataRekapKaryawan'])->name('rekap');
         Route::post('/{kpi}/approve', [AtasanKpiController::class, 'approve'])->name('approve');
         Route::post('/{kpi}/reject', [AtasanKpiController::class, 'reject'])->name('reject');
+    });
+
+    // Atasan dari atasan (C): gate ke-2 approval target KPI, setelah disetujui atasan langsung (B). Per-orang, bukan per-KPI.
+    Route::middleware('role:atasan,admin')->prefix('atasan/kpi-persetujuan')->name('atasan.kpi-persetujuan.')->group(function () {
+        Route::get('/pending', [AtasanKpiApprovalController::class, 'dataPendingAtasan2'])->name('pending');
+        Route::post('/{nik}/approve', [AtasanKpiApprovalController::class, 'approveAtasan2'])->name('approve');
+        Route::post('/{nik}/reject', [AtasanKpiApprovalController::class, 'rejectAtasan2'])->name('reject');
+    });
+
+    // Atasan langsung (B): menilai capaian kuartal karyawan (evidence + klaim skor -> acc/kembalikan).
+    Route::middleware('role:atasan,admin')->prefix('atasan/penilaian')->name('atasan.penilaian.')->group(function () {
+        Route::get('/karyawan', [PenilaianCapaianController::class, 'dataKaryawan'])->name('karyawan');
+        Route::get('/karyawan/{nik}', [PenilaianCapaianController::class, 'dataCapaianKaryawan'])->name('karyawan.data');
+        Route::post('/{capaian}/nilai', [PenilaianCapaianController::class, 'nilai'])->name('nilai');
+        Route::post('/{capaian}/kembalikan', [PenilaianCapaianController::class, 'kembalikan'])->name('kembalikan');
+    });
+
+    // Atasan dari atasan (C): approve/kembalikan hasil penilaian B.
+    Route::middleware('role:atasan,admin')->prefix('atasan/penilaian-approval')->name('atasan.penilaian-approval.')->group(function () {
+        Route::get('/pending', [PenilaianCapaianApprovalController::class, 'dataPendingAtasan2'])->name('pending');
+        Route::post('/{capaian}/approve', [PenilaianCapaianApprovalController::class, 'approveAtasan2'])->name('approve');
+        Route::post('/{capaian}/kembalikan', [PenilaianCapaianApprovalController::class, 'kembalikanAtasan2'])->name('kembalikan');
+    });
+
+    // Admin: gate akhir rantai penilaian capaian.
+    Route::middleware('role:admin')->prefix('penilaian-capaian-approval')->name('penilaian-capaian-approval.')->group(function () {
+        Route::get('/pending', [PenilaianCapaianApprovalController::class, 'dataPendingAdmin'])->name('pending');
+        Route::post('/{capaian}/approve', [PenilaianCapaianApprovalController::class, 'approveAdmin'])->name('approve');
+        Route::post('/{capaian}/kembalikan', [PenilaianCapaianApprovalController::class, 'kembalikanAdmin'])->name('kembalikan');
     });
 });

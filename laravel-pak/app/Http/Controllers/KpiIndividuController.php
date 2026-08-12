@@ -8,13 +8,53 @@ use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\Setting;
 use App\Services\KpiScoreCalculator;
+use App\Services\PenilaianCapaianResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class KpiIndividuController extends Controller
 {
-    public function __construct(private readonly KpiScoreCalculator $calculator) {}
+    public function __construct(
+        private readonly KpiScoreCalculator $calculator,
+        private readonly PenilaianCapaianResolver $resolver,
+    ) {}
+
+    /**
+     * KPI frekuensi=Monthly punya beberapa baris capaian per kuartal (1/bulan) -- kunci
+     * "Q1" dst tidak cukup, perlu "Q1-3" (kuartal-bulan) supaya tidak saling menimpa.
+     * KPI lain (bulan=NULL) tetap pakai kunci kuartal polos seperti sebelumnya.
+     */
+    private function kunciPenilaian(KpiCapaianKuartal $c): string
+    {
+        return $c->bulan !== null ? "{$c->kuartal}-{$c->bulan}" : $c->kuartal;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formatPenilaianCapaian(KpiCapaianKuartal $c, string $karyawanNik, int $periode): array
+    {
+        $label = $this->resolver->labelUntukKaryawan(
+            $c->status_penilaian,
+            $karyawanNik,
+            $periode,
+            $c->dinilai_oleh,
+            $c->dikembalikan_oleh,
+            $c->skor_final,
+        );
+
+        return [
+            'bulan' => $c->bulan,
+            'klaim_skor' => $c->klaim_skor,
+            'catatan_karyawan' => $c->catatan_karyawan,
+            'status_penilaian' => $c->status_penilaian,
+            'skor_final' => $c->skor_final,
+            'catatan_pengembalian' => $c->catatan_pengembalian,
+            'status_penilaian_label' => $label['label'],
+            'nama_reviewer_aktif' => $label['nama_reviewer_aktif'],
+        ];
+    }
 
     /** Halaman utama SKI Karyawan (port dari ski_karyawan.php). */
     public function index(Request $request): View
@@ -44,7 +84,7 @@ class KpiIndividuController extends Controller
         $hasil = $this->calculator->hitungTotalKaryawan($nik, $periode);
         $achievementPerId = $hasil['items']->keyBy(fn (array $item) => $item['kpi']->id);
 
-        $semuaKpi = KpiIndividu::with('capaianKuartal')
+        $semuaKpi = KpiIndividu::with('capaianKuartal.dokumen')
             ->untukKaryawanPeriode($nik, $periode)
             ->orderBy('no_urut')
             ->orderBy('id')
@@ -53,6 +93,10 @@ class KpiIndividuController extends Controller
         $data = $semuaKpi->map(function (KpiIndividu $kpi) use ($achievementPerId, $periode) {
             $item = $achievementPerId->get($kpi->id);
             $hasilKpi = $item ?? $this->calculator->hitungSatuKpi($kpi, $periode);
+
+            $penilaian = $kpi->capaianKuartal
+                ->where('tahun', $periode)
+                ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => $this->formatPenilaianCapaian($c, $kpi->karyawan_id, $periode)]);
 
             return [
                 'id' => $kpi->id,
@@ -73,6 +117,7 @@ class KpiIndividuController extends Controller
                 'status_approval' => $kpi->status_approval,
                 'skor_atasan' => $kpi->skor_atasan,
                 'catatan_penolakan' => $kpi->catatan_penolakan,
+                'penilaian' => $penilaian,
             ];
         })->values();
 
@@ -94,12 +139,18 @@ class KpiIndividuController extends Controller
         $periode = (int) $request->query('periode', now()->year);
         $hasil = $this->calculator->hitungSatuKpi($kpi, $periode);
 
+        $kpi->load('capaianKuartal.dokumen');
+
         $dokumen = $kpi->capaianKuartal
             ->where('tahun', $periode)
-            ->mapWithKeys(fn ($c) => [$c->kuartal => [
-                'file' => $c->dokumen_pendukung,
+            ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => [
+                'files' => $c->namaFileDokumen(),
                 'tanggal_upload' => $c->tanggal_upload,
             ]]);
+
+        $penilaian = $kpi->capaianKuartal
+            ->where('tahun', $periode)
+            ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => $this->formatPenilaianCapaian($c, $kpi->karyawan_id, $periode)]);
 
         return response()->json([
             'pesan' => 'berhasil',
@@ -112,6 +163,7 @@ class KpiIndividuController extends Controller
             'status_approval' => $kpi->status_approval,
             'skor_atasan' => $kpi->skor_atasan,
             'catatan_penolakan' => $kpi->catatan_penolakan,
+            'penilaian' => $penilaian,
         ]);
     }
 
@@ -186,35 +238,53 @@ class KpiIndividuController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan milik Anda'], 404);
         }
 
-        $namaFile = null;
-        if ($request->hasFile('dokumen_pendukung')) {
-            $ext = $request->file('dokumen_pendukung')->getClientOriginalExtension();
-            $namaFile = "{$validated['tahun']}_{$nik}_{$kpi->id}_{$validated['kuartal']}.{$ext}";
-            $request->file('dokumen_pendukung')->storeAs('fileKpiIndividu', $namaFile, 'public');
-        }
-
-        $dokumenLama = KpiCapaianKuartal::where('kpi_individu_id', $kpi->id)
-            ->where('kuartal', $validated['kuartal'])
-            ->where('tahun', $validated['tahun'])
-            ->value('dokumen_pendukung');
-
-        KpiCapaianKuartal::updateOrCreate(
+        // Submit baru ATAU submit ulang setelah dikembalikan -> selalu masuk antrian
+        // atasan langsung (B) lagi, klaim & jejak penilaian sebelumnya di-reset.
+        $capaian = KpiCapaianKuartal::updateOrCreate(
             [
                 'kpi_individu_id' => $kpi->id,
                 'kuartal' => $validated['kuartal'],
                 'tahun' => $validated['tahun'],
+                'bulan' => $validated['bulan'] ?? null,
             ],
             [
                 'persentase_capaian' => $validated['persentase_capaian'],
-                'dokumen_pendukung' => $namaFile ?? $dokumenLama,
                 'tanggal_upload' => now(),
                 'diupload_oleh' => $nik,
+                'klaim_skor' => $validated['klaim_skor'],
+                'catatan_karyawan' => $validated['catatan_karyawan'] ?? null,
+                'status_penilaian' => 'menunggu_atasan_1',
+                'skor_final' => null,
+                'dinilai_oleh' => null,
+                'disetujui_oleh' => null,
+                'catatan_pengembalian' => null,
+                'dikembalikan_oleh' => null,
             ]
         );
 
-        $kpi->load('capaianKuartal');
+        // Submit ulang = reset penilaian (lihat komentar di atas) -- dokumen lama ikut
+        // dibersihkan & diganti set baru, supaya evidence yang direview selalu evidence
+        // versi terbaru, bukan campuran lama+baru.
+        if ($request->hasFile('dokumen_pendukung')) {
+            $capaian->dokumen()->delete();
+
+            foreach ($request->file('dokumen_pendukung') as $urutan => $file) {
+                $ext = $file->getClientOriginalExtension();
+                $labelPeriode = $validated['kuartal'].(isset($validated['bulan']) ? '-B'.$validated['bulan'] : '');
+                $namaFile = "{$validated['tahun']}_{$nik}_{$kpi->id}_{$labelPeriode}_".($urutan + 1).".{$ext}";
+                $file->storeAs('fileKpiIndividu', $namaFile, 'public');
+
+                $capaian->dokumen()->create(['nama_file' => $namaFile, 'urutan' => $urutan + 1]);
+            }
+        }
+
+        $kpi->load('capaianKuartal.dokumen');
         $satuKpi = $this->calculator->hitungSatuKpi($kpi, (int) $validated['tahun']);
         $total = $this->calculator->hitungTotalKaryawan($nik, (int) $validated['tahun']);
+
+        $penilaian = $kpi->capaianKuartal
+            ->where('tahun', (int) $validated['tahun'])
+            ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => $this->formatPenilaianCapaian($c, $nik, (int) $validated['tahun'])]);
 
         return response()->json([
             'pesan' => 'berhasil',
@@ -225,6 +295,7 @@ class KpiIndividuController extends Controller
             'total_bobot' => $total['total_bobot'],
             'total_pencapaian' => $total['total_pencapaian'],
             'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
+            'penilaian' => $penilaian,
         ]);
     }
 }

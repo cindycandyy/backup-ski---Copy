@@ -4,13 +4,22 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\KpiIndividu;
+use App\Models\KpiRiwayatApproval;
 use App\Models\User;
+use App\Services\JadwalApprovalKpi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Admin: gate akhir approval KPI Individu (setelah disetujui atasan). */
+/**
+ * Admin: gate akhir approval KPI Individu (setelah disetujui atasan 1 & 2). Approve/tolak
+ * PER-ORANG sama seperti gate Atasan 2 -- 1x aksi berlaku utk semua KPI milik 1 karyawan
+ * sekaligus, TANPA catatan wajib saat approve (beda dari Atasan 2).
+ */
 class KpiApprovalController extends Controller
 {
+    public function __construct(private readonly JadwalApprovalKpi $jadwal) {}
+
+    /** Daftar karyawan (bukan per-KPI) yang punya usulan KPI menunggu approval admin. */
     public function dataPending(Request $request): JsonResponse
     {
         $periode = (int) $request->query('periode', now()->year);
@@ -20,44 +29,102 @@ class KpiApprovalController extends Controller
             ->orderBy('karyawan_id')
             ->orderBy('id')
             ->get()
-            ->map(function (KpiIndividu $kpi) {
-                $pegawai = User::firstWhere('nik', $kpi->karyawan_id);
+            ->groupBy('karyawan_id')
+            ->map(function ($kpiList, $nik) {
+                $pegawai = User::firstWhere('nik', $nik);
 
                 return [
-                    'id' => $kpi->id,
-                    'karyawan_nik' => $kpi->karyawan_id,
+                    'karyawan_nik' => $nik,
                     'karyawan_nama' => $pegawai->nama ?? '-',
-                    'nama' => $kpi->nama,
-                    'target' => $kpi->target,
-                    'bobot' => (float) $kpi->bobot,
-                    'skor_atasan' => $kpi->skor_atasan,
-                    'definisi' => $kpi->definisi,
-                    'tujuan_kpi' => $kpi->tujuan_kpi,
-                    'formula_penilaian' => $kpi->formula_penilaian,
+                    'jumlah_kpi' => $kpiList->count(),
+                    'kpi_list' => $kpiList->map(fn (KpiIndividu $kpi) => [
+                        'id' => $kpi->id,
+                        'nama' => $kpi->nama,
+                        'target' => $kpi->target,
+                        'bobot' => (float) $kpi->bobot,
+                        'skor_atasan' => $kpi->skor_atasan,
+                        'skor_atasan_2' => $kpi->skor_atasan_2,
+                        'catatan_atasan_2' => $kpi->catatan_atasan_2,
+                        'definisi' => $kpi->definisi,
+                        'tujuan_kpi' => $kpi->tujuan_kpi,
+                        'formula_penilaian' => $kpi->formula_penilaian,
+                    ])->values(),
                 ];
-            });
+            })
+            ->values();
 
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);
     }
 
-    public function approve(KpiIndividu $kpi): JsonResponse
+    public function approve(Request $request, string $nik): JsonResponse
     {
-        $kpi->update(['status_approval' => 'aktif']);
+        $periode = (int) $request->query('periode', now()->year);
+
+        if ($alasan = $this->jadwal->alasanTertutup('admin')) {
+            return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
+        }
+
+        $kpiIds = KpiIndividu::where('karyawan_id', $nik)
+            ->where('periode', $periode)
+            ->where('status_approval', 'menunggu_admin')
+            ->pluck('id');
+
+        if ($kpiIds->isEmpty()) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu approval utk karyawan ini'], 404);
+        }
+
+        KpiIndividu::whereIn('id', $kpiIds)->update(['status_approval' => 'aktif']);
+
+        $now = now();
+        KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
+            'kpi_individu_id' => $id,
+            'fase' => 'target_kpi',
+            'aksi' => 'approve',
+            'tingkat' => 'admin',
+            'oleh' => $request->user()->nik,
+            'created_at' => $now,
+        ])->all());
 
         return response()->json(['pesan' => 'berhasil']);
     }
 
-    public function reject(Request $request, KpiIndividu $kpi): JsonResponse
+    public function reject(Request $request, string $nik): JsonResponse
     {
         $validated = $request->validate([
             'catatan_penolakan' => ['required', 'string', 'max:1000'],
         ]);
 
-        $kpi->update([
+        $periode = (int) $request->query('periode', now()->year);
+
+        if ($alasan = $this->jadwal->alasanTertutup('admin')) {
+            return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
+        }
+
+        $kpiIds = KpiIndividu::where('karyawan_id', $nik)
+            ->where('periode', $periode)
+            ->where('status_approval', 'menunggu_admin')
+            ->pluck('id');
+
+        if ($kpiIds->isEmpty()) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu approval utk karyawan ini'], 404);
+        }
+
+        KpiIndividu::whereIn('id', $kpiIds)->update([
             'status_approval' => 'ditolak',
             'catatan_penolakan' => $validated['catatan_penolakan'],
             'ditolak_oleh' => $request->user()->nik,
         ]);
+
+        $now = now();
+        KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
+            'kpi_individu_id' => $id,
+            'fase' => 'target_kpi',
+            'aksi' => 'reject',
+            'tingkat' => 'admin',
+            'oleh' => $request->user()->nik,
+            'catatan' => $validated['catatan_penolakan'],
+            'created_at' => $now,
+        ])->all());
 
         return response()->json(['pesan' => 'berhasil']);
     }

@@ -73,7 +73,7 @@
             <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Menunggu Approval KPI Anda</div>
             <div class="mt-2 text-2xl font-bold text-slate-900">{{ $menungguApprovalSaya }}</div>
             <p class="text-sm text-slate-500 mt-1">
-                {{ $menungguApprovalSaya > 0 ? 'usulan KPI karyawan bawahan menunggu approval Anda' : 'Tidak ada usulan KPI yang menunggu approval' }}
+                {{ $menungguApprovalSaya > 0 ? 'usulan KPI dari anggota tim menunggu persetujuan Anda' : 'Tidak ada usulan KPI yang menunggu persetujuan' }}
             </p>
             <a href="{{ route('atasan.kpi.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Dashboard Atasan</a>
         </div>
@@ -92,13 +92,12 @@
 @php
 $menuIndividu = [
     ['route' => 'kpi.index', 'title' => 'KPI Karyawan', 'desc' => 'Isi dan pantau capaian KPI individu per kuartal.', 'icon' => '📊'],
-    ['route' => 'ski.penilaian.index', 'title' => 'SoftComp', 'desc' => 'Beri penilaian ke rekan kerja dari berbagai peran & jenjang.', 'icon' => '🤝'],
+    ['route' => 'ski.penilaian.index', 'title' => 'KPI SoftComp', 'desc' => 'Beri penilaian ke rekan kerja dari berbagai peran & jenjang.', 'icon' => '🤝'],
     ['title' => 'HardComp', 'desc' => 'Kerjakan soal penilaian dalam batas waktu yang ditentukan.', 'icon' => '📝', 'disabled' => true],
 ];
 $menuKpiSoftcomp = [
     ['route' => 'ski.master-soal.index', 'title' => 'Master Soal KPI SoftComp', 'desc' => 'Kelola daftar soal dan skala jawaban penilaian.', 'icon' => '🗂️'],
     ['route' => 'ski.standar.index', 'title' => 'Standar KPI SoftComp', 'desc' => 'Tetapkan dan setujui standar soal per pegawai.', 'icon' => '📐'],
-    ['route' => 'ski.penilaian.index', 'title' => 'Proses Penilaian', 'desc' => 'Isi penilaian KPI SoftComp sebagai penilai.', 'icon' => '📝'],
     ['route' => 'ski.verifikasi.index', 'title' => 'Verifikasi Penilaian', 'desc' => 'Tinjau dan verifikasi hasil penilaian sebagai approver.', 'icon' => '✅'],
     ['route' => 'ski.hasil.index', 'title' => 'Hasil Penilaian KPI SoftComp', 'desc' => 'Rekap nilai akhir per kuartal, export PDF/Excel.', 'icon' => '📈'],
 ];
@@ -147,7 +146,7 @@ $menuSegeraHadir = [
         <a href="{{ route('atasan.kpi.index') }}" class="card p-5 hover:shadow-md hover:border-teal-300 transition">
             <span class="text-2xl">✅</span>
             <h3 class="mt-3 font-semibold text-slate-900">Dashboard Atasan</h3>
-            <p class="text-sm text-slate-500 mt-1">Approve/tolak usulan KPI karyawan bawahan, pantau progres, dan riwayat.</p>
+            <p class="text-sm text-slate-500 mt-1">Setujui atau tolak usulan KPI anggota tim, pantau progres, dan lihat riwayat.</p>
         </a>
     </div>
 </section>

@@ -1,6 +1,8 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
 import { createElement as createIcon, Eye, Pencil, Upload, Trash2, FileText, SquarePen, Check, X, Bell, Search } from 'lucide';
+import flatpickr from 'flatpickr';
+import { Indonesian } from 'flatpickr/dist/l10n/id.js';
 
 window.Alpine = Alpine;
 
@@ -103,5 +105,18 @@ window.pakDropdownSync = function (selectId) {
     var el = document.querySelector('[data-pak-dropdown="' + selectId + '"]');
     if (!el) return;
     Alpine.$data(el).baca();
+};
+
+/**
+ * Ganti kalender bawaan browser (input type="date", format mm/dd/yyyy & tampilan tak bisa
+ * di-style) dengan flatpickr -- format tanggal Indonesia (dd-mm-yyyy) & gaya visual sama
+ * dgn dropdown custom aplikasi (lihat .flatpickr-calendar di app.css). Panggil sekali per
+ * elemen setelah render, mis. window.pakTanggal('#jadwal_atasan1_mulai').
+ */
+window.pakTanggal = function (selector) {
+    document.querySelectorAll(selector).forEach(function (el) {
+        if (el._flatpickr) return;
+        flatpickr(el, { locale: Indonesian, dateFormat: 'Y-m-d', altInput: true, altFormat: 'd-m-Y' });
+    });
 };
 

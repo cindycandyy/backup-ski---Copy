@@ -62,6 +62,36 @@
         </div>
     </div>
 
+    {{-- Musim approval target KPI: 3 rentang tanggal independen, gate tombol approve tiap tier. --}}
+    <div class="card lg:col-span-3">
+        <div class="card-header">Musim Approval Target KPI</div>
+        <div class="card-body space-y-5">
+            <p class="text-sm text-slate-500">
+                Atur kapan tombol Approve/Tolak aktif untuk tiap tahap. Di luar rentang tanggal, tombol nonaktif dengan keterangan jadwal -- data yang belum diproses tetap menunggu, tidak otomatis berubah status.
+            </p>
+            <div id="pesanJadwalApproval"></div>
+
+            @foreach(['atasan1' => 'Atasan (Tahap 1)', 'atasan2' => 'Atasan dari Atasan (Tahap 2)', 'admin' => 'Admin'] as $tier => $labelTier)
+            <div class="border border-slate-200 rounded-lg p-4">
+                <p class="text-sm font-semibold text-slate-700 mb-3">{{ $labelTier }}</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="form-label text-xs">Tanggal Mulai</label>
+                        <input type="text" autocomplete="off" class="form-input" id="jadwal_{{ $tier }}_mulai" value="{{ $jadwalApproval[$tier]['tgl_mulai'] }}" placeholder="Pilih tanggal">
+                    </div>
+                    <div>
+                        <label class="form-label text-xs">Tanggal Berakhir</label>
+                        <input type="text" autocomplete="off" class="form-input" id="jadwal_{{ $tier }}_berakhir" value="{{ $jadwalApproval[$tier]['tgl_berakhir'] }}" placeholder="Pilih tanggal">
+                    </div>
+                </div>
+                <div class="flex justify-end mt-3">
+                    <button type="button" class="btn-secondary btn-sm" onclick="simpanJadwalApproval('{{ $tier }}')">Simpan {{ $labelTier }}</button>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+
     {{-- Ringkasan dampak: supaya jelas apa yang ikut berubah saat periode diganti. --}}
     <div class="card lg:col-span-2">
         <div class="card-header">Dampak Pengaturan Ini</div>
@@ -96,6 +126,7 @@
 <script>
 const CSRF_TOKEN = '{{ csrf_token() }}';
 const ROUTE_SIMPAN = "{{ route('master-data.setting.simpan') }}";
+const ROUTE_JADWAL_APPROVAL = "{{ route('master-data.setting.jadwal-approval') }}";
 
 function simpanSetting(){
     kosongkanPesan('pesanHalaman');
@@ -126,5 +157,35 @@ function simpanSetting(){
     // lewat timer -- kecuali kalau sudah sukses (halaman keburu di-reload).
     setTimeout(function(){ if(!sukses) btn.disabled = false; }, 1500);
 }
+
+function simpanJadwalApproval(tier){
+    kosongkanPesan('pesanJadwalApproval');
+    var tglMulai = document.getElementById('jadwal_'+tier+'_mulai').value;
+    var tglBerakhir = document.getElementById('jadwal_'+tier+'_berakhir').value;
+
+    if(!tglMulai || !tglBerakhir){
+        tampilkanError('pesanJadwalApproval', 'Isi tanggal mulai dan tanggal berakhir dulu, ya.');
+        return;
+    }
+
+    var body = new URLSearchParams();
+    body.append('tier', tier);
+    body.append('tgl_mulai', tglMulai);
+    body.append('tgl_berakhir', tglBerakhir);
+
+    tanganiResponse(
+        fetch(ROUTE_JADWAL_APPROVAL, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanJadwalApproval',
+        function(res){ tampilkanSukses('pesanJadwalApproval', 'Jadwal tersimpan.'); }
+    );
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+    pakTanggal('#jadwal_atasan1_mulai, #jadwal_atasan1_berakhir, #jadwal_atasan2_mulai, #jadwal_atasan2_berakhir, #jadwal_admin_mulai, #jadwal_admin_berakhir');
+});
 </script>
 @endsection

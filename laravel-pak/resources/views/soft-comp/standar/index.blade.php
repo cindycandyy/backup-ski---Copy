@@ -52,7 +52,7 @@
 </div>
 
 <!-- Modal Tambah Standar (matriks jabatan x soal) -->
-<div class="modal" id="modalStandar" x-data="{ open: false }" x-show="open" x-transition.opacity>
+<div class="modal" id="modalStandar" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
   <div class="modal-dialog modal-lg">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
@@ -112,7 +112,7 @@
 </div>
 
 <!-- Modal Ubah Std -->
-<div class="modal" id="modalStd" x-data="{ open: false }" x-show="open" x-transition.opacity>
+<div class="modal" id="modalStd" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
   <div class="modal-dialog !max-w-md">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">

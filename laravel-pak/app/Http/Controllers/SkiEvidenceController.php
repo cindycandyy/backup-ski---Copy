@@ -98,7 +98,7 @@ class SkiEvidenceController extends Controller
             if (! $standar || ! $standar->isApproved()) {
                 return response()->json([
                     'pesan' => 'gagal',
-                    'error' => 'Soal SKI ini belum diapprove oleh atasan, evidence belum bisa diunggah.',
+                    'error' => 'Soal SKI ini belum disetujui atasan, evidence belum bisa diunggah.',
                 ], 422);
             }
         }

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Hash;
  * Login admin: NIK TP19001, password: password
  * Login approver/SDM (Irisan 4b): NIK TP19002, password: password
  * Login atasan (approval KPI Individu): NIK TP19003, password: password
+ * Login atasan level 2 (approve hasil kerja TP19003): NIK TP19004, password: password
  */
 class DevUserSeeder extends Seeder
 {
@@ -126,6 +127,33 @@ class DevUserSeeder extends Seeder
             ]
         );
 
+        // Batch tambahan (TP18404-18408) -- murni utk memperbanyak baris di tabel rekap
+        // Laporan admin & variasi status approval, biar pagination pakTabel kepakai beneran.
+        $karyawanTambahan = [
+            ['nik' => 'TP18404', 'nama' => '[dummy] Dedi Marketing', 'jabatan' => 'STAF PENJUALAN', 'departemen' => 'Penjualan', 'departemen_id' => 2, 'jabatan_id' => $jabatanPenjualan?->id],
+            ['nik' => 'TP18405', 'nama' => '[dummy] Wati Gudang', 'jabatan' => 'STAF PRODUKSI', 'departemen' => 'Produksi', 'departemen_id' => 3, 'jabatan_id' => $jabatanProduksi?->id],
+            ['nik' => 'TP18406', 'nama' => '[dummy] Hendra Finance', 'jabatan' => 'PELAKSANA', 'departemen' => 'SDM', 'departemen_id' => 1, 'jabatan_id' => $jabatanPelaksana?->id],
+            ['nik' => 'TP18407', 'nama' => '[dummy] Lestari QC', 'jabatan' => 'STAF PRODUKSI', 'departemen' => 'Produksi', 'departemen_id' => 3, 'jabatan_id' => $jabatanProduksi?->id],
+            ['nik' => 'TP18408', 'nama' => '[dummy] Yusuf Sales', 'jabatan' => 'STAF PENJUALAN', 'departemen' => 'Penjualan', 'departemen_id' => 2, 'jabatan_id' => $jabatanPenjualan?->id],
+        ];
+        foreach ($karyawanTambahan as $k) {
+            User::updateOrCreate(
+                ['nik' => $k['nik']],
+                [
+                    'nama' => $k['nama'],
+                    'jabatan' => $k['jabatan'],
+                    'departemen' => $k['departemen'],
+                    'iddep' => $k['departemen_id'],
+                    'departemen_id' => $k['departemen_id'],
+                    'jabatan_id' => $k['jabatan_id'],
+                    'akses' => 'user',
+                    'password' => Hash::make('password'),
+                    'password_migrated' => true,
+                    'aktif' => true,
+                ]
+            );
+        }
+
         User::updateOrCreate(
             ['nik' => 'TP19003'],
             [
@@ -142,11 +170,36 @@ class DevUserSeeder extends Seeder
             ]
         );
 
-        // Assignment dev: TP18366 jadi bawahan TP19003, supaya atasan dev punya
-        // sesuatu buat langsung dicoba approve/reject saat login pertama.
+        User::updateOrCreate(
+            ['nik' => 'TP19004'],
+            [
+                'nama' => 'Atasan Level 2 Tester',
+                'jabatan' => 'DIREKTUR',
+                'departemen' => 'SDM',
+                'iddep' => 1,
+                'departemen_id' => 1,
+                'akses' => 'atasan',
+                'password' => Hash::make('password'),
+                'password_migrated' => true,
+                'aktif' => true,
+            ]
+        );
+
+        // Assignment dev: semua karyawan dummy jadi anggota tim TP19003, supaya Dashboard
+        // Atasan (pilih karyawan / persetujuan / progress / riwayat) representatif saat
+        // testing, bukan cuma 1 baris. TP19003 sendiri py atasan TP19004 -- rantai
+        // penilaian capaian 3 tingkat (karyawan -> atasan langsung -> atasan dari atasan)
+        // bisa dicoba penuh.
+        foreach (['TP18366', 'TP18401', 'TP18402', 'TP18403', 'TP18404', 'TP18405', 'TP18406', 'TP18407', 'TP18408'] as $karyawanNik) {
+            AtasanKaryawan::updateOrCreate(
+                ['karyawan_nik' => $karyawanNik, 'periode' => now()->year],
+                ['atasan_nik' => 'TP19003']
+            );
+        }
+
         AtasanKaryawan::updateOrCreate(
-            ['karyawan_nik' => 'TP18366', 'periode' => now()->year],
-            ['atasan_nik' => 'TP19003']
+            ['karyawan_nik' => 'TP19003', 'periode' => now()->year],
+            ['atasan_nik' => 'TP19004']
         );
     }
 }

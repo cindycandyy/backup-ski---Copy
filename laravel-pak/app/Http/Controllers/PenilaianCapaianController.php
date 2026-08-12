@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AtasanKaryawan;
+use App\Models\KpiCapaianKuartal;
+use App\Models\KpiIndividu;
+use App\Models\KpiRiwayatApproval;
+use App\Models\User;
+use App\Services\KpiScoreCalculator;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Atasan langsung (B) menilai capaian kuartal karyawan (A): cek evidence vs klaim skor
+ * A, lalu acc (isi skor final sendiri) atau kembalikan (catatan, A revisi & submit ulang).
+ * Terpisah dari AtasanKpiController (itu approval TARGET KPI, alur beda).
+ */
+class PenilaianCapaianController extends Controller
+{
+    public function __construct(private readonly KpiScoreCalculator $calculator) {}
+
+    /** Daftar karyawan yang di-assign ke atasan yang login -- dipakai "pilih karyawan dulu". */
+    public function dataKaryawan(Request $request): JsonResponse
+    {
+        $periode = (int) $request->query('periode', now()->year);
+        $niks = AtasanKaryawan::where('atasan_nik', $request->user()->nik)->where('periode', $periode)->pluck('karyawan_nik');
+
+        $data = User::whereIn('nik', $niks)->orderBy('nama')->get(['nik', 'nama', 'jabatan', 'departemen'])
+            ->map(fn (User $u) => [
+                'nik' => $u->nik,
+                'nama' => $u->nama,
+                'jabatan' => $u->jabatan,
+                'departemen' => $u->departemen,
+            ]);
+
+        return response()->json(['pesan' => 'berhasil', 'data' => $data]);
+    }
+
+    /** Semua KPI aktif milik 1 karyawan + capaian tiap kuartal (evidence, klaim, status penilaian). */
+    public function dataCapaianKaryawan(Request $request, string $nik): JsonResponse
+    {
+        $periode = (int) $request->query('periode', now()->year);
+
+        if (! $this->diAssignKe($request->user()->nik, $nik, $periode)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Karyawan ini bukan anggota tim Anda'], 404);
+        }
+
+        $pegawai = User::firstWhere('nik', $nik);
+
+        $kpiList = KpiIndividu::with('capaianKuartal.dokumen')
+            ->untukKaryawanPeriode($nik, $periode)
+            ->aktif()
+            ->orderBy('no_urut')
+            ->orderBy('id')
+            ->get()
+            ->map(function (KpiIndividu $kpi) use ($periode) {
+                $capaian = $kpi->capaianKuartal->where('tahun', $periode)->mapWithKeys(fn (KpiCapaianKuartal $c) => [$c->kuartal => [
+                    'id' => $c->id,
+                    'persentase_capaian' => $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null,
+                    'dokumen' => $c->namaFileDokumen(),
+                    'klaim_skor' => $c->klaim_skor,
+                    'catatan_karyawan' => $c->catatan_karyawan,
+                    'status_penilaian' => $c->status_penilaian,
+                    'skor_final' => $c->skor_final,
+                    'catatan_pengembalian' => $c->catatan_pengembalian,
+                ]]);
+
+                // achievement/kontribusi dihitung dari sumber yang sama (KpiScoreCalculator)
+                // spy angka di dropdown "Lihat Rumus" konsisten dgn yang tampil di dashboard karyawan.
+                $hasil = $this->calculator->hitungSatuKpi($kpi, $periode);
+
+                return [
+                    'id' => $kpi->id,
+                    'nama' => $kpi->nama,
+                    'sub' => $kpi->sub,
+                    'target' => $kpi->target,
+                    'bobot' => (float) $kpi->bobot,
+                    'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
+                    'capaian' => $capaian,
+                    'achievement' => $hasil['achievement'],
+                    'kontribusi' => $hasil['kontribusi'],
+                ];
+            });
+
+        return response()->json([
+            'pesan' => 'berhasil',
+            'pegawai' => ['nik' => $pegawai->nik, 'nama' => $pegawai->nama, 'jabatan' => $pegawai->jabatan, 'departemen' => $pegawai->departemen],
+            'data' => $kpiList,
+        ]);
+    }
+
+    public function nilai(Request $request, KpiCapaianKuartal $capaian): JsonResponse
+    {
+        $validated = $request->validate([
+            'skor_final' => ['required', 'integer', 'min:1', 'max:4'],
+        ]);
+
+        if (! $this->bolehDiproses($request, $capaian)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau bukan anggota tim Anda'], 404);
+        }
+
+        $capaian->update([
+            'status_penilaian' => 'menunggu_atasan_2',
+            'skor_final' => $validated['skor_final'],
+            'dinilai_oleh' => $request->user()->nik,
+            'catatan_pengembalian' => null,
+            'dikembalikan_oleh' => null,
+        ]);
+
+        KpiRiwayatApproval::create([
+            'kpi_capaian_kuartal_id' => $capaian->id,
+            'fase' => 'capaian',
+            'aksi' => 'approve',
+            'tingkat' => 'atasan_1',
+            'oleh' => $request->user()->nik,
+            'catatan' => 'Skor final: '.$validated['skor_final'].' / 4',
+            'created_at' => now(),
+        ]);
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
+
+    public function kembalikan(Request $request, KpiCapaianKuartal $capaian): JsonResponse
+    {
+        $validated = $request->validate([
+            'catatan_pengembalian' => ['required', 'string', 'max:1000'],
+        ]);
+
+        if (! $this->bolehDiproses($request, $capaian)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau bukan anggota tim Anda'], 404);
+        }
+
+        $capaian->update([
+            'status_penilaian' => 'dikembalikan',
+            'catatan_pengembalian' => $validated['catatan_pengembalian'],
+            'dikembalikan_oleh' => $request->user()->nik,
+        ]);
+
+        KpiRiwayatApproval::create([
+            'kpi_capaian_kuartal_id' => $capaian->id,
+            'fase' => 'capaian',
+            'aksi' => 'kembalikan',
+            'tingkat' => 'atasan_1',
+            'oleh' => $request->user()->nik,
+            'catatan' => $validated['catatan_pengembalian'],
+            'created_at' => now(),
+        ]);
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
+
+    private function diAssignKe(string $atasanNik, string $karyawanNik, int $periode): bool
+    {
+        return AtasanKaryawan::where('atasan_nik', $atasanNik)->where('karyawan_nik', $karyawanNik)->where('periode', $periode)->exists();
+    }
+
+    private function bolehDiproses(Request $request, KpiCapaianKuartal $capaian): bool
+    {
+        if ($capaian->status_penilaian !== 'menunggu_atasan_1') {
+            return false;
+        }
+
+        $kpi = $capaian->kpiIndividu;
+
+        return $this->diAssignKe($request->user()->nik, $kpi->karyawan_id, $kpi->periode);
+    }
+}

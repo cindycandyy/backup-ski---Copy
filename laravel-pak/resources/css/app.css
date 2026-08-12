@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import 'flatpickr/dist/flatpickr.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
@@ -41,6 +42,15 @@
    Harus @utility (bukan @layer components) supaya bisa di-@apply oleh varian di bawah. */
 @utility btn-ikon {
     @apply inline-flex items-center justify-center p-1.5 rounded-lg bg-transparent
+           transition-colors duration-150 focus:outline-none focus-visible:ring-2
+           focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50;
+}
+/* Varian btn-ikon dengan label teks singkat di samping ikon -- dipakai tempat yang perlu
+   keterangan aksi terlihat langsung (bukan cuma tooltip), tapi tetap ringkas (bukan tombol
+   lebar). Beda dari .btn-ikon: ada gap & padding horizontal utk teks. */
+@utility btn-ikon-teks {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-transparent
+           text-xs font-medium whitespace-nowrap
            transition-colors duration-150 focus:outline-none focus-visible:ring-2
            focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50;
 }
@@ -149,6 +159,21 @@
     .btn-ikon-lihat {
         @apply btn-ikon text-sky-700 hover:bg-sky-50 focus-visible:ring-sky-500;
     }
+    .btn-ikon-upload {
+        @apply btn-ikon text-teal-700 bg-teal-50 hover:bg-teal-100 focus-visible:ring-teal-500;
+    }
+    .btn-ikon-teks-edit {
+        @apply btn-ikon-teks text-teal-700 border border-teal-200 hover:bg-teal-50 focus-visible:ring-teal-500;
+    }
+    .btn-ikon-teks-hapus {
+        @apply btn-ikon-teks text-rose-600 border border-rose-200 hover:bg-rose-50 focus-visible:ring-rose-500;
+    }
+    .btn-ikon-teks-lihat {
+        @apply btn-ikon-teks text-sky-700 border border-sky-200 hover:bg-sky-50 focus-visible:ring-sky-500;
+    }
+    .btn-ikon-teks-upload {
+        @apply btn-ikon-teks text-teal-700 bg-teal-50 border border-teal-200 hover:bg-teal-100 focus-visible:ring-teal-500;
+    }
 
     /* Card */
     .card {
@@ -206,10 +231,6 @@
     .table-modern tbody tr:hover {
         @apply bg-slate-50;
     }
-    .table-kpi-lega td {
-        @apply py-4 align-top;
-    }
-
     /* Badge status -- SELALU disertai teks eksplisit, tidak hanya warna */
     .badge-success {
         @apply badge bg-emerald-100 text-emerald-800;
@@ -286,5 +307,25 @@
     }
     .table-bordered th, .table-bordered td {
         @apply border border-slate-200 px-3 py-2 text-sm;
+    }
+
+    /* Date-picker (flatpickr) -- gantikan kalender bawaan browser (mm/dd/yyyy, tak bisa
+       di-style) dgn panel bergaya sama dgn .dropdown-panel: putih, rounded, shadow, teal. */
+    .flatpickr-calendar {
+        @apply shadow-lg border border-slate-200 rounded-lg;
+    }
+    .flatpickr-day.selected, .flatpickr-day.selected:hover {
+        @apply bg-teal-600 border-teal-600;
+    }
+    .flatpickr-day.today {
+        @apply border-teal-600;
+    }
+    .flatpickr-day:hover {
+        @apply bg-teal-50;
+    }
+    .flatpickr-months .flatpickr-month,
+    .flatpickr-current-month .flatpickr-monthDropdown-months,
+    .flatpickr-weekdays {
+        color: var(--color-slate-700);
     }
 }

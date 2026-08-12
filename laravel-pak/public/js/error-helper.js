@@ -195,12 +195,30 @@ window.pakTabel = function (config) {
                 return '<option value="' + n + '">' + n + '</option>';
             }).join('');
 
-            wadah.className = 'flex flex-wrap items-center justify-between gap-3 mb-4';
+            // ID unik per instance (dataset id counter) -- selectId dropdown custom harus unik
+            // per elemen di DOM, tidak bisa dipakai ulang antar tabel di halaman yang sama.
+            var idSelectPerHalaman = 'pakPerHalaman-' + (window.pakTabelUrutan = (window.pakTabelUrutan || 0) + 1);
+
+            wadah.className = 'flex flex-wrap items-center gap-3 mb-4';
             wadah.innerHTML =
-                '<label class="flex items-center gap-2 text-sm text-slate-600">Tampilkan' +
-                '<select class="form-select w-20" data-pak-per-halaman>' + opsi + '</select>entri</label>' +
-                '<label class="flex items-center gap-2 text-sm text-slate-600">Cari' +
-                '<input type="search" class="form-input w-56" placeholder="Ketik untuk mencari..." data-pak-cari></label>';
+                '<label class="flex items-center gap-1.5 text-xs text-slate-600 shrink-0"><span>Tampilkan</span>' +
+                '<div class="relative" x-data="pakDropdown(\'' + idSelectPerHalaman + '\')" @click.outside="open = false">' +
+                    '<select class="sr-only" id="' + idSelectPerHalaman + '" data-pak-per-halaman>' + opsi + '</select>' +
+                    '<button type="button" class="form-select w-20 !py-1 !text-xs flex items-center justify-between" @click="toggle()">' +
+                        '<span x-text="label"></span>' +
+                    '</button>' +
+                    '<ul class="dropdown-panel" x-show="open" x-transition x-cloak>' +
+                        '<template x-for="opt in options" :key="opt.value">' +
+                            '<li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>' +
+                        '</template>' +
+                    '</ul>' +
+                '</div><span>entri</span></label>' +
+                '<label class="flex items-center gap-1.5 text-xs text-slate-600 min-w-0 ml-auto"><span>Cari</span>' +
+                '<input type="search" class="form-input w-40 min-w-0 !py-1 !text-xs" placeholder="Ketik untuk mencari..." data-pak-cari></label>';
+
+            // HTML disuntik lewat innerHTML (bukan scan awal Alpine) -- perlu initTree manual
+            // supaya x-data di atas benar-benar aktif, pola sama dgn komponen Alpine dinamis lain.
+            window.Alpine.initTree(wadah);
 
             wadah.querySelector('[data-pak-per-halaman]').addEventListener('change', function (e) {
                 state.perHalaman = parseInt(e.target.value, 10);
@@ -216,7 +234,9 @@ window.pakTabel = function (config) {
             wadah.dataset.pakSiap = '1';
         }
 
-        wadah.querySelector('[data-pak-per-halaman]').value = String(state.perHalaman);
+        var selectPerHalaman = wadah.querySelector('[data-pak-per-halaman]');
+        selectPerHalaman.value = String(state.perHalaman);
+        window.pakDropdownSync(selectPerHalaman.id);
     }
 
     function renderNavigasi(jmlTerfilter, mulai, selesai) {
@@ -284,8 +304,11 @@ window.pakTabel = function (config) {
             var pesan = state.cari
                 ? 'Tidak ada data yang cocok dengan pencarian "' + state.cari + '"'
                 : (config.kosong || 'Belum ada data');
-            body.innerHTML = '<tr><td colspan="' + (config.kolom || 1) +
-                '" class="text-center text-muted py-6">' + pesan + '</td></tr>';
+            // config.kosongBaris: dipakai kalau config.body BUKAN <tbody> (mis. list kartu <div>),
+            // supaya tidak menyisipkan <tr><td> yang tidak valid di luar <table>.
+            body.innerHTML = config.kosongBaris
+                ? config.kosongBaris(pesan)
+                : '<tr><td colspan="' + (config.kolom || 1) + '" class="text-center text-muted py-6">' + pesan + '</td></tr>';
         } else {
             potong.forEach(function (item, i) {
                 // indeks nomor urut mengikuti posisi asli di hasil filter (bukan per halaman)
@@ -309,22 +332,33 @@ window.pakTabel = function (config) {
 
 /**
  * Tombol aksi baris tabel berupa ikon polos + tooltip.
- *   jenis    : 'edit' | 'hapus' | 'lihat'
+ *   jenis    : 'edit' | 'hapus' | 'lihat' | 'upload'
  *   judul    : teks tooltip & aria-label (mis. 'Edit', 'Lihat Detail')
  *   saatKlik : handler klik
  * Dipakai di semua tabel supaya kolom Aksi seragam & tidak memakan lebar.
  */
-window.pakTombolIkon = function (jenis, judul, saatKlik) {
-    var gaya = { edit: 'btn-ikon-edit', hapus: 'btn-ikon-hapus', lihat: 'btn-ikon-lihat' };
+/**
+ * @param {string} jenis - edit|hapus|lihat|upload
+ * @param {string} judul - tooltip (title/aria-label), selalu dipasang apa pun nilai `teks`
+ * @param {Function} saatKlik
+ * @param {string} [teks] - kalau diisi, tampil sbg label singkat di samping ikon (bukan
+ *   cuma tooltip) -- dipakai tempat yang butuh keterangan aksi terlihat langsung, mis.
+ *   kartu KPI karyawan. Default kosong = ikon-only seperti sebelumnya (tidak mengubah
+ *   pemanggilan lain yang sudah ada).
+ */
+window.pakTombolIkon = function (jenis, judul, saatKlik, teks) {
+    var gaya = { edit: 'btn-ikon-edit', hapus: 'btn-ikon-hapus', lihat: 'btn-ikon-lihat', upload: 'btn-ikon-upload' };
+    var gayaTeks = { edit: 'btn-ikon-teks-edit', hapus: 'btn-ikon-teks-hapus', lihat: 'btn-ikon-teks-lihat', upload: 'btn-ikon-teks-upload' };
     var ikon = {
         edit: window.LucideIcons.Pencil,
         hapus: window.LucideIcons.Trash2,
         lihat: window.LucideIcons.Eye,
+        upload: window.LucideIcons.Upload,
     };
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = gaya[jenis] || 'btn-ikon-edit';
-    btn.innerHTML = window.pakIcon(ikon[jenis] || window.LucideIcons.Pencil, 18);
+    btn.className = teks ? (gayaTeks[jenis] || 'btn-ikon-teks-edit') : (gaya[jenis] || 'btn-ikon-edit');
+    btn.innerHTML = window.pakIcon(ikon[jenis] || window.LucideIcons.Pencil, teks ? 16 : 18) + (teks ? '<span>'+teks+'</span>' : '');
     btn.title = judul;
     btn.setAttribute('aria-label', judul);
     btn.onclick = saatKlik;
@@ -371,4 +405,26 @@ window.pakKonfirmasi = function (pesan, saatSetuju, opsi) {
     });
 
     window.pakModalOpen('modalKonfirmasi');
+};
+
+/**
+ * Popup info 1 arah -- beda dari pakKonfirmasi() (selalu 2 tombol, utk aksi yang perlu
+ * disetujui/dibatalkan). Dipakai utk notifikasi murni, mis. "belum waktunya", tanpa ada
+ * aksi lanjutan yang perlu callback.
+ *
+ *   pakInfo('Judul', 'Isi pesan.');
+ */
+window.pakInfo = function (judul, pesan) {
+    var modal = document.getElementById('modalInfo');
+    var elPesan = document.getElementById('pesanInfo');
+    var elJudul = document.getElementById('judulInfo');
+
+    if (!modal || typeof window.pakModalOpen !== 'function') {
+        window.alert(judul + '\n\n' + pesan);
+        return;
+    }
+
+    elJudul.textContent = judul;
+    elPesan.textContent = pesan;
+    window.pakModalOpen('modalInfo');
 };

@@ -4,17 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Models\AtasanKaryawan;
 use App\Models\KpiIndividu;
+use App\Models\KpiRiwayatApproval;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\JadwalApprovalKpi;
 use App\Services\KpiScoreCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Dashboard atasan: approve/reject usulan KPI karyawan bawahan + skor 1-4, rekap, riwayat. */
+/** Dashboard atasan: approve/reject usulan KPI karyawan bawahan (murni approve/tolak, tanpa skor -- skor 1-4 khusus penilaian capaian di Fase 2), rekap, riwayat. */
 class AtasanKpiController extends Controller
 {
-    public function __construct(private readonly KpiScoreCalculator $calculator) {}
+    public function __construct(
+        private readonly KpiScoreCalculator $calculator,
+        private readonly JadwalApprovalKpi $jadwal,
+    ) {}
 
     public function index(): View
     {
@@ -27,10 +32,12 @@ class AtasanKpiController extends Controller
     {
         $periode = (int) $request->query('periode', now()->year);
         $niks = $this->karyawanSaya($request, $periode);
+        $karyawanNik = $request->query('karyawan');
 
         $data = KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)
             ->where('status_approval', 'menunggu_atasan')
+            ->when($karyawanNik, fn ($q) => $q->where('karyawan_id', $karyawanNik))
             ->orderBy('karyawan_id')
             ->orderBy('id')
             ->get()
@@ -46,7 +53,7 @@ class AtasanKpiController extends Controller
 
         $data = KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)
-            ->whereNotNull('skor_atasan')
+            ->whereIn('status_approval', ['menunggu_atasan_2', 'menunggu_admin', 'aktif', 'ditolak'])
             ->orderByDesc('updated_at')
             ->get()
             ->map(fn (KpiIndividu $kpi) => $this->formatKpi($kpi));
@@ -68,19 +75,27 @@ class AtasanKpiController extends Controller
 
     public function approve(Request $request, KpiIndividu $kpi): JsonResponse
     {
-        $validated = $request->validate([
-            'skor_atasan' => ['required', 'integer', 'min:1', 'max:4'],
-        ]);
-
         if (! $this->bolehDiproses($request, $kpi)) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan bawahan Anda'], 404);
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan anggota tim Anda'], 404);
+        }
+
+        if ($alasan = $this->jadwal->alasanTertutup('atasan1')) {
+            return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
         }
 
         $kpi->update([
-            'status_approval' => 'menunggu_admin',
-            'skor_atasan' => $validated['skor_atasan'],
+            'status_approval' => 'menunggu_atasan_2',
             'catatan_penolakan' => null,
             'ditolak_oleh' => null,
+        ]);
+
+        KpiRiwayatApproval::create([
+            'kpi_individu_id' => $kpi->id,
+            'fase' => 'target_kpi',
+            'aksi' => 'approve',
+            'tingkat' => 'atasan_1',
+            'oleh' => $request->user()->nik,
+            'created_at' => now(),
         ]);
 
         return response()->json(['pesan' => 'berhasil']);
@@ -89,19 +104,31 @@ class AtasanKpiController extends Controller
     public function reject(Request $request, KpiIndividu $kpi): JsonResponse
     {
         $validated = $request->validate([
-            'skor_atasan' => ['required', 'integer', 'min:1', 'max:4'],
             'catatan_penolakan' => ['required', 'string', 'max:1000'],
         ]);
 
         if (! $this->bolehDiproses($request, $kpi)) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan bawahan Anda'], 404);
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan anggota tim Anda'], 404);
+        }
+
+        if ($alasan = $this->jadwal->alasanTertutup('atasan1')) {
+            return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
         }
 
         $kpi->update([
             'status_approval' => 'ditolak',
-            'skor_atasan' => $validated['skor_atasan'],
             'catatan_penolakan' => $validated['catatan_penolakan'],
             'ditolak_oleh' => $request->user()->nik,
+        ]);
+
+        KpiRiwayatApproval::create([
+            'kpi_individu_id' => $kpi->id,
+            'fase' => 'target_kpi',
+            'aksi' => 'reject',
+            'tingkat' => 'atasan_1',
+            'oleh' => $request->user()->nik,
+            'catatan' => $validated['catatan_penolakan'],
+            'created_at' => now(),
         ]);
 
         return response()->json(['pesan' => 'berhasil']);
@@ -145,6 +172,7 @@ class AtasanKpiController extends Controller
             'formula_penilaian' => $kpi->formula_penilaian,
             'status_approval' => $kpi->status_approval,
             'skor_atasan' => $kpi->skor_atasan,
+            'skor_atasan_2' => $kpi->skor_atasan_2,
             'catatan_penolakan' => $kpi->catatan_penolakan,
             'ditolak_oleh' => $kpi->ditolak_oleh,
         ];

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\User;
 use Illuminate\Support\Collection;
@@ -12,6 +13,30 @@ use Illuminate\Support\Collection;
  */
 class KpiScoreCalculator
 {
+    public function __construct(private readonly PenilaianCapaianResolver $resolver) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function formatPenilaianCapaian(KpiCapaianKuartal $c, string $karyawanNik, int $periode): array
+    {
+        $label = $this->resolver->labelUntukKaryawan(
+            $c->status_penilaian,
+            $karyawanNik,
+            $periode,
+            $c->dinilai_oleh,
+            $c->dikembalikan_oleh,
+            $c->skor_final,
+        );
+
+        return [
+            'status_penilaian' => $c->status_penilaian,
+            'skor_final' => $c->skor_final,
+            'status_penilaian_label' => $label['label'],
+            'nama_reviewer_aktif' => $label['nama_reviewer_aktif'],
+        ];
+    }
+
     /**
      * @param  array<string, float|null>  $capaian  ['Q1'=>.., 'Q2'=>.., 'Q3'=>.., 'Q4'=>..]
      */
@@ -62,19 +87,42 @@ class KpiScoreCalculator
     }
 
     /**
+     * KPI frekuensi=Monthly disimpan sbg beberapa baris (1/bulan) di dalam 1 kuartal --
+     * kuartal dianggap terisi kalau minimal 1 bulan di dalamnya sudah ada capaian,
+     * nilainya = rata-rata bulan yang terisi (bulan yg belum diisi diabaikan, bukan dianggap 0).
+     *
      * @return array<string, float|null>
      */
     public function ambilCapaian(KpiIndividu $kpi, int $periode): array
     {
         $capaian = ['Q1' => null, 'Q2' => null, 'Q3' => null, 'Q4' => null];
+        $baris = $kpi->capaianKuartal->where('tahun', $periode);
 
-        $kpi->capaianKuartal
-            ->where('tahun', $periode)
-            ->each(function ($c) use (&$capaian) {
-                $capaian[$c->kuartal] = $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null;
-            });
+        if ($kpi->frekuensi === 'Monthly') {
+            foreach (array_keys($capaian) as $kuartal) {
+                $nilaiBulan = $baris->where('kuartal', $kuartal)->whereNotNull('bulan')
+                    ->pluck('persentase_capaian')->filter(fn ($v) => $v !== null)
+                    ->map(fn ($v) => (float) $v);
+
+                $capaian[$kuartal] = $nilaiBulan->count() > 0 ? $nilaiBulan->avg() : null;
+            }
+
+            return $capaian;
+        }
+
+        $baris->each(function ($c) use (&$capaian) {
+            $capaian[$c->kuartal] = $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null;
+        });
 
         return $capaian;
+    }
+
+    /** 3 bulan per kuartal (Q1=Jan-Mar, ..., Q4=Okt-Des) -- dipakai form Upload Capaian KPI Monthly. */
+    public function bulanDalamKuartal(string $kuartal): array
+    {
+        $awal = ['Q1' => 1, 'Q2' => 4, 'Q3' => 7, 'Q4' => 10][$kuartal] ?? 1;
+
+        return [$awal, $awal + 1, $awal + 2];
     }
 
     /**
@@ -173,9 +221,17 @@ class KpiScoreCalculator
                 'jabatan' => $pegawai->jabatan ?? '-',
                 'departemen' => $pegawai->departemen ?? '-',
             ],
-            'items' => $hasil['items']->map(function (array $r) {
+            'total_bobot' => $hasil['total_bobot'],
+            'total_pencapaian' => $hasil['total_pencapaian'],
+            'items' => $hasil['items']->map(function (array $r) use ($nik, $periode) {
                 $kuartalWajib = $this->kuartalWajib($r['kpi']->frekuensi);
                 $jmlTerisi = collect($kuartalWajib)->filter(fn ($q) => $r['capaian'][$q] !== null)->count();
+
+                $penilaian = $r['kpi']->capaianKuartal
+                    ->where('tahun', $periode)
+                    ->mapWithKeys(fn (KpiCapaianKuartal $c) => [
+                        ($c->bulan !== null ? "{$c->kuartal}-{$c->bulan}" : $c->kuartal) => $this->formatPenilaianCapaian($c, $nik, $periode),
+                    ]);
 
                 return [
                     'id' => $r['kpi']->id,
@@ -188,8 +244,10 @@ class KpiScoreCalculator
                     'frekuensi' => $r['kpi']->frekuensi,
                     'capaian' => $r['capaian'],
                     'achievement' => $r['achievement'],
+                    'kontribusi' => $r['kontribusi'],
                     'kuartal_wajib' => $kuartalWajib,
                     'jml_kuartal_terisi' => $jmlTerisi,
+                    'penilaian' => $penilaian,
                 ];
             })->values(),
         ];

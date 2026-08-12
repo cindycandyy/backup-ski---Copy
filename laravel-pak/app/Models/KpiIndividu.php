@@ -31,6 +31,9 @@ class KpiIndividu extends Model
         'status',
         'status_approval',
         'skor_atasan',
+        'skor_atasan_2',
+        'disetujui_atasan_2_oleh',
+        'catatan_atasan_2',
         'catatan_penolakan',
         'ditolak_oleh',
         'periode',
@@ -41,6 +44,7 @@ class KpiIndividu extends Model
         'no_urut' => 'integer',
         'periode' => 'integer',
         'skor_atasan' => 'integer',
+        'skor_atasan_2' => 'integer',
     ];
 
     public function capaianKuartal(): HasMany

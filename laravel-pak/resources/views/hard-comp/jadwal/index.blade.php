@@ -20,11 +20,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="form-label">Tanggal Mulai</label>
-                        <input class="form-input" id="f_tgl_mulai" type="date" value="{{ $jadwal['tgl_mulai'] }}" required>
+                        <input class="form-input" id="f_tgl_mulai" type="text" autocomplete="off" value="{{ $jadwal['tgl_mulai'] }}" placeholder="Pilih tanggal" required>
                     </div>
                     <div>
                         <label class="form-label">Tanggal Berakhir</label>
-                        <input class="form-input" id="f_tgl_berakhir" type="date" value="{{ $jadwal['tgl_berakhir'] }}" required>
+                        <input class="form-input" id="f_tgl_berakhir" type="text" autocomplete="off" value="{{ $jadwal['tgl_berakhir'] }}" placeholder="Pilih tanggal" required>
                     </div>
                 </div>
 
@@ -101,6 +101,11 @@ const ROUTE_SIMPAN = "{{ route('hard-comp.jadwal.simpan') }}";
 function simpanJadwal(){
     kosongkanPesan('pesanHalaman');
 
+    if(!document.getElementById('f_tgl_mulai').value || !document.getElementById('f_tgl_berakhir').value){
+        tampilkanError('pesanHalaman', 'Isi tanggal mulai dan tanggal berakhir dulu, ya.');
+        return;
+    }
+
     var body = new URLSearchParams();
     body.append('tgl_mulai', document.getElementById('f_tgl_mulai').value);
     body.append('tgl_berakhir', document.getElementById('f_tgl_berakhir').value);
@@ -137,5 +142,9 @@ function perbaruiPanelStatus(terbuka, alasan){
     alasanEl.textContent = alasan || 'Karyawan dapat mengerjakan ujian sekarang.';
     alasanEl.className = 'text-xs ' + (terbuka ? 'text-emerald-700' : 'text-slate-500');
 }
+
+document.addEventListener('DOMContentLoaded', function(){
+    pakTanggal('#f_tgl_mulai, #f_tgl_berakhir');
+});
 </script>
 @endsection
