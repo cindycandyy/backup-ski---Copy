@@ -174,7 +174,7 @@
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-success" onclick="simpanKpi();">Simpan</button>
+        <button type="button" class="btn-success" onclick="simpanKpi(this);">Simpan</button>
       </div>
     </div>
   </div>
@@ -242,7 +242,7 @@
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-success" onclick="uploadCapaian();">Simpan</button>
+        <button type="button" class="btn-success" onclick="uploadCapaian(this);">Simpan</button>
       </div>
     </div>
   </div>
@@ -617,7 +617,7 @@ function bukaIsiKpi(k){
     pakModalOpen('modalIsiKpi');
 }
 
-function simpanKpi(){
+function simpanKpi(btnEl){
     kosongkanPesan('pesanIsiKpi');
     var body = new URLSearchParams();
     body.append('id', document.getElementById('kpi_id').value);
@@ -643,7 +643,9 @@ function simpanKpi(){
                 pakModalClose('modalIsiKpi');
                 loadKpiIndividu();
             }, 800);
-        }
+        },
+        undefined,
+        btnEl
     );
 }
 
@@ -756,7 +758,7 @@ function kirimSatuCapaian(bulan){
     });
 }
 
-function uploadCapaian(){
+function uploadCapaian(btnEl){
     kosongkanPesan('pesanUploadCapaian');
     if(!document.getElementById('klaim_skor').value){
         tampilkanError('pesanUploadCapaian', 'Pilih rentang Persentase Capaian dulu, ya.');
@@ -778,6 +780,8 @@ function uploadCapaian(){
         return;
     }
 
+    if(btnEl) btnEl.disabled = true;
+
     // Kirim berurutan (bukan paralel) -- lebih sederhana untuk lapor progress & error per bulan.
     bulanTerpilih.reduce(function(rantai, bulan){
         return rantai.then(function(){ return kirimSatuCapaian(bulan); });
@@ -790,6 +794,9 @@ function uploadCapaian(){
         .catch(function(errMsg){
             tampilkanError('pesanUploadCapaian', errMsg);
             loadKpiIndividu();
+        })
+        .finally(function(){
+            if(btnEl) btnEl.disabled = false;
         });
 }
 

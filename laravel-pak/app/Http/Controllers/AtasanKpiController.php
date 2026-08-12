@@ -11,6 +11,7 @@ use App\Services\JadwalApprovalKpi;
 use App\Services\KpiScoreCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /** Dashboard atasan: approve/reject usulan KPI karyawan bawahan (murni approve/tolak, tanpa skor -- skor 1-4 khusus penilaian capaian di Fase 2), rekap, riwayat. */
@@ -83,20 +84,22 @@ class AtasanKpiController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
         }
 
-        $kpi->update([
-            'status_approval' => 'menunggu_atasan_2',
-            'catatan_penolakan' => null,
-            'ditolak_oleh' => null,
-        ]);
+        DB::transaction(function () use ($kpi, $request) {
+            $kpi->update([
+                'status_approval' => 'menunggu_atasan_2',
+                'catatan_penolakan' => null,
+                'ditolak_oleh' => null,
+            ]);
 
-        KpiRiwayatApproval::create([
-            'kpi_individu_id' => $kpi->id,
-            'fase' => 'target_kpi',
-            'aksi' => 'approve',
-            'tingkat' => 'atasan_1',
-            'oleh' => $request->user()->nik,
-            'created_at' => now(),
-        ]);
+            KpiRiwayatApproval::create([
+                'kpi_individu_id' => $kpi->id,
+                'fase' => 'target_kpi',
+                'aksi' => 'approve',
+                'tingkat' => 'atasan_1',
+                'oleh' => $request->user()->nik,
+                'created_at' => now(),
+            ]);
+        });
 
         return response()->json(['pesan' => 'berhasil']);
     }
@@ -115,21 +118,23 @@ class AtasanKpiController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
         }
 
-        $kpi->update([
-            'status_approval' => 'ditolak',
-            'catatan_penolakan' => $validated['catatan_penolakan'],
-            'ditolak_oleh' => $request->user()->nik,
-        ]);
+        DB::transaction(function () use ($kpi, $request, $validated) {
+            $kpi->update([
+                'status_approval' => 'ditolak',
+                'catatan_penolakan' => $validated['catatan_penolakan'],
+                'ditolak_oleh' => $request->user()->nik,
+            ]);
 
-        KpiRiwayatApproval::create([
-            'kpi_individu_id' => $kpi->id,
-            'fase' => 'target_kpi',
-            'aksi' => 'reject',
-            'tingkat' => 'atasan_1',
-            'oleh' => $request->user()->nik,
-            'catatan' => $validated['catatan_penolakan'],
-            'created_at' => now(),
-        ]);
+            KpiRiwayatApproval::create([
+                'kpi_individu_id' => $kpi->id,
+                'fase' => 'target_kpi',
+                'aksi' => 'reject',
+                'tingkat' => 'atasan_1',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan_penolakan'],
+                'created_at' => now(),
+            ]);
+        });
 
         return response()->json(['pesan' => 'berhasil']);
     }

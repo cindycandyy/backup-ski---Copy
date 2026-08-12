@@ -110,8 +110,14 @@ function extractErrorMessageXhr(xhr) {
  *        Berguna utk memuat ulang tabel saat baris yang dihapus ternyata sudah tidak ada
  *        (404) -- kalau tidak, baris "hantu" itu tetap terlihat di layar. Opsional supaya
  *        semua pemanggilan lama tetap jalan tanpa diubah.
+ * @param {HTMLButtonElement} [btnEl] - opsional, tombol yang memicu aksi ini. Kalau diisi,
+ *        di-disable selama request berjalan lalu di-enable lagi setelah selesai (sukses
+ *        maupun gagal) -- cegah submit dobel krn user klik berkali-kali sebelum respons
+ *        pertama selesai. Opsional supaya pemanggilan lama tetap jalan tanpa diubah.
  */
-function tanganiResponse(fetchPromise, pesanElementId, onSukses, saatGagal) {
+function tanganiResponse(fetchPromise, pesanElementId, onSukses, saatGagal, btnEl) {
+    if (btnEl) btnEl.disabled = true;
+
     fetchPromise
         .then(async function (r) {
             if (!r.ok) {
@@ -128,6 +134,9 @@ function tanganiResponse(fetchPromise, pesanElementId, onSukses, saatGagal) {
         })
         .catch(function () {
             tampilkanError(pesanElementId, 'Tidak dapat terhubung ke server, silakan coba lagi.');
+        })
+        .finally(function () {
+            if (btnEl) btnEl.disabled = false;
         });
 }
 

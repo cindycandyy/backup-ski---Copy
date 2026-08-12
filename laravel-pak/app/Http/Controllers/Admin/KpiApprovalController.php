@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\JadwalApprovalKpi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Admin: gate akhir approval KPI Individu (setelah disetujui atasan 1 & 2). Approve/tolak
@@ -73,17 +74,19 @@ class KpiApprovalController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu approval utk karyawan ini'], 404);
         }
 
-        KpiIndividu::whereIn('id', $kpiIds)->update(['status_approval' => 'aktif']);
+        DB::transaction(function () use ($kpiIds, $request) {
+            KpiIndividu::whereIn('id', $kpiIds)->update(['status_approval' => 'aktif']);
 
-        $now = now();
-        KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
-            'kpi_individu_id' => $id,
-            'fase' => 'target_kpi',
-            'aksi' => 'approve',
-            'tingkat' => 'admin',
-            'oleh' => $request->user()->nik,
-            'created_at' => $now,
-        ])->all());
+            $now = now();
+            KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
+                'kpi_individu_id' => $id,
+                'fase' => 'target_kpi',
+                'aksi' => 'approve',
+                'tingkat' => 'admin',
+                'oleh' => $request->user()->nik,
+                'created_at' => $now,
+            ])->all());
+        });
 
         return response()->json(['pesan' => 'berhasil']);
     }
@@ -109,22 +112,24 @@ class KpiApprovalController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu approval utk karyawan ini'], 404);
         }
 
-        KpiIndividu::whereIn('id', $kpiIds)->update([
-            'status_approval' => 'ditolak',
-            'catatan_penolakan' => $validated['catatan_penolakan'],
-            'ditolak_oleh' => $request->user()->nik,
-        ]);
+        DB::transaction(function () use ($kpiIds, $request, $validated) {
+            KpiIndividu::whereIn('id', $kpiIds)->update([
+                'status_approval' => 'ditolak',
+                'catatan_penolakan' => $validated['catatan_penolakan'],
+                'ditolak_oleh' => $request->user()->nik,
+            ]);
 
-        $now = now();
-        KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
-            'kpi_individu_id' => $id,
-            'fase' => 'target_kpi',
-            'aksi' => 'reject',
-            'tingkat' => 'admin',
-            'oleh' => $request->user()->nik,
-            'catatan' => $validated['catatan_penolakan'],
-            'created_at' => $now,
-        ])->all());
+            $now = now();
+            KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
+                'kpi_individu_id' => $id,
+                'fase' => 'target_kpi',
+                'aksi' => 'reject',
+                'tingkat' => 'admin',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan_penolakan'],
+                'created_at' => $now,
+            ])->all());
+        });
 
         return response()->json(['pesan' => 'berhasil']);
     }

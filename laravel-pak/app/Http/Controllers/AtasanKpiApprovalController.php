@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\JadwalApprovalKpi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Gate ke-2 rantai approval TARGET KPI: atasan dari atasan (C) approve usulan KPI yang
@@ -77,24 +78,26 @@ class AtasanKpiApprovalController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu persetujuan Anda utk karyawan ini'], 404);
         }
 
-        KpiIndividu::whereIn('id', $kpiIds)->update([
-            'status_approval' => 'menunggu_admin',
-            'disetujui_atasan_2_oleh' => $request->user()->nik,
-            'catatan_atasan_2' => $validated['catatan_atasan_2'],
-            'catatan_penolakan' => null,
-            'ditolak_oleh' => null,
-        ]);
+        DB::transaction(function () use ($kpiIds, $request, $validated) {
+            KpiIndividu::whereIn('id', $kpiIds)->update([
+                'status_approval' => 'menunggu_admin',
+                'disetujui_atasan_2_oleh' => $request->user()->nik,
+                'catatan_atasan_2' => $validated['catatan_atasan_2'],
+                'catatan_penolakan' => null,
+                'ditolak_oleh' => null,
+            ]);
 
-        $now = now();
-        KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
-            'kpi_individu_id' => $id,
-            'fase' => 'target_kpi',
-            'aksi' => 'approve',
-            'tingkat' => 'atasan_2',
-            'oleh' => $request->user()->nik,
-            'catatan' => $validated['catatan_atasan_2'],
-            'created_at' => $now,
-        ])->all());
+            $now = now();
+            KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
+                'kpi_individu_id' => $id,
+                'fase' => 'target_kpi',
+                'aksi' => 'approve',
+                'tingkat' => 'atasan_2',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan_atasan_2'],
+                'created_at' => $now,
+            ])->all());
+        });
 
         return response()->json(['pesan' => 'berhasil']);
     }
@@ -124,22 +127,24 @@ class AtasanKpiApprovalController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu persetujuan Anda utk karyawan ini'], 404);
         }
 
-        KpiIndividu::whereIn('id', $kpiIds)->update([
-            'status_approval' => 'ditolak',
-            'catatan_penolakan' => $validated['catatan_penolakan'],
-            'ditolak_oleh' => $request->user()->nik,
-        ]);
+        DB::transaction(function () use ($kpiIds, $request, $validated) {
+            KpiIndividu::whereIn('id', $kpiIds)->update([
+                'status_approval' => 'ditolak',
+                'catatan_penolakan' => $validated['catatan_penolakan'],
+                'ditolak_oleh' => $request->user()->nik,
+            ]);
 
-        $now = now();
-        KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
-            'kpi_individu_id' => $id,
-            'fase' => 'target_kpi',
-            'aksi' => 'reject',
-            'tingkat' => 'atasan_2',
-            'oleh' => $request->user()->nik,
-            'catatan' => $validated['catatan_penolakan'],
-            'created_at' => $now,
-        ])->all());
+            $now = now();
+            KpiRiwayatApproval::insert($kpiIds->map(fn ($id) => [
+                'kpi_individu_id' => $id,
+                'fase' => 'target_kpi',
+                'aksi' => 'reject',
+                'tingkat' => 'atasan_2',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan_penolakan'],
+                'created_at' => $now,
+            ])->all());
+        });
 
         return response()->json(['pesan' => 'berhasil']);
     }

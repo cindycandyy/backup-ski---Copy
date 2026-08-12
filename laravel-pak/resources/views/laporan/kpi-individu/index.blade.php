@@ -62,9 +62,21 @@
 <div class="card mb-6">
     <div class="card-body">
         <div class="flex flex-wrap items-end gap-3 mb-5">
-            <div>
+            <div class="relative" x-data="pakDropdown('cariPeriode')" @click.outside="open = false">
                 <label class="form-label">Periode</label>
-                <input class="form-input w-32" id="cariPeriode" type="number" value="{{ $periodeAktif }}">
+                <select class="sr-only" id="cariPeriode">
+                    @foreach($opsiPeriode as $p)
+                        <option value="{{ $p }}" @selected($p === $periodeAktif)>{{ $p }}</option>
+                    @endforeach
+                </select>
+                <button type="button" class="form-select w-32 flex items-center justify-between" @click="toggle()">
+                    <span x-text="label"></span>
+                </button>
+                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                    <template x-for="opt in options" :key="opt.value">
+                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                    </template>
+                </ul>
             </div>
             <div class="relative" x-data="pakDropdown('cariDepartemen', 'Semua Departemen')" @click.outside="open = false">
                 <label class="form-label">Departemen</label>
@@ -75,6 +87,23 @@
                     @endforeach
                 </select>
                 <button type="button" class="form-select w-64 flex items-center justify-between" @click="toggle()">
+                    <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                </button>
+                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                    <template x-for="opt in options" :key="opt.value">
+                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                    </template>
+                </ul>
+            </div>
+            <div class="relative" x-data="pakDropdown('cariRentang', 'Semua Rentang')" @click.outside="open = false">
+                <label class="form-label">Rentang Pencapaian</label>
+                <select class="sr-only" id="cariRentang">
+                    <option value="">Semua Rentang</option>
+                    <option value="rendah">Merah (&lt; 40%)</option>
+                    <option value="sedang">Kuning (40–79%)</option>
+                    <option value="tinggi">Hijau (&ge; 80%)</option>
+                </select>
+                <button type="button" class="form-select w-48 flex items-center justify-between" @click="toggle()">
                     <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
                 </button>
                 <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
@@ -230,7 +259,7 @@
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-danger" onclick="konfirmasiTolakApproval();">Tolak KPI</button>
+        <button type="button" class="btn-danger" onclick="konfirmasiTolakApproval(this);">Tolak KPI</button>
       </div>
     </div>
   </div>
@@ -252,7 +281,7 @@
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-danger" onclick="konfirmasiKembalikanCapaian();">Kembalikan</button>
+        <button type="button" class="btn-danger" onclick="konfirmasiKembalikanCapaian(this);">Kembalikan</button>
       </div>
     </div>
   </div>
@@ -348,7 +377,7 @@ const tabelApproval = pakTabel({
                     '<div class="text-sm text-muted mt-0.5 pl-5">'+escapeHtml(k.karyawan_nik)+' &middot; '+k.jumlah_kpi+' KPI menunggu approval</div>' +
                 '</div>' +
                 '<div class="flex gap-2 shrink-0">' +
-                    '<button type="button" class="btn-success btn-sm" onclick="approveKpi(\''+k.karyawan_nik+'\');">Approve</button>' +
+                    '<button type="button" class="btn-success btn-sm" onclick="approveKpi(\''+k.karyawan_nik+'\', this);">Approve</button>' +
                     '<button type="button" class="btn-danger btn-sm" onclick="bukaTolakApproval(\''+k.karyawan_nik+'\');">Tolak</button>' +
                 '</div>' +
             '</div>' +
@@ -400,7 +429,7 @@ function toggleDetailCapaian(id){
     expandedCapaian.add(id);
 }
 
-function approveKpi(nik){
+function approveKpi(nik, btnEl){
     kosongkanPesan('pesanApproval');
     if(!expandedApproval.has(nik)){
         tampilkanError('pesanApproval', 'Buka rincian KPI karyawan ini dulu sebelum approve.');
@@ -413,7 +442,9 @@ function approveKpi(nik){
             headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
         }),
         'pesanApproval',
-        function(res){ loadApproval(); loadRekap(); }
+        function(res){ loadApproval(); loadRekap(); },
+        undefined,
+        btnEl
     );
 }
 
@@ -428,7 +459,7 @@ function bukaTolakApproval(nik){
     pakModalOpen('modalTolakApproval');
 }
 
-function konfirmasiTolakApproval(){
+function konfirmasiTolakApproval(btnEl){
     kosongkanPesan('pesanTolak');
     var nik = document.getElementById('tolak_nik').value;
     var periode = document.getElementById('cariPeriode').value;
@@ -446,7 +477,9 @@ function konfirmasiTolakApproval(){
             pakModalClose('modalTolakApproval');
             loadApproval();
             loadRekap();
-        }
+        },
+        undefined,
+        btnEl
     );
 }
 
@@ -531,7 +564,7 @@ const tabelApprovalCapaian = pakTabel({
                     '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib)+renderAvgLabel(c.achievement)+'</div>' +
                 '</div>' +
                 '<div class="flex gap-2 shrink-0">' +
-                    '<button type="button" class="btn-success btn-sm" onclick="approveCapaianAdmin('+c.id+');">Approve</button>' +
+                    '<button type="button" class="btn-success btn-sm" onclick="approveCapaianAdmin('+c.id+', this);">Approve</button>' +
                     '<button type="button" class="btn-danger btn-sm" onclick="bukaKembalikanCapaian('+c.id+');">Kembalikan</button>' +
                 '</div>' +
             '</div>' +
@@ -558,7 +591,7 @@ function loadApprovalCapaian(){
         });
 }
 
-function approveCapaianAdmin(id){
+function approveCapaianAdmin(id, btnEl){
     kosongkanPesan('pesanApprovalCapaian');
     if(!expandedCapaian.has(id)){
         tampilkanError('pesanApprovalCapaian', 'Buka rincian capaian ini dulu sebelum approve.');
@@ -570,7 +603,9 @@ function approveCapaianAdmin(id){
             headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
         }),
         'pesanApprovalCapaian',
-        function(res){ loadApprovalCapaian(); }
+        function(res){ loadApprovalCapaian(); },
+        undefined,
+        btnEl
     );
 }
 
@@ -581,7 +616,7 @@ function bukaKembalikanCapaian(id){
     pakModalOpen('modalKembalikanCapaian');
 }
 
-function konfirmasiKembalikanCapaian(){
+function konfirmasiKembalikanCapaian(btnEl){
     kosongkanPesan('pesanKembalikanCapaian');
     var id = document.getElementById('kembalikan_capaian_admin_id').value;
     var body = new URLSearchParams();
@@ -597,7 +632,9 @@ function konfirmasiKembalikanCapaian(){
         function(res){
             pakModalClose('modalKembalikanCapaian');
             loadApprovalCapaian();
-        }
+        },
+        undefined,
+        btnEl
     );
 }
 
@@ -618,7 +655,7 @@ const tabelRekap = pakTabel({
         var tr = document.createElement('tr');
         // Total Pencapaian dibatasi maks Total Bobot -- warna dihitung dari rasio thd bobot,
         // bukan thd 100% mutlak, spy adil utk karyawan dgn total bobot KPI < 100%.
-        var rasio = parseFloat(r.total_bobot) > 0 ? (parseFloat(r.total_pencapaian) / parseFloat(r.total_bobot)) * 100 : null;
+        var rasio = rasioPencapaian(r);
         tr.innerHTML =
             '<td>'+escapeHtml(r.nik)+'</td>' +
             '<td><span class="text-teal-700 font-bold cursor-pointer hover:underline" onclick="bukaDetail(\''+r.nik+'\')">'+escapeHtml(r.nama)+'</span></td>' +
@@ -630,6 +667,27 @@ const tabelRekap = pakTabel({
     },
 });
 
+/* Rasio pencapaian/bobot, sama persis logic warna di tabelRekap.baris -- dipakai jg utk filter rentang. */
+function rasioPencapaian(r){
+    return parseFloat(r.total_bobot) > 0 ? (parseFloat(r.total_pencapaian) / parseFloat(r.total_bobot)) * 100 : null;
+}
+
+/* Filter rentang pencapaian (merah/kuning/hijau) -- client-side krn data per-periode sudah
+   lengkap sekali fetch (puluhan-ratusan baris, bukan ribuan), tidak perlu query param baru. */
+function terapkanFilterRentang(data){
+    var rentang = document.getElementById('cariRentang').value;
+    if(!rentang) return data;
+
+    return data.filter(function(r){
+        var rasio = rasioPencapaian(r);
+        if(rasio === null) return false;
+        if(rentang === 'rendah') return rasio < 40;
+        if(rentang === 'sedang') return rasio >= 40 && rasio < 80;
+        if(rentang === 'tinggi') return rasio >= 80;
+        return true;
+    });
+}
+
 function loadRekap(){
     tutupPanel();
     updateLinkExport();
@@ -637,6 +695,7 @@ function loadRekap(){
         .then(r => r.json())
         .then(res => {
             var data = res.pesan === 'berhasil' ? res.data : [];
+            data = terapkanFilterRentang(data);
             tabelRekap.set(data);
 
             document.getElementById('ringkasanTotalKaryawan').textContent = data.length;

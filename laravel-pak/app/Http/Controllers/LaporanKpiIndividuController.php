@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\LaporanKpiIndividuExport;
+use App\Models\KpiIndividu;
 use App\Models\User;
 use App\Services\KpiScoreCalculator;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -23,6 +24,7 @@ class LaporanKpiIndividuController extends Controller
         return view('laporan.kpi-individu.index', [
             'periodeAktif' => (int) now()->year,
             'opsiDepartemen' => $this->opsiDepartemen(),
+            'opsiPeriode' => $this->opsiPeriode(),
         ]);
     }
 
@@ -92,5 +94,18 @@ class LaporanKpiIndividuController extends Controller
             ->orderBy('departemen')
             ->pluck('departemen')
             ->all();
+    }
+
+    /**
+     * Periode yang punya data KPI, terbaru dulu. Tahun berjalan selalu disertakan
+     * (meski belum ada KPI sama sekali) supaya admin tetap bisa pilih periode aktif.
+     *
+     * @return list<int>
+     */
+    private function opsiPeriode(): array
+    {
+        $periodeAda = KpiIndividu::query()->distinct()->pluck('periode')->map(fn ($p) => (int) $p);
+
+        return $periodeAda->push(now()->year)->unique()->sortDesc()->values()->all();
     }
 }

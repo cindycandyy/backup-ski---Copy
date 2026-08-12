@@ -11,6 +11,7 @@ use App\Services\KpiScoreCalculator;
 use App\Services\PenilaianCapaianResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class KpiIndividuController extends Controller
@@ -240,43 +241,50 @@ class KpiIndividuController extends Controller
 
         // Submit baru ATAU submit ulang setelah dikembalikan -> selalu masuk antrian
         // atasan langsung (B) lagi, klaim & jejak penilaian sebelumnya di-reset.
-        $capaian = KpiCapaianKuartal::updateOrCreate(
-            [
-                'kpi_individu_id' => $kpi->id,
-                'kuartal' => $validated['kuartal'],
-                'tahun' => $validated['tahun'],
-                'bulan' => $validated['bulan'] ?? null,
-            ],
-            [
-                'persentase_capaian' => $validated['persentase_capaian'],
-                'tanggal_upload' => now(),
-                'diupload_oleh' => $nik,
-                'klaim_skor' => $validated['klaim_skor'],
-                'catatan_karyawan' => $validated['catatan_karyawan'] ?? null,
-                'status_penilaian' => 'menunggu_atasan_1',
-                'skor_final' => null,
-                'dinilai_oleh' => null,
-                'disetujui_oleh' => null,
-                'catatan_pengembalian' => null,
-                'dikembalikan_oleh' => null,
-            ]
-        );
+        // Dibungkus transaction krn multi-write (capaian + hapus/ganti dokumen) -- kalau
+        // upload file kedua gagal di tengah loop, capaian jgn sampai ter-commit dgn dokumen
+        // cuma separuh terganti.
+        $capaian = DB::transaction(function () use ($request, $kpi, $validated, $nik) {
+            $capaian = KpiCapaianKuartal::updateOrCreate(
+                [
+                    'kpi_individu_id' => $kpi->id,
+                    'kuartal' => $validated['kuartal'],
+                    'tahun' => $validated['tahun'],
+                    'bulan' => $validated['bulan'] ?? null,
+                ],
+                [
+                    'persentase_capaian' => $validated['persentase_capaian'],
+                    'tanggal_upload' => now(),
+                    'diupload_oleh' => $nik,
+                    'klaim_skor' => $validated['klaim_skor'],
+                    'catatan_karyawan' => $validated['catatan_karyawan'] ?? null,
+                    'status_penilaian' => 'menunggu_atasan_1',
+                    'skor_final' => null,
+                    'dinilai_oleh' => null,
+                    'disetujui_oleh' => null,
+                    'catatan_pengembalian' => null,
+                    'dikembalikan_oleh' => null,
+                ]
+            );
 
-        // Submit ulang = reset penilaian (lihat komentar di atas) -- dokumen lama ikut
-        // dibersihkan & diganti set baru, supaya evidence yang direview selalu evidence
-        // versi terbaru, bukan campuran lama+baru.
-        if ($request->hasFile('dokumen_pendukung')) {
-            $capaian->dokumen()->delete();
+            // Submit ulang = reset penilaian (lihat komentar di atas) -- dokumen lama ikut
+            // dibersihkan & diganti set baru, supaya evidence yang direview selalu evidence
+            // versi terbaru, bukan campuran lama+baru.
+            if ($request->hasFile('dokumen_pendukung')) {
+                $capaian->dokumen()->delete();
 
-            foreach ($request->file('dokumen_pendukung') as $urutan => $file) {
-                $ext = $file->getClientOriginalExtension();
-                $labelPeriode = $validated['kuartal'].(isset($validated['bulan']) ? '-B'.$validated['bulan'] : '');
-                $namaFile = "{$validated['tahun']}_{$nik}_{$kpi->id}_{$labelPeriode}_".($urutan + 1).".{$ext}";
-                $file->storeAs('fileKpiIndividu', $namaFile, 'public');
+                foreach ($request->file('dokumen_pendukung') as $urutan => $file) {
+                    $ext = $file->getClientOriginalExtension();
+                    $labelPeriode = $validated['kuartal'].(isset($validated['bulan']) ? '-B'.$validated['bulan'] : '');
+                    $namaFile = "{$validated['tahun']}_{$nik}_{$kpi->id}_{$labelPeriode}_".($urutan + 1).".{$ext}";
+                    $file->storeAs('fileKpiIndividu', $namaFile, 'public');
 
-                $capaian->dokumen()->create(['nama_file' => $namaFile, 'urutan' => $urutan + 1]);
+                    $capaian->dokumen()->create(['nama_file' => $namaFile, 'urutan' => $urutan + 1]);
+                }
             }
-        }
+
+            return $capaian;
+        });
 
         $kpi->load('capaianKuartal.dokumen');
         $satuKpi = $this->calculator->hitungSatuKpi($kpi, (int) $validated['tahun']);

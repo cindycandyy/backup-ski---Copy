@@ -2,10 +2,24 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesFileSignature;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UploadCapaianKuartalRequest extends FormRequest
 {
+    use ValidatesFileSignature;
+
+    private const MIME_DIIZINKAN = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'image/jpeg',
+        'image/png',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ];
+
     public function authorize(): bool
     {
         return true;
@@ -27,5 +41,16 @@ class UploadCapaianKuartalRequest extends FormRequest
             'klaim_skor' => ['required', 'integer', 'min:1', 'max:4'],
             'catatan_karyawan' => ['nullable', 'string', 'max:1000'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            foreach ($this->file('dokumen_pendukung') ?? [] as $i => $file) {
+                if ($file && $pesan = $this->tolakJikaSignatureTidakCocok($file, self::MIME_DIIZINKAN)) {
+                    $validator->errors()->add("dokumen_pendukung.{$i}", $pesan);
+                }
+            }
+        });
     }
 }
