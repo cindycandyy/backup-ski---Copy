@@ -96,6 +96,25 @@
   </div>
 </div>
 
+<!-- Modal Preview PDF Inline -->
+<div class="modal" id="modalPreviewEvidence" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900" id="judulPreviewEvidence">Preview Evidence</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-0">
+        <embed id="embedPreviewEvidence" src="" type="application/pdf" style="width:100%; height:75vh;">
+      </div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <a id="linkBukaTabBaru" href="#" target="_blank" class="btn-secondary">Buka di Tab Baru</a>
+        <button type="button" class="btn-secondary" @click="open = false">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Penjelasan Ketercapaian -->
 <div class="modal" id="modalPenjelasan" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
   <div class="modal-dialog modal-lg">
@@ -254,9 +273,13 @@ function lihatEvidence(soalId){
             }
             res.data.forEach(function(e){
                 var tr = document.createElement('tr');
+                var isPdf = /\.pdf$/i.test(e.file_path || '');
+                var linkFile = isPdf
+                    ? '<a href="#" onclick="bukaPreviewEvidence(\''+escapeHtml(e.file_path)+'\', \''+escapeHtml(e.nama_file || 'Evidence')+'\'); return false;" class="text-teal-600 hover:underline">Preview</a> &middot; <a href="/storage/'+e.file_path+'" target="_blank" class="text-teal-600 hover:underline">Download</a>'
+                    : '<a href="/storage/'+e.file_path+'" target="_blank" class="text-teal-600 hover:underline">Download</a>';
                 tr.innerHTML =
                     '<td>'+escapeHtml(e.nama_file || '-')+'</td>' +
-                    '<td><a href="/storage/'+e.file_path+'" target="_blank" class="text-teal-600 hover:underline">Download</a></td>' +
+                    '<td>'+linkFile+'</td>' +
                     '<td></td>';
                 var aksi = tr.querySelector('td:last-child');
                 aksi.className = 'flex gap-1';
@@ -264,6 +287,14 @@ function lihatEvidence(soalId){
                 body.appendChild(tr);
             });
         });
+}
+
+function bukaPreviewEvidence(filePath, namaFile){
+    var url = '/storage/' + filePath;
+    document.getElementById('judulPreviewEvidence').textContent = 'Preview — ' + namaFile;
+    document.getElementById('embedPreviewEvidence').src = url;
+    document.getElementById('linkBukaTabBaru').href = url;
+    pakModalOpen('modalPreviewEvidence');
 }
 
 function hapusEvidence(evidenceId, soalId){

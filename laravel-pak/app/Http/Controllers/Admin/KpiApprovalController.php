@@ -59,6 +59,10 @@ class KpiApprovalController extends Controller
 
     public function approve(Request $request, string $nik): JsonResponse
     {
+        $validated = $request->validate([
+            'catatan_approve' => ['nullable', 'string', 'max:1000'],
+        ]);
+
         $periode = (int) $request->query('periode', now()->year);
 
         if ($alasan = $this->jadwal->alasanTertutup('admin')) {
@@ -74,7 +78,7 @@ class KpiApprovalController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu approval utk karyawan ini'], 404);
         }
 
-        DB::transaction(function () use ($kpiIds, $request) {
+        DB::transaction(function () use ($kpiIds, $request, $validated) {
             KpiIndividu::whereIn('id', $kpiIds)->update(['status_approval' => 'aktif']);
 
             $now = now();
@@ -84,6 +88,7 @@ class KpiApprovalController extends Controller
                 'aksi' => 'approve',
                 'tingkat' => 'admin',
                 'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan_approve'] ?? null,
                 'created_at' => $now,
             ])->all());
         });

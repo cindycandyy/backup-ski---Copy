@@ -110,7 +110,7 @@
                     <label class="form-label">Nama KPI</label>
                     <input class="form-input" id="f_nama" name="nama" type="text" placeholder="Contoh: Peningkatan Kualitas Layanan Unit Kerja" required>
                 </div>
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="relative" x-data="pakDropdown('f_tipe_kpi', '-- Pilih Tipe KPI --')" @click.outside="open = false">
                         <label class="form-label">Tipe KPI</label>
                         <select class="sr-only" id="f_tipe_kpi" name="tipe_kpi" required>
@@ -210,12 +210,12 @@
             </div>
             <div id="wadahPilihanBulan" class="hidden">
                 <label class="form-label">Bulan (boleh pilih lebih dari 1, mis. submit beberapa bulan sekaligus)</label>
-                <div class="grid grid-cols-3 gap-2" id="pilihanBulan"></div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="pilihanBulan"></div>
             </div>
             <div>
                 <label class="form-label">Persentase Capaian</label>
                 <p class="text-xs text-slate-500 mb-2">Pilih rentang yang paling sesuai dengan progres pekerjaan Anda sejauh ini.</p>
-                <div class="grid grid-cols-4 gap-2" id="pilihanPersentaseCapaian">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="pilihanPersentaseCapaian">
                     <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-bucket="1" onclick="pilihPersentaseCapaian(1);">1<span class="block text-xs font-normal mt-0.5">0–25%</span></button>
                     <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-bucket="2" onclick="pilihPersentaseCapaian(2);">2<span class="block text-xs font-normal mt-0.5">26–50%</span></button>
                     <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-bucket="3" onclick="pilihPersentaseCapaian(3);">3<span class="block text-xs font-normal mt-0.5">51–75%</span></button>

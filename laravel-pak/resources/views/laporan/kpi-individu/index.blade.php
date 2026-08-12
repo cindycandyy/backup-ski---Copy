@@ -265,6 +265,29 @@
   </div>
 </div>
 
+<!-- Modal Approve KPI (approval admin, per-orang -- catatan opsional, beda dr tolak yg wajib) -->
+<div class="modal" id="modalApproveKpi" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+  <div class="modal-dialog">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Approve Usulan KPI</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-5">
+        <input type="hidden" id="approve_admin_nik" value="">
+        <p class="text-sm text-slate-600" id="approve_admin_ringkasan"></p>
+        <label class="form-label mt-3">Catatan (opsional)</label>
+        <textarea class="form-input" id="approve_admin_catatan" rows="3" placeholder="Catatan tambahan, kalau ada"></textarea>
+        <div id="pesanApproveAdmin" class="mt-3"></div>
+      </div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
+        <button type="button" class="btn-success" onclick="konfirmasiApproveAdmin(this);">Approve</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Kembalikan capaian (gate akhir admin) -->
 <div class="modal" id="modalKembalikanCapaian" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
   <div class="modal-dialog">
@@ -377,7 +400,7 @@ const tabelApproval = pakTabel({
                     '<div class="text-sm text-muted mt-0.5 pl-5">'+escapeHtml(k.karyawan_nik)+' &middot; '+k.jumlah_kpi+' KPI menunggu approval</div>' +
                 '</div>' +
                 '<div class="flex gap-2 shrink-0">' +
-                    '<button type="button" class="btn-success btn-sm" onclick="approveKpi(\''+k.karyawan_nik+'\', this);">Approve</button>' +
+                    '<button type="button" class="btn-success btn-sm" onclick="bukaApproveAdmin(\''+k.karyawan_nik+'\');">Approve</button>' +
                     '<button type="button" class="btn-danger btn-sm" onclick="bukaTolakApproval(\''+k.karyawan_nik+'\');">Tolak</button>' +
                 '</div>' +
             '</div>' +
@@ -429,20 +452,41 @@ function toggleDetailCapaian(id){
     expandedCapaian.add(id);
 }
 
-function approveKpi(nik, btnEl){
+function bukaApproveAdmin(nik){
     kosongkanPesan('pesanApproval');
     if(!expandedApproval.has(nik)){
         tampilkanError('pesanApproval', 'Buka rincian KPI karyawan ini dulu sebelum approve.');
         return;
     }
+    var k = approvalData.find(function(item){ return item.karyawan_nik === nik; });
+    document.getElementById('approve_admin_nik').value = nik;
+    document.getElementById('approve_admin_ringkasan').textContent = k
+        ? 'Setujui '+k.jumlah_kpi+' usulan KPI milik '+k.karyawan_nama+'? Semua akan aktif sekaligus.'
+        : 'Setujui semua usulan KPI karyawan ini?';
+    document.getElementById('approve_admin_catatan').value = '';
+    document.getElementById('pesanApproveAdmin').innerHTML = '';
+    pakModalOpen('modalApproveKpi');
+}
+
+function konfirmasiApproveAdmin(btnEl){
+    kosongkanPesan('pesanApproveAdmin');
+    var nik = document.getElementById('approve_admin_nik').value;
     var periode = document.getElementById('cariPeriode').value;
+    var body = new URLSearchParams();
+    body.append('catatan_approve', document.getElementById('approve_admin_catatan').value);
+
     tanganiResponse(
         fetch(ROUTE.approvalBase + '/' + encodeURIComponent(nik) + '/approve?periode=' + periode, {
             method: 'POST',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
         }),
-        'pesanApproval',
-        function(res){ loadApproval(); loadRekap(); },
+        'pesanApproveAdmin',
+        function(res){
+            pakModalClose('modalApproveKpi');
+            loadApproval();
+            loadRekap();
+        },
         undefined,
         btnEl
     );

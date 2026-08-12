@@ -16,9 +16,22 @@
                 <label class="form-label">Periode</label>
                 <input class="form-input w-32" id="cariPeriode" type="number" value="{{ now()->year }}">
             </div>
-            <div>
+            <div class="relative" x-data="pakDropdown('cariDepartemen', 'Semua Departemen')" @click.outside="open = false">
                 <label class="form-label">Departemen</label>
-                <input class="form-input w-64" id="cariDepartemen" type="text" placeholder="Kosongkan = semua departemen">
+                <select class="sr-only" id="cariDepartemen">
+                    <option value="">Semua Departemen</option>
+                    @foreach($opsiDepartemen as $dep)
+                        <option value="{{ $dep }}">{{ $dep }}</option>
+                    @endforeach
+                </select>
+                <button type="button" class="form-select w-64 flex items-center justify-between" @click="toggle()">
+                    <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                </button>
+                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                    <template x-for="opt in options" :key="opt.value">
+                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                    </template>
+                </ul>
             </div>
             <div>
                 <button type="button" class="btn-primary" onclick="loadRekap();">Cari</button>

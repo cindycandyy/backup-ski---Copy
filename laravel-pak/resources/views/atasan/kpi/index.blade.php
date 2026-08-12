@@ -256,7 +256,7 @@
         <input type="hidden" id="nilai_capaian_id" value="">
         <div id="ringkasanNilai" class="text-sm text-slate-600 mb-3"></div>
         <label class="form-label">Skor Final (boleh beda dari klaim karyawan)</label>
-        <div class="grid grid-cols-4 gap-2" id="pilihanSkorFinal">
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="pilihanSkorFinal">
             <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="4" onclick="pilihSkorFinal(4);">4<span class="block text-xs font-normal mt-0.5">Sangat Baik</span></button>
             <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="3" onclick="pilihSkorFinal(3);">3<span class="block text-xs font-normal mt-0.5">Baik</span></button>
             <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="2" onclick="pilihSkorFinal(2);">2<span class="block text-xs font-normal mt-0.5">Cukup</span></button>

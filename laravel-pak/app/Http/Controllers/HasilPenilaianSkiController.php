@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\HasilPenilaianSkiExport;
+use App\Models\User;
 use App\Services\HasilPenilaianSkiQuery;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -24,7 +25,22 @@ class HasilPenilaianSkiController extends Controller
 
     public function index(): View
     {
-        return view('ski.hasil.index');
+        return view('ski.hasil.index', [
+            'opsiDepartemen' => $this->opsiDepartemen(),
+        ]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function opsiDepartemen(): array
+    {
+        return User::query()
+            ->whereNotNull('departemen')
+            ->distinct()
+            ->orderBy('departemen')
+            ->pluck('departemen')
+            ->all();
     }
 
     /** Port hasilNilaiDownload_ski.php -- rekap Q1-Q4 + rata2 per pegawai. */
