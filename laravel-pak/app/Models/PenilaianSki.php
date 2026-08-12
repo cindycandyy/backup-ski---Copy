@@ -25,6 +25,8 @@ class PenilaianSki extends Model
         'verifikasi',
         'verifikator',
         'tgl_verifikasi',
+        'catatan_pengembalian',
+        'dikembalikan_oleh',
     ];
 
     protected $casts = [

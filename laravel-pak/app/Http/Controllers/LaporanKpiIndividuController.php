@@ -2,11 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\LaporanKpiIndividuExport;
 use App\Models\User;
 use App\Services\KpiScoreCalculator;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /** Laporan rekap capaian KPI Individu semua karyawan, admin-only. */
 class LaporanKpiIndividuController extends Controller
@@ -23,14 +28,44 @@ class LaporanKpiIndividuController extends Controller
 
     public function data(Request $request): JsonResponse
     {
-        $periode = (int) $request->query('periode', now()->year);
-        $departemen = $request->query('departemen');
-        $departemen = ($departemen === 'semua' || $departemen === '' || $departemen === null) ? null : $departemen;
+        [$periode, $departemen] = $this->ambilFilter($request);
 
         return response()->json([
             'pesan' => 'berhasil',
             'data' => $this->calculator->rekapSemuaKaryawan($periode, $departemen),
         ]);
+    }
+
+    /** Export PDF rekap Laporan KPI Individu -- pola sama HasilPenilaianSkiController::exportPdf(). */
+    public function exportPdf(Request $request): Response
+    {
+        [$periode, $departemen] = $this->ambilFilter($request);
+        $data = $this->calculator->rekapSemuaKaryawan($periode, $departemen);
+
+        $pdf = Pdf::loadView('laporan.kpi-individu.pdf', compact('data', 'periode', 'departemen'));
+
+        return $pdf->download("laporan-kpi-individu-{$periode}.pdf");
+    }
+
+    /** Export Excel rekap Laporan KPI Individu -- pola sama HasilPenilaianSkiController::exportExcel(). */
+    public function exportExcel(Request $request): BinaryFileResponse
+    {
+        [$periode, $departemen] = $this->ambilFilter($request);
+        $data = $this->calculator->rekapSemuaKaryawan($periode, $departemen);
+
+        return Excel::download(new LaporanKpiIndividuExport($data), "laporan-kpi-individu-{$periode}.xlsx");
+    }
+
+    /**
+     * @return array{0: int, 1: ?string}
+     */
+    private function ambilFilter(Request $request): array
+    {
+        $periode = (int) $request->query('periode', now()->year);
+        $departemen = $request->query('departemen');
+        $departemen = ($departemen === 'semua' || $departemen === '' || $departemen === null) ? null : $departemen;
+
+        return [$periode, $departemen];
     }
 
     /** Rincian per-KPI (progress bar Q1-Q4) untuk 1 karyawan -- panel detail. */

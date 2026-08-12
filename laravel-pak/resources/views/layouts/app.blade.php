@@ -26,7 +26,13 @@
             @endif
 
             <div class="flex items-center gap-3 text-sm shrink-0">
-                <span id="navBellIcon" class="text-slate-400 hover:text-slate-700 cursor-default p-1.5" title="Notifikasi (segera hadir)"></span>
+                <span class="relative inline-flex">
+                    <span id="navBellIcon" class="text-slate-400 hover:text-slate-700 cursor-default p-1.5"
+                          title="{{ $jumlahTugasPending > 0 ? $jumlahTugasPending.' tugas menunggu Anda' : 'Tidak ada tugas yang menunggu' }}"></span>
+                    @if($jumlahTugasPending > 0)
+                    <span class="absolute top-0 right-0 inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-600 text-white text-[0.65rem] font-bold leading-none">{{ $jumlahTugasPending > 99 ? '99+' : $jumlahTugasPending }}</span>
+                    @endif
+                </span>
                 <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 hover:opacity-80 transition">
                     @if(auth()->user()->foto)
                     <img src="{{ asset('storage/fotoProfil/'.auth()->user()->foto) }}" alt="Foto profil {{ auth()->user()->nama }}" class="h-9 w-9 rounded-full object-cover shrink-0">

@@ -64,8 +64,31 @@
             <label class="text-sm font-medium text-slate-700" for="ceklisTerverifikasi">Terverifikasi</label>
         </div>
         <button type="button" class="btn-success" onclick="simpanVerifikasi();">Simpan Verifikasi</button>
-        <span class="text-muted text-sm ml-2">Anda dapat mengoreksi jawaban penilai sebelum menyimpan verifikasi.</span>
+        <button type="button" class="btn-danger ml-2" onclick="bukaKembalikan();" id="btnKembalikan">Kembalikan</button>
+        <span class="text-muted text-sm ml-2">Anda dapat mengoreksi jawaban penilai sebelum menyimpan verifikasi, atau kembalikan ke penilai bila dianggap perlu revisi.</span>
     </div>
+</div>
+
+<!-- Modal Kembalikan ke Penilai -->
+<div class="modal" id="modalKembalikan" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+  <div class="modal-dialog">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Kembalikan ke Penilai</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-5">
+        <p class="text-sm text-slate-600 mb-3">Penilaian akan dikembalikan ke penilai untuk direvisi. Status verifikasi akan diminta ulang setelah penilai menyimpan final kembali.</p>
+        <label class="form-label">Catatan</label>
+        <textarea class="form-input" id="kembalikan_catatan" rows="3" placeholder="Jelaskan alasan pengembalian" required></textarea>
+        <div id="pesanKembalikan" class="mt-3"></div>
+      </div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
+        <button type="button" class="btn-danger" onclick="konfirmasiKembalikan();">Kembalikan</button>
+      </div>
+    </div>
+  </div>
 </div>
 @endsection
 
@@ -228,7 +251,34 @@ function loadSoal(){
             var ceklis = document.getElementById('ceklisTerverifikasi');
             ceklis.checked = res.verifikasi === 'y';
             ceklis.disabled = res.verifikasi === 'y';
+            document.getElementById('btnKembalikan').disabled = res.verifikasi === 'y';
         });
+}
+
+function bukaKembalikan(){
+    document.getElementById('kembalikan_catatan').value = '';
+    document.getElementById('pesanKembalikan').innerHTML = '';
+    pakModalOpen('modalKembalikan');
+}
+
+function konfirmasiKembalikan(){
+    kosongkanPesan('pesanKembalikan');
+    var body = new URLSearchParams();
+    body.append('catatan_pengembalian', document.getElementById('kembalikan_catatan').value);
+
+    tanganiResponse(
+        fetch(ROUTE.soalBase + '/' + idpenilaianAktif + '/kembalikan', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanKembalikan',
+        function(res){
+            pakModalClose('modalKembalikan');
+            tutupPanel();
+            loadKaryawan();
+        }
+    );
 }
 
 function simpanKoreksi(soalId, jawabanId){

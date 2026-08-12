@@ -204,4 +204,42 @@ class VerifikasiSkiController extends Controller
 
         return response()->json(['pesan' => 'berhasil']);
     }
+
+    /**
+     * Kembalikan ke penilai utk revisi -- alternatif dari verifikasi() saat approver menganggap
+     * penilaian tidak adil/perlu ditinjau ulang, drpd diam-diam menimpa jawaban lewat simpanKoreksi().
+     * Reset tersimpan='n' spy penilai bisa edit ulang (guard isTersimpan() di PenilaianSkiController).
+     */
+    public function kembalikan(Request $request, PenilaianSki $penilaian): JsonResponse
+    {
+        $ditugaskan = MenilaiSki::where('nikmenilai', $penilaian->nik)
+            ->where('periode', $penilaian->periode)
+            ->where('approver', $request->user()->nik)
+            ->exists();
+
+        if (! $ditugaskan) {
+            abort(403, 'Anda bukan approver untuk sesi penilaian ini.');
+        }
+
+        if ($penilaian->isVerified()) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Penilaian ini sudah diverifikasi, tidak bisa dikembalikan lagi.'], 422);
+        }
+
+        if (! $penilaian->isTersimpan()) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Penilai belum menyimpan penilaian secara final.'], 422);
+        }
+
+        $validated = $request->validate([
+            'catatan_pengembalian' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $penilaian->update([
+            'status' => 'proses',
+            'tersimpan' => 'n',
+            'catatan_pengembalian' => $validated['catatan_pengembalian'],
+            'dikembalikan_oleh' => $request->user()->nik,
+        ]);
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
 }

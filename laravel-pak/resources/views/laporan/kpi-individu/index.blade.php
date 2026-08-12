@@ -86,6 +86,10 @@
             <div>
                 <button type="button" class="btn-primary" onclick="loadRekap();">Cari</button>
             </div>
+            <div class="ml-auto flex gap-2">
+                <a id="linkExportPdf" href="#" class="btn-outline-danger" target="_blank">Export PDF</a>
+                <a id="linkExportExcel" href="#" class="btn-outline-success">Export Excel</a>
+            </div>
         </div>
         <div id="kontrolRekap"></div>
         <div class="overflow-x-auto">
@@ -286,7 +290,17 @@ const ROUTE = {
     approvalCapaianBase: "{{ url('/penilaian-capaian-approval') }}",
     riwayatTargetKpiBase: "{{ url('/kpi-riwayat/target-kpi') }}",
     riwayatCapaianBase: "{{ url('/kpi-riwayat/capaian') }}",
+    exportPdf: "{{ route('laporan.kpi.export.pdf') }}",
+    exportExcel: "{{ route('laporan.kpi.export.excel') }}",
 };
+
+function updateLinkExport(){
+    var periode = document.getElementById('cariPeriode').value;
+    var departemen = document.getElementById('cariDepartemen').value;
+    var qs = '?periode=' + periode + '&departemen=' + encodeURIComponent(departemen);
+    document.getElementById('linkExportPdf').href = ROUTE.exportPdf + qs;
+    document.getElementById('linkExportExcel').href = ROUTE.exportExcel + qs;
+}
 
 // NIK karyawan yang panel detailnya sedang terbuka -- di-set oleh bukaDetail().
 let nikAktif = null;
@@ -347,6 +361,7 @@ const tabelApproval = pakTabel({
 
 function loadApproval(){
     var periode = document.getElementById('cariPeriode').value;
+    expandedApproval.clear();
     fetch(ROUTE.approvalPending + '?periode=' + periode, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
@@ -358,6 +373,13 @@ function loadApproval(){
         });
 }
 
+// Nik/id yang detailnya sudah dibuka -- guard anti rubber-stamp, admin wajib lihat rincian
+// KPI/capaian dulu sebelum bisa approve massal per-orang. Direset otomatis tiap loadApproval()/
+// loadApprovalCapaian() (data baru = harus dibuka lagi). Ini guard UI-only (anti-kecerobohan),
+// bukan proteksi keamanan -- endpoint approve sendiri tetap bisa dipanggil langsung dari luar UI.
+var expandedApproval = new Set();
+var expandedCapaian = new Set();
+
 function toggleDetailApproval(nik){
     var detail = document.getElementById('detail-approval-'+nik);
     var panah = document.getElementById('panah-approval-'+nik);
@@ -365,6 +387,7 @@ function toggleDetailApproval(nik){
     var terbuka = !detail.classList.contains('hidden');
     detail.classList.toggle('hidden', terbuka);
     panah.style.transform = terbuka ? '' : 'rotate(90deg)';
+    expandedApproval.add(nik);
 }
 
 function toggleDetailCapaian(id){
@@ -374,10 +397,15 @@ function toggleDetailCapaian(id){
     var terbuka = !detail.classList.contains('hidden');
     detail.classList.toggle('hidden', terbuka);
     if(panah){ panah.style.transform = terbuka ? '' : 'rotate(90deg)'; }
+    expandedCapaian.add(id);
 }
 
 function approveKpi(nik){
     kosongkanPesan('pesanApproval');
+    if(!expandedApproval.has(nik)){
+        tampilkanError('pesanApproval', 'Buka rincian KPI karyawan ini dulu sebelum approve.');
+        return;
+    }
     var periode = document.getElementById('cariPeriode').value;
     tanganiResponse(
         fetch(ROUTE.approvalBase + '/' + encodeURIComponent(nik) + '/approve?periode=' + periode, {
@@ -519,6 +547,7 @@ const tabelApprovalCapaian = pakTabel({
 
 function loadApprovalCapaian(){
     var periode = document.getElementById('cariPeriode').value;
+    expandedCapaian.clear();
     fetch(ROUTE.approvalCapaianPending + '?periode=' + periode, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
@@ -531,6 +560,10 @@ function loadApprovalCapaian(){
 
 function approveCapaianAdmin(id){
     kosongkanPesan('pesanApprovalCapaian');
+    if(!expandedCapaian.has(id)){
+        tampilkanError('pesanApprovalCapaian', 'Buka rincian capaian ini dulu sebelum approve.');
+        return;
+    }
     tanganiResponse(
         fetch(ROUTE.approvalCapaianBase + '/' + id + '/approve', {
             method: 'POST',
@@ -599,6 +632,7 @@ const tabelRekap = pakTabel({
 
 function loadRekap(){
     tutupPanel();
+    updateLinkExport();
     fetch(ROUTE.data + filterSekarang(), { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {

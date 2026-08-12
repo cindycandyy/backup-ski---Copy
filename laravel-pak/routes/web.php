@@ -89,6 +89,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{penilaian:idpenilaian}/soal', [VerifikasiSkiController::class, 'dataSoal'])->name('soal');
         Route::post('/{penilaian:idpenilaian}/koreksi', [VerifikasiSkiController::class, 'simpanKoreksi'])->name('koreksi.store');
         Route::post('/{penilaian:idpenilaian}/verifikasi', [VerifikasiSkiController::class, 'verifikasi'])->name('verifikasi');
+        Route::post('/{penilaian:idpenilaian}/kembalikan', [VerifikasiSkiController::class, 'kembalikan'])->name('kembalikan');
     });
 
     // Modul SKI Utama -- Fase 2 irisan pertama (Master Soal + Standar + Approval), role admin
@@ -289,6 +290,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [LaporanKpiIndividuController::class, 'index'])->name('index');
         Route::get('/data', [LaporanKpiIndividuController::class, 'data'])->name('data');
         Route::get('/detail', [LaporanKpiIndividuController::class, 'detail'])->name('detail');
+        Route::get('/export/pdf', [LaporanKpiIndividuController::class, 'exportPdf'])->name('export.pdf');
+        Route::get('/export/excel', [LaporanKpiIndividuController::class, 'exportExcel'])->name('export.excel');
     });
 
     // Admin: gate akhir approval KPI Individu (setelah disetujui atasan). Per-orang, bukan per-KPI.

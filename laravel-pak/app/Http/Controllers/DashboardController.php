@@ -2,18 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AtasanKaryawan;
-use App\Models\KpiIndividu;
-use App\Models\MenilaiSki;
-use App\Models\PenilaianSki;
 use App\Models\Setting;
 use App\Services\KpiScoreCalculator;
+use App\Services\TugasPendingCalculator;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
 {
-    public function __construct(private readonly KpiScoreCalculator $calculator) {}
+    public function __construct(
+        private readonly KpiScoreCalculator $calculator,
+        private readonly TugasPendingCalculator $tugasPending,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -30,61 +30,18 @@ class DashboardController extends Controller
             return [$q => ['nilai' => $rata, 'warna' => $this->calculator->warnaSegmen($rata)]];
         });
 
-        $tugasBelumSelesai = MenilaiSki::where('penilai', $user->nik)
-            ->where('periode', $periode)
-            ->where('nikmenilai', '!=', $user->nik)
-            ->get()
-            ->filter(function (MenilaiSki $m) use ($periode) {
-                $sesi = PenilaianSki::where('nikpenilai', $m->penilai)
-                    ->where('nik', $m->nikmenilai)
-                    ->where('periode', $periode)
-                    ->where('tersimpan', 'y')
-                    ->exists();
-
-                return ! $sesi;
-            })
-            ->count();
-
-        $isApprover = MenilaiSki::where('approver', $user->nik)->where('periode', $periode)->exists();
-
-        $menungguVerifikasi = 0;
-        if ($isApprover) {
-            $menungguVerifikasi = MenilaiSki::where('approver', $user->nik)
-                ->where('periode', $periode)
-                ->get()
-                ->filter(function (MenilaiSki $m) use ($periode) {
-                    return PenilaianSki::where('nikpenilai', $m->penilai)
-                        ->where('nik', $m->nikmenilai)
-                        ->where('periode', $periode)
-                        ->where('tersimpan', 'y')
-                        ->where('verifikasi', 'n')
-                        ->exists();
-                })
-                ->count();
-        }
-
         $hariTersisaTahunIni = (int) now()->diffInDays(now()->endOfYear());
-
-        $isAtasan = $user->hasRole('atasan');
-        $menungguApprovalSaya = 0;
-        if ($isAtasan) {
-            $karyawanSaya = AtasanKaryawan::where('atasan_nik', $user->nik)->where('periode', $periode)->pluck('karyawan_nik');
-            $menungguApprovalSaya = KpiIndividu::whereIn('karyawan_id', $karyawanSaya)
-                ->where('periode', $periode)
-                ->where('status_approval', 'menunggu_atasan')
-                ->count();
-        }
 
         return view('dashboard', [
             'kpiSummary' => $kpiSummary,
             'kpiCapaianPerKuartal' => $kpiCapaianPerKuartal,
             'periode' => $periode,
-            'tugasBelumSelesai' => $tugasBelumSelesai,
-            'isApprover' => $isApprover,
-            'menungguVerifikasi' => $menungguVerifikasi,
+            'tugasBelumSelesai' => $this->tugasPending->tugasPenilaianBelumSelesai($user, $periode),
+            'isApprover' => $this->tugasPending->apakahApprover($user, $periode),
+            'menungguVerifikasi' => $this->tugasPending->menungguVerifikasi($user, $periode),
             'hariTersisaTahunIni' => $hariTersisaTahunIni,
-            'isAtasan' => $isAtasan,
-            'menungguApprovalSaya' => $menungguApprovalSaya,
+            'isAtasan' => $user->hasRole('atasan'),
+            'menungguApprovalSaya' => $this->tugasPending->menungguApprovalKpi($user, $periode),
         ]);
     }
 }
