@@ -18,6 +18,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role' => \App\Http\Middleware\EnsureHasRole::class,
         ]);
+
+        // Server ini diakses lewat reverse proxy (Cloudflare Tunnel) -- tanpa ini Laravel
+        // salah deteksi skema koneksi (HTTP bukan HTTPS), bikin cookie/CSRF gagal & request
+        // fetch AJAX macet diam-diam. Aman percaya semua proxy krn server tidak diekspos
+        // langsung ke internet, hanya lewat tunnel.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         /*
