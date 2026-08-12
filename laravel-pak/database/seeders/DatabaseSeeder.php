@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
             MasterDataSeeder::class,
             DevUserSeeder::class,
             BoundaryIndicatorSeeder::class,
-            KpiIndividuDummySeeder::class,
+            SpiRealDataSeeder::class,
             SkiMasterDummySeeder::class,
             SkiEvidenceDummySeeder::class,
             PenilaianSkiDummySeeder::class,
