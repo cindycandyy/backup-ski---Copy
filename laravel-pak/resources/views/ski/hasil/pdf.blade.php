@@ -1,6 +1,6 @@
 @extends('layouts.pdf')
 
-@section('judul', 'Hasil Penilaian KPI SoftComp')
+@section('judul', 'Hasil Penilaian SoftComp')
 @section('sub', 'Periode '.$periode.($departemen ? ' — Departemen '.$departemen : ' — Semua Departemen'))
 
 @section('tabel')

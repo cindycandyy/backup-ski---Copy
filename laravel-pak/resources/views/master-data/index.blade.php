@@ -13,7 +13,7 @@
 $menu = [
     ['route' => 'master-data.pegawai.index', 'title' => 'Data Pegawai & Jabatan', 'desc' => 'Kelola data induk pegawai sekaligus daftar jabatan beserta jenjang senioritasnya.', 'icon' => '👤'],
     ['route' => 'master-data.penilai-soft-comp.index', 'title' => 'Assignment Soft Competency', 'desc' => 'Atur sampai 8 penilai per pegawai untuk penilaian Soft Competency.', 'icon' => '🧑‍🤝‍🧑'],
-    ['route' => 'master-data.reset.index', 'title' => 'Reset Penilaian', 'desc' => 'Hapus data penilaian KPI SoftComp untuk periode/departemen tertentu.', 'icon' => '♻️'],
+    ['route' => 'master-data.reset.index', 'title' => 'Reset Penilaian', 'desc' => 'Hapus data penilaian SoftComp untuk periode/departemen tertentu.', 'icon' => '♻️'],
     ['route' => 'master-data.setting.index', 'title' => 'Setting', 'desc' => 'Atur periode & kuartal aktif, lengkap dengan ringkasan halaman yang terpengaruh.', 'icon' => '⚙️'],
 ];
 @endphp

@@ -500,6 +500,7 @@ const tabelApprovalCapaian = pakTabel({
                     '</div>' +
                     '<div class="text-sm text-muted mt-0.5 pl-5">'+escapeHtml(c.karyawan_nama)+' ('+escapeHtml(c.karyawan_nik)+')</div>' +
                     klaimBaris +
+                    '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib)+renderAvgLabel(c.achievement)+'</div>' +
                 '</div>' +
                 '<div class="flex gap-2 shrink-0">' +
                     '<button type="button" class="btn-success btn-sm" onclick="approveCapaianAdmin('+c.id+');">Approve</button>' +
@@ -582,13 +583,16 @@ const tabelRekap = pakTabel({
     kosong: 'Belum ada data KPI pada periode ini',
     baris: function(r){
         var tr = document.createElement('tr');
+        // Total Pencapaian dibatasi maks Total Bobot -- warna dihitung dari rasio thd bobot,
+        // bukan thd 100% mutlak, spy adil utk karyawan dgn total bobot KPI < 100%.
+        var rasio = parseFloat(r.total_bobot) > 0 ? (parseFloat(r.total_pencapaian) / parseFloat(r.total_bobot)) * 100 : null;
         tr.innerHTML =
             '<td>'+escapeHtml(r.nik)+'</td>' +
             '<td><span class="text-teal-700 font-bold cursor-pointer hover:underline" onclick="bukaDetail(\''+r.nik+'\')">'+escapeHtml(r.nama)+'</span></td>' +
             '<td>'+escapeHtml(r.jabatan)+'</td>' +
             '<td>'+escapeHtml(r.departemen)+'</td>' +
             '<td>'+parseFloat(r.total_bobot).toFixed(2)+'%</td>' +
-            '<td>'+parseFloat(r.total_pencapaian).toFixed(2)+'%</td>';
+            '<td style="color:'+warnaSegmenJs(rasio)+';font-weight:600;">'+parseFloat(r.total_pencapaian).toFixed(2)+'%</td>';
         return tr;
     },
 });

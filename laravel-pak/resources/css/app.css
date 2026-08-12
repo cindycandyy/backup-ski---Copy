@@ -31,7 +31,7 @@
            disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold;
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap;
 }
 @utility alert {
     @apply rounded-lg border px-4 py-3 text-sm font-medium;

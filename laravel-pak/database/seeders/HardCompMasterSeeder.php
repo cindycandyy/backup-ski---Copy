@@ -81,14 +81,21 @@ class HardCompMasterSeeder extends Seeder
     }
 
     /**
-     * Sesi ujian contoh: pegawai pertama menjawab semua benar di set 1 dan
-     * separuh benar di set 2, supaya kategori nilai yang berbeda ikut terlihat.
+     * Sesi ujian contoh dgn variasi rasio jawaban benar per pegawai (100%/75%/50%/25%),
+     * supaya halaman Hasil Penilaian HardComp py sebaran nilai representatif -- bukan cuma
+     * "benar semua" vs "separuh" spt sebelumnya. Prioritaskan karyawan dummy dari
+     * DevUserSeeder (TP18401 dst) supaya baris ujian tidak numpuk di 2 nik pertama saja.
      *
      * @param  array<int, TipeHardComp>  $tipeList
      */
     private function sesiContoh(array $tipeList): void
     {
-        $pegawai = User::query()->whereNotNull('nik')->orderBy('nik')->take(2)->get();
+        $nikPrioritas = ['TP18401', 'TP18402', 'TP18403', 'TP18404', 'TP18405', 'TP18406', 'TP18407', 'TP18408'];
+        $pegawai = User::whereIn('nik', $nikPrioritas)->orderBy('nik')->get();
+
+        if ($pegawai->isEmpty()) {
+            $pegawai = User::query()->whereNotNull('nik')->orderBy('nik')->take(2)->get();
+        }
 
         if ($pegawai->isEmpty()) {
             $this->command?->warn('Belum ada pegawai, sesi ujian contoh dilewati.');
@@ -98,8 +105,13 @@ class HardCompMasterSeeder extends Seeder
 
         $periode = (int) date('Y');
 
+        // Rasio benar per pegawai, diulang siklis kalau pegawai lebih banyak dari daftar ini.
+        $rasioBenar = [1.0, 0.75, 0.75, 0.5, 0.5, 0.25, 0.25, 0.0];
+
         foreach ($pegawai as $indexPegawai => $user) {
-            foreach ($tipeList as $indexTipe => $tipe) {
+            $rasio = $rasioBenar[$indexPegawai % count($rasioBenar)];
+
+            foreach ($tipeList as $tipe) {
                 $sesi = SesiUjianHard::updateOrCreate(
                     ['nik' => $user->nik, 'tipe_hard_comp_id' => $tipe->id, 'periode' => $periode],
                     [
@@ -109,11 +121,11 @@ class HardCompMasterSeeder extends Seeder
                     ]
                 );
 
-                // Pegawai ke-2 pada set ke-2 sengaja dibiarkan menjawab lebih banyak salah.
-                $benarSemua = ! ($indexPegawai === 1 && $indexTipe === 1);
+                $soalList = $tipe->soal()->with('jawaban')->get();
+                $jmlBenar = (int) round($soalList->count() * $rasio);
 
-                foreach ($tipe->soal()->with('jawaban')->get() as $indexSoal => $soal) {
-                    $pilih = $benarSemua || $indexSoal % 2 === 0
+                foreach ($soalList as $indexSoal => $soal) {
+                    $pilih = $indexSoal < $jmlBenar
                         ? $soal->jawaban->firstWhere('nilai', '>', 0)
                         : $soal->jawaban->firstWhere('nilai', 0);
 

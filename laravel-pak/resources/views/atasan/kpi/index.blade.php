@@ -18,31 +18,37 @@
             </div>
         </div>
 
-        <ul class="flex gap-1 border-b border-slate-200 mb-4" role="tablist">
+        <ul class="flex flex-wrap items-stretch gap-1 border-b border-slate-200 mb-4" role="tablist">
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'karyawan'"
                    :class="tab === 'karyawan' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Tim Saya</a>
-            </li>
-            <li class="nav-item" id="tabPersetujuanTim" style="display:none;">
-                <a href="#" @click.prevent="tab = 'persetujuan'"
-                   :class="tab === 'persetujuan' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Fase 2: Menunggu Persetujuan Saya <span class="badge-warning ml-1" id="badgeJumlahPersetujuan">0</span></a>
+                   class="flex items-center h-full px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">Tim Saya</a>
             </li>
             <li class="nav-item" id="tabPersetujuanTargetKpi" style="display:none;">
                 <a href="#" @click.prevent="tab = 'persetujuanTargetKpi'"
                    :class="tab === 'persetujuanTargetKpi' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Fase 1: Menunggu Persetujuan Target KPI Saya <span class="badge-warning ml-1" id="badgeJumlahPersetujuanTargetKpi">0</span></a>
+                   class="flex items-center h-full gap-1.5 px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">
+                    Fase 1: Persetujuan Target KPI
+                    <span class="badge-warning" id="badgeJumlahPersetujuanTargetKpi">0</span>
+                </a>
+            </li>
+            <li class="nav-item" id="tabPersetujuanTim" style="display:none;">
+                <a href="#" @click.prevent="tab = 'persetujuan'"
+                   :class="tab === 'persetujuan' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                   class="flex items-center h-full gap-1.5 px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">
+                    Fase 2: Persetujuan Capaian
+                    <span class="badge-warning" id="badgeJumlahPersetujuan">0</span>
+                </a>
             </li>
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'rekap'"
                    :class="tab === 'rekap' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Progress Tim</a>
+                   class="flex items-center h-full px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">Progress Tim</a>
             </li>
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'riwayat'"
                    :class="tab === 'riwayat' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Riwayat</a>
+                   class="flex items-center h-full px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">Riwayat</a>
             </li>
         </ul>
 
@@ -377,6 +383,43 @@ function kelasSelisihKlaim(klaimSkor, skorFinal){
     return { signifikan: selisih >= 2 };
 }
 
+/* Progress bar 4-segmen -- SAMA PERSIS dgn resources/views/kpi/index.blade.php, supaya
+   atasan menilai/menyetujui capaian dgn visual yg sama yg dilihat karyawan saat submit. */
+function warnaSegmenJs(persen){
+    // SINKRONKAN dengan KpiScoreCalculator::warnaSegmen() jika threshold berubah.
+    if(persen === null || persen === undefined) return '#cbd5e1';
+    if(persen < 40) return '#dc3545';
+    if(persen < 80) return '#ffc107';
+    return '#28a745';
+}
+
+function renderProgressBar(capaian, kuartalWajib){
+    var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
+    var labelKuartal = { Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', Q4: quarters.length === 1 ? 'Penilaian Tahunan' : 'Q4' };
+    var segHtml = '<div class="kpi-progress-4seg">';
+    var labelHtml = '<div class="kpi-quarter-labels">';
+    quarters.forEach(function(q){
+        var v = capaian[q];
+        var kosong = (v === null || v === undefined);
+        var warna = warnaSegmenJs(v);
+        var title = q + ': ' + (kosong ? 'belum ada data' : v + '%');
+        var fillClass = kosong ? 'seg-fill belum-dinilai' : 'seg-fill';
+        var fillStyle = kosong ? '' : 'style="width:'+v+'%;background:'+warna+';"';
+        segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="'+fillClass+'" '+fillStyle+'></div></div>';
+        labelHtml += '<span>'+labelKuartal[q]+'<br>'+(kosong ? 'Belum Dinilai' : v+'%')+'</span>';
+    });
+    segHtml += '</div>';
+    labelHtml += '</div>';
+    return segHtml + labelHtml;
+}
+
+function renderAvgLabel(achievement){
+    if(achievement === null || achievement === undefined){
+        return '<div class="kpi-avg-label text-muted">Belum ada capaian diupload</div>';
+    }
+    return '<div class="kpi-avg-label">Rata-rata: '+parseFloat(achievement).toFixed(2)+'%</div>';
+}
+
 /**
  * Rumus achievement/kontribusi DIISI angka aktual -- supaya atasan paham dari mana angka
  * itu muncul, bukan cuma template rumus generik. SINKRONKAN dengan
@@ -467,8 +510,16 @@ function loadKaryawan(){
                 html += '<div class="text-sm text-muted mt-0.5">'+escapeHtml(k.nik)+' &middot; '+escapeHtml(k.jabatan||'-')+' &middot; '+escapeHtml(k.departemen||'-')+'</div>';
                 html += '</div>';
                 html += '<div class="flex gap-2 shrink-0">';
-                html += '<button type="button" class="btn-primary btn-sm" onclick="bukaPanelKaryawan(\''+k.nik+'\', \''+escapeHtml(k.nama)+'\', \'approve\');">Approve</button>';
-                html += '<button type="button" class="btn-teal-soft btn-sm" onclick="bukaPanelKaryawan(\''+k.nik+'\', \''+escapeHtml(k.nama)+'\', \'nilai\');">Menilai</button>';
+                if(k.jumlah_pending_approve > 0){
+                    html += '<button type="button" class="btn-primary btn-sm w-28 flex items-center justify-center gap-1.5" onclick="bukaPanelKaryawan(\''+k.nik+'\', \''+escapeHtml(k.nama)+'\', \'approve\');">Approve <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-white/25 text-xs font-semibold">'+k.jumlah_pending_approve+'</span></button>';
+                } else {
+                    html += '<button type="button" class="btn-secondary btn-sm w-28" disabled title="Tidak ada usulan KPI yang menunggu approval">Approve</button>';
+                }
+                if(k.jumlah_pending_nilai > 0){
+                    html += '<button type="button" class="btn-teal-soft btn-sm w-28 flex items-center justify-center gap-1.5" onclick="bukaPanelKaryawan(\''+k.nik+'\', \''+escapeHtml(k.nama)+'\', \'nilai\');">Menilai <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-teal-700/15 text-xs font-semibold">'+k.jumlah_pending_nilai+'</span></button>';
+                } else {
+                    html += '<button type="button" class="btn-secondary btn-sm w-28" disabled title="Tidak ada capaian yang menunggu penilaian">Menilai</button>';
+                }
                 html += '</div></div>';
             });
             document.getElementById('isiKaryawan').innerHTML = html;
@@ -590,18 +641,20 @@ function loadNilaiPanel(){
             }
             var html = '';
             res.data.forEach(function(kpi){
-                html += '<div class="border border-slate-200 rounded-lg p-4 mb-3">';
-                html += '<strong class="text-slate-900">'+escapeHtml(kpi.nama)+'</strong>';
-                html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+parseFloat(kpi.bobot).toFixed(0)+'%</div>';
-                html += '<div class="mt-1 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'nilai-'+kpi.id+'\');">';
-                html += '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-nilai-'+kpi.id+'">&#9656;</span> Lihat rumus lengkap';
-                html += '</div>';
-                // capaian[q] di sini object {persentase_capaian, ...} -- rumus butuh angka mentah per kuartal.
+                // capaian[q] di sini object {persentase_capaian, ...} -- progress bar & rumus butuh angka mentah per kuartal.
                 var capaianAngka = {};
                 ['Q1','Q2','Q3','Q4'].forEach(function(q){
                     var cq = kpi.capaian[q];
                     capaianAngka[q] = cq && cq.persentase_capaian !== undefined ? cq.persentase_capaian : null;
                 });
+                html += '<div class="border border-slate-200 rounded-lg p-4 mb-3">';
+                html += '<strong class="text-slate-900">'+escapeHtml(kpi.nama)+'</strong>';
+                html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+parseFloat(kpi.bobot).toFixed(0)+'%</div>';
+                html += renderProgressBar(capaianAngka, kpi.kuartal_wajib);
+                html += renderAvgLabel(kpi.achievement);
+                html += '<div class="mt-1 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'nilai-'+kpi.id+'\');">';
+                html += '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-nilai-'+kpi.id+'">&#9656;</span> Lihat rumus lengkap';
+                html += '</div>';
                 html += renderRumusPerhitungan('nilai-'+kpi.id, capaianAngka, kpi.kuartal_wajib, kpi.bobot, kpi.achievement, kpi.kontribusi);
                 kpi.kuartal_wajib.forEach(function(q){
                     var c = kpi.capaian[q];
@@ -759,6 +812,7 @@ function loadPersetujuan(){
                 } else {
                     html += '<div class="text-sm text-slate-600 mt-1 pl-5">'+klaimHtml+'</div>';
                 }
+                html += '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib)+renderAvgLabel(c.achievement)+'</div>';
                 html += '</div>';
                 html += '<div class="flex gap-2 shrink-0">';
                 html += '<button type="button" class="btn-success btn-sm" onclick="bukaApproveCapaian('+c.id+');">Approve</button>';
@@ -951,13 +1005,15 @@ function loadRekap(){
             }
             data.forEach(function(r){
                 var tr = document.createElement('tr');
+                // Total Pencapaian dibatasi maks Total Bobot -- warna dihitung dari rasio thd bobot.
+                var rasio = parseFloat(r.total_bobot) > 0 ? (parseFloat(r.total_pencapaian) / parseFloat(r.total_bobot)) * 100 : null;
                 tr.innerHTML =
                     '<td>'+escapeHtml(r.nik)+'</td>' +
                     '<td>'+escapeHtml(r.nama)+'</td>' +
                     '<td>'+escapeHtml(r.jabatan)+'</td>' +
                     '<td>'+escapeHtml(r.departemen)+'</td>' +
                     '<td>'+parseFloat(r.total_bobot).toFixed(2)+'%</td>' +
-                    '<td>'+parseFloat(r.total_pencapaian).toFixed(2)+'%</td>';
+                    '<td style="color:'+warnaSegmenJs(rasio)+';font-weight:600;">'+parseFloat(r.total_pencapaian).toFixed(2)+'%</td>';
                 body.appendChild(tr);
             });
         });

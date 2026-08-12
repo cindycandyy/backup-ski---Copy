@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Isi Penilaian KPI SoftComp - PAK Laravel')
+@section('title', 'Isi Penilaian SoftComp - PAK Laravel')
 
 @section('content')
 <div class="card">
     <div class="card-header flex items-center justify-between">
-        <span>Isi Penilaian KPI SoftComp</span>
+        <span>Isi Penilaian SoftComp</span>
         <a href="{{ route('ski.penilaian.index') }}" class="btn-secondary btn-sm">Kembali ke Daftar Tugas</a>
     </div>
     <div class="card-body">

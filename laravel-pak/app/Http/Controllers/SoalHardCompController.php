@@ -79,6 +79,26 @@ class SoalHardCompController extends Controller
         return response()->json(['pesan' => 'berhasil']);
     }
 
+    /** Preview seluruh soal + pilihan jawaban dalam satu set, dipakai admin sblm soal dikerjakan pegawai. */
+    public function previewTipe(TipeHardComp $tipe): JsonResponse
+    {
+        $soalList = $tipe->soal()->with('jawaban')->get();
+
+        return response()->json([
+            'pesan' => 'berhasil',
+            'tipe' => ['id' => $tipe->id, 'nama' => $tipe->nama],
+            'soal' => $soalList->map(fn (SoalHardComp $s) => [
+                'no_soal' => $s->no_soal,
+                'soal' => $s->soal,
+                'aktif' => $s->aktif,
+                'jawaban' => $s->jawaban->map(fn (JawabanHardComp $j) => [
+                    'jawaban' => $j->jawaban,
+                    'benar' => $j->nilai > 0,
+                ])->values(),
+            ])->values(),
+        ]);
+    }
+
     /**
      * @return array<string, mixed>
      */

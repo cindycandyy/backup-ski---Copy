@@ -8,6 +8,7 @@ use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\KpiRiwayatApproval;
 use App\Models\User;
+use App\Services\KpiScoreCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -19,6 +20,8 @@ use Illuminate\Support\Collection;
  */
 class PenilaianCapaianApprovalController extends Controller
 {
+    public function __construct(private readonly KpiScoreCalculator $calculator) {}
+
     /** C: capaian yang sudah dinilai B, di bawah rantai atasan C. */
     public function dataPendingAtasan2(Request $request): JsonResponse
     {
@@ -176,12 +179,13 @@ class PenilaianCapaianApprovalController extends Controller
     {
         return KpiCapaianKuartal::whereHas('kpiIndividu', fn ($q) => $q->whereIn('karyawan_id', $niks)->where('periode', $periode))
             ->where('status_penilaian', $status)
-            ->with(['kpiIndividu', 'dokumen'])
+            ->with(['kpiIndividu.capaianKuartal', 'dokumen'])
             ->orderBy('kpi_individu_id')
             ->get()
-            ->map(function (KpiCapaianKuartal $c) {
+            ->map(function (KpiCapaianKuartal $c) use ($periode) {
                 $kpi = $c->kpiIndividu;
                 $pegawai = User::firstWhere('nik', $kpi->karyawan_id);
+                $hasil = $this->calculator->hitungSatuKpi($kpi, $periode);
 
                 return [
                     'id' => $c->id,
@@ -198,6 +202,10 @@ class PenilaianCapaianApprovalController extends Controller
                     'catatan_karyawan' => $c->catatan_karyawan,
                     'skor_final' => $c->skor_final,
                     'catatan_atasan_2' => $c->catatan_atasan_2,
+                    'capaian' => $hasil['capaian'],
+                    'achievement' => $hasil['achievement'],
+                    'kontribusi' => $hasil['kontribusi'],
+                    'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
                 ];
             });
     }

@@ -1,15 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Standar KPI SoftComp - PAK Laravel')
+@section('title', 'Standar SoftComp - PAK Laravel')
 
-@section('page-title', 'Standar KPI SoftComp')
+@section('page-title', 'Standar SoftComp')
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection
 
 @section('content')
 <div class="card">
-    <div class="card-header">Cari Standar KPI SoftComp Pegawai</div>
+    <div class="card-header">Cari Standar SoftComp Pegawai</div>
     <div class="card-body">
         <div class="flex flex-wrap gap-3 items-end">
             <div>

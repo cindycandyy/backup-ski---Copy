@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Reset (bulk delete) data penilaian KPI SoftComp untuk periode/departemen/pegawai tertentu.
+ * Reset (bulk delete) data penilaian SoftComp untuk periode/departemen/pegawai tertentu.
  * Aksi destruktif tanpa undo -- wajib konfirmasi eksplisit dari client (lihat `dikonfirmasi`
  * di rules()) sebelum baris di penilaian_ski/penilaian_detail_ski/hasil_penilaian_ski dihapus.
- * Scope pertama HANYA utk KPI SoftComp -- Hard/Soft Competency belum ada datanya.
+ * Scope pertama HANYA utk SoftComp -- Hard/Soft Competency belum ada datanya.
  */
 class ResetPenilaianController extends Controller
 {

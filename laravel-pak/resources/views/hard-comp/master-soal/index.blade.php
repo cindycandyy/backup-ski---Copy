@@ -153,6 +153,24 @@
     </div>
   </div>
 </div>
+
+<!-- Modal Preview Set Soal -- lihat semua soal & pilihan jawaban sblm dikerjakan pegawai -->
+<div class="modal" id="modalPreviewTipe" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900" id="judulPreviewTipe">Preview Set Soal</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-5" style="max-height:calc(100vh - 260px); overflow-y:auto;">
+        <div id="isiPreviewTipe"><p class="text-muted">Memuat...</p></div>
+      </div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" @click="open = false">Tutup</button>
+      </div>
+    </div>
+  </div>
+</div>
 @endsection
 
 @section('scripts')
@@ -374,6 +392,7 @@ const tabelTipe = pakTabel({
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';
         aksi.append(
+            pakTombolIkon('lihat', 'Preview Soal', function(){ bukaPreviewTipe(t); }),
             pakTombolIkon('edit', 'Edit', function(){ bukaEditTipe(t); }),
             pakTombolIkon('hapus', 'Hapus', function(){ hapusTipe(t.id); })
         );
@@ -404,6 +423,44 @@ function bukaEditTipe(t){
     document.getElementById('ft_nama').value = t.nama;
     document.getElementById('ft_urutan').value = t.urutan;
     pakModalOpen('modalTipe');
+}
+
+function bukaPreviewTipe(t){
+    document.getElementById('judulPreviewTipe').textContent = 'Preview Set Soal — ' + t.nama;
+    document.getElementById('isiPreviewTipe').innerHTML = '<p class="text-muted">Memuat...</p>';
+    pakModalOpen('modalPreviewTipe');
+
+    fetch(ROUTE_TIPE.base + '/' + t.id + '/preview', { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => {
+            if(res.pesan !== 'berhasil' || res.soal.length === 0){
+                document.getElementById('isiPreviewTipe').innerHTML = '<p class="text-muted">Belum ada soal di set ini.</p>';
+                return;
+            }
+            var html = '<div class="space-y-4">';
+            res.soal.forEach(function(s){
+                html += '<div class="border border-slate-200 rounded-lg p-4">';
+                html += '<div class="flex items-start justify-between gap-2">';
+                html += '<strong class="text-slate-900">'+s.no_soal+'. '+escapeHtml(s.soal)+'</strong>';
+                html += s.aktif ? '<span class="badge-success shrink-0">Aktif</span>' : '<span class="badge-secondary shrink-0">Nonaktif</span>';
+                html += '</div>';
+                if(s.jawaban.length === 0){
+                    html += '<p class="text-sm text-rose-600 mt-2">Belum ada pilihan jawaban.</p>';
+                } else {
+                    html += '<ul class="mt-3 space-y-1.5">';
+                    s.jawaban.forEach(function(j){
+                        html += '<li class="text-sm flex items-center gap-2 '+(j.benar ? 'text-emerald-700 font-medium' : 'text-slate-600')+'">';
+                        html += j.benar ? '<span title="Jawaban benar">✓</span>' : '<span class="text-slate-300">○</span>';
+                        html += escapeHtml(j.jawaban);
+                        html += '</li>';
+                    });
+                    html += '</ul>';
+                }
+                html += '</div>';
+            });
+            html += '</div>';
+            document.getElementById('isiPreviewTipe').innerHTML = html;
+        });
 }
 
 function simpanTipe(){

@@ -26,12 +26,30 @@ class PenilaianCapaianController extends Controller
         $periode = (int) $request->query('periode', now()->year);
         $niks = AtasanKaryawan::where('atasan_nik', $request->user()->nik)->where('periode', $periode)->pluck('karyawan_nik');
 
+        // Jumlah pending per karyawan -- dipakai UI utk badge angka + disable tombol Approve/Menilai
+        // yg kosong, supaya atasan tidak buka panel dulu baru tahu ternyata tidak ada yg perlu ditindak.
+        $pendingApprove = KpiIndividu::whereIn('karyawan_id', $niks)
+            ->where('periode', $periode)
+            ->where('status_approval', 'menunggu_atasan')
+            ->selectRaw('karyawan_id, count(*) as jumlah')
+            ->groupBy('karyawan_id')
+            ->pluck('jumlah', 'karyawan_id');
+
+        $pendingNilai = KpiCapaianKuartal::whereHas('kpiIndividu', fn ($q) => $q->whereIn('karyawan_id', $niks)->where('periode', $periode))
+            ->where('status_penilaian', 'menunggu_atasan_1')
+            ->join('kpi_individu', 'kpi_individu.id', '=', 'kpi_capaian_kuartal.kpi_individu_id')
+            ->selectRaw('kpi_individu.karyawan_id, count(*) as jumlah')
+            ->groupBy('kpi_individu.karyawan_id')
+            ->pluck('jumlah', 'karyawan_id');
+
         $data = User::whereIn('nik', $niks)->orderBy('nama')->get(['nik', 'nama', 'jabatan', 'departemen'])
             ->map(fn (User $u) => [
                 'nik' => $u->nik,
                 'nama' => $u->nama,
                 'jabatan' => $u->jabatan,
                 'departemen' => $u->departemen,
+                'jumlah_pending_approve' => $pendingApprove[$u->nik] ?? 0,
+                'jumlah_pending_nilai' => $pendingNilai[$u->nik] ?? 0,
             ]);
 
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);

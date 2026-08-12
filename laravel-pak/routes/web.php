@@ -196,6 +196,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/tipe', [SoalHardCompController::class, 'storeTipe'])->name('tipe.store');
             Route::put('/tipe/{tipe}', [SoalHardCompController::class, 'updateTipe'])->name('tipe.update');
             Route::delete('/tipe/{tipe}', [SoalHardCompController::class, 'destroyTipe'])->name('tipe.destroy');
+            Route::get('/tipe/{tipe}/preview', [SoalHardCompController::class, 'previewTipe'])->name('tipe.preview');
 
             Route::get('/data', [SoalHardCompController::class, 'dataSoal'])->name('data');
             // Soal + seluruh pilihan jawabannya disimpan dalam satu request (modal Edit gabungan).

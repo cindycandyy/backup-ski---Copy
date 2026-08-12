@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Master Soal KPI SoftComp - PAK Laravel')
+@section('title', 'Master Soal SoftComp - PAK Laravel')
 
-@section('page-title', 'Soal KPI SoftComp')
+@section('page-title', 'Soal SoftComp')
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection
@@ -31,7 +31,7 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
-        <h5 class="modal-title !font-semibold !text-slate-900">Soal KPI SoftComp</h5>
+        <h5 class="modal-title !font-semibold !text-slate-900">Soal SoftComp</h5>
         <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5">

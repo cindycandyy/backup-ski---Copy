@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Status Tugas Penilaian KPI SoftComp - PAK Laravel')
+@section('title', 'Status Tugas Penilaian SoftComp - PAK Laravel')
 
-@section('page-title', 'Status Tugas Penilaian KPI SoftComp')
+@section('page-title', 'Status Tugas Penilaian SoftComp')
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection

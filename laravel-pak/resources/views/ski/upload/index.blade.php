@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Upload Evidence KPI SoftComp - PAK Laravel')
+@section('title', 'Upload Evidence SoftComp - PAK Laravel')
 
-@section('page-title', 'Upload Evidence KPI SoftComp Tahun ' . $periode)
+@section('page-title', 'Upload Evidence SoftComp Tahun ' . $periode)
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection
@@ -32,7 +32,7 @@
         <div id="kontrolSoal"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
-            <thead><tr><th>Soal KPI SoftComp</th><th>Tipe</th><th>Status</th><th>Jml Evidence</th><th>Aksi</th></tr></thead>
+            <thead><tr><th>Soal SoftComp</th><th>Tipe</th><th>Status</th><th>Jml Evidence</th><th>Aksi</th></tr></thead>
             <tbody id="bodySoal"></tbody>
         </table>
         </div>
@@ -147,7 +147,7 @@ const tabelSoal = pakTabel({
     kontrol: 'kontrolSoal',
     navigasi: 'navSoal',
     kolom: 5,
-    kosong: 'Belum ada soal KPI SoftComp',
+    kosong: 'Belum ada soal SoftComp',
     baris: function(s){
         var tr = document.createElement('tr');
         tr.innerHTML =

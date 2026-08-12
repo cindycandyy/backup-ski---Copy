@@ -51,7 +51,7 @@
                     <div class="relative" x-data="pakDropdown('f_soal')" @click.outside="open = false">
                         <label class="form-label">Jenis Penilaian</label>
                         <select class="sr-only" id="f_soal">
-                            <option value="softcomp">KPI SoftComp</option>
+                            <option value="softcomp">SoftComp</option>
                         </select>
                         <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
                             <span x-text="label"></span>
