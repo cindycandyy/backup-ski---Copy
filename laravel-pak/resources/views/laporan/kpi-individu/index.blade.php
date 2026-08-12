@@ -19,11 +19,11 @@
         <p class="text-2xl font-bold text-slate-900 mt-1" id="ringkasanRataPencapaian">0%</p>
     </div>
     <div class="bg-white border border-slate-200 rounded-lg p-4">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Fase 1</p>
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Persetujuan Target KPI</p>
         <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingFase1">0</p>
     </div>
     <div class="bg-white border border-slate-200 rounded-lg p-4">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Fase 2</p>
+        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Persetujuan Capaian</p>
         <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingFase2">0</p>
     </div>
 </div>
@@ -34,12 +34,12 @@
             <li class="nav-item">
                 <a href="#" @click.prevent="tabPersetujuan = 'fase1'"
                    :class="tabPersetujuan === 'fase1' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Fase 1: Target KPI <span class="badge-warning ml-1" id="badgeJumlahPending">0</span></a>
+                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Persetujuan Target KPI <span class="badge-warning ml-1" id="badgeJumlahPending">0</span></a>
             </li>
             <li class="nav-item">
                 <a href="#" @click.prevent="tabPersetujuan = 'fase2'"
                    :class="tabPersetujuan === 'fase2' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Fase 2: Capaian Kuartal <span class="badge-warning ml-1" id="badgeJumlahPendingCapaian">0</span></a>
+                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Persetujuan Capaian <span class="badge-warning ml-1" id="badgeJumlahPendingCapaian">0</span></a>
             </li>
         </ul>
     </div>

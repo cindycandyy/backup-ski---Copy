@@ -28,7 +28,7 @@
                 <a href="#" @click.prevent="tab = 'persetujuanTargetKpi'"
                    :class="tab === 'persetujuanTargetKpi' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                    class="flex items-center h-full gap-1.5 px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">
-                    Fase 1: Persetujuan Target KPI
+                    Persetujuan Target KPI
                     <span class="badge-warning" id="badgeJumlahPersetujuanTargetKpi">0</span>
                 </a>
             </li>
@@ -36,7 +36,7 @@
                 <a href="#" @click.prevent="tab = 'persetujuan'"
                    :class="tab === 'persetujuan' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                    class="flex items-center h-full gap-1.5 px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">
-                    Fase 2: Persetujuan Capaian
+                    Persetujuan Capaian
                     <span class="badge-warning" id="badgeJumlahPersetujuan">0</span>
                 </a>
             </li>
@@ -100,32 +100,22 @@
     </div>
 </div>
 
-<!-- Panel: KPI karyawan terpilih -- 2 aksi (Approve target / Menilai capaian) -->
+<!-- Panel: KPI karyawan terpilih -- tampil sesuai tombol yg diklik dari kartu (Approve atau Menilai), tanpa tab. Tutup panel & klik tombol lain dr kartu utk ganti konteks. -->
 <div class="card mt-6" id="panelKaryawan" style="display:none;">
     <div class="card-header flex items-center justify-between">
-        <span id="judulPanelKaryawan">Detail Karyawan</span>
+        <div>
+            <span id="judulPanelKaryawan">Detail Karyawan</span>
+            <span class="text-sm text-muted ml-2" id="labelKonteksPanel"></span>
+        </div>
         <button type="button" class="btn-secondary btn-sm" onclick="tutupPanelKaryawan();">Tutup</button>
     </div>
-    <div class="card-body" x-data="{ subtab: 'approve' }">
-        <ul class="flex gap-1 border-b border-slate-200 mb-4" role="tablist">
-            <li class="nav-item">
-                <a href="#" @click.prevent="subtab = 'approve'"
-                   :class="subtab === 'approve' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Fase 1: Approve Target KPI</a>
-            </li>
-            <li class="nav-item">
-                <a href="#" @click.prevent="subtab = 'nilai'"
-                   :class="subtab === 'nilai' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Fase 2: Menilai Capaian</a>
-            </li>
-        </ul>
-
-        <div x-show="subtab === 'approve'">
+    <div class="card-body">
+        <div id="panelApprove">
             <div id="pesanApprovePanel" class="mb-3"></div>
             <div id="isiApprovePanel"><p class="text-muted">Memuat...</p></div>
         </div>
 
-        <div x-show="subtab === 'nilai'" x-cloak>
+        <div id="panelNilai">
             <div id="pesanNilaiPanel" class="mb-3"></div>
             <div id="isiNilaiPanel"><p class="text-muted">Memuat...</p></div>
         </div>
@@ -538,9 +528,13 @@ function bukaPanelKaryawan(nik, nama, subtabAwal){
     nikAktif = nik;
     document.getElementById('panelKaryawan').style.display = '';
     document.getElementById('judulPanelKaryawan').textContent = nama + ' (' + nik + ')';
-    Alpine.$data(document.querySelector('#panelKaryawan [x-data]')).subtab = subtabAwal;
-    loadApprovePanel();
-    loadNilaiPanel();
+
+    var isApprove = subtabAwal === 'approve';
+    document.getElementById('labelKonteksPanel').textContent = isApprove ? '— Approve Target KPI' : '— Menilai Capaian';
+    document.getElementById('panelApprove').style.display = isApprove ? '' : 'none';
+    document.getElementById('panelNilai').style.display = isApprove ? 'none' : '';
+
+    if(isApprove){ loadApprovePanel(); } else { loadNilaiPanel(); }
     document.getElementById('panelKaryawan').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
