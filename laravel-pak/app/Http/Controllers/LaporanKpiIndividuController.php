@@ -17,6 +17,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 /** Laporan rekap capaian KPI Individu semua karyawan, admin-only. */
 class LaporanKpiIndividuController extends Controller
 {
+    /** Departemen contoh/testing (lihat MasterDataSeeder & DevUserSeeder), ditandai di UI. */
+    private const DEPARTEMEN_CONTOH = ['SDM', 'Penjualan', 'Produksi'];
+
     public function __construct(private readonly KpiScoreCalculator $calculator) {}
 
     public function index(): View
@@ -24,6 +27,7 @@ class LaporanKpiIndividuController extends Controller
         return view('laporan.kpi-individu.index', [
             'periodeAktif' => (int) now()->year,
             'opsiDepartemen' => $this->opsiDepartemen(),
+            'departemenContoh' => self::DEPARTEMEN_CONTOH,
             'opsiPeriode' => $this->opsiPeriode(),
         ]);
     }

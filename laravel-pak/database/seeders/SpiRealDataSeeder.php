@@ -44,7 +44,7 @@ class SpiRealDataSeeder extends Seeder
             ['nama' => 'STAFF PEMULA', 'urutan' => 3]
         );
 
-        $erfan = $this->buatUser('2115300', 'Erfan Sucahyo Lukito', $spi, $jabatanSvp, 'SVP', 'atasan');
+        $erfan = $this->buatUser('T2115300', 'Erfan Sucahyo Lukito', $spi, $jabatanSvp, 'SVP', 'atasan');
         $didik = $this->buatUser('TP03196', 'Didik Sudaryono', $spi, $jabatanStaffMadya, 'Staff Madya', 'user');
         $ika = $this->buatUser('TP11225', 'Ika Siswati', $spi, $jabatanStaffMadya, 'Staff Madya', 'user');
         $pudika = $this->buatUser('TP18367', 'Pudika A', $spi, $jabatanStaffPemula, 'Staff Pemula', 'user');
@@ -285,7 +285,7 @@ class SpiRealDataSeeder extends Seeder
         }
     }
 
-    /** Erfan Sucahyo Lukito (SVP, 2115300) -- kolom VAM miliknya, 11 KPI. */
+    /** Erfan Sucahyo Lukito (SVP, T2115300) -- kolom VAM miliknya, 11 KPI. */
     private function seedKpiErfan(string $nik): void
     {
         $this->seedDariVam($nik, [

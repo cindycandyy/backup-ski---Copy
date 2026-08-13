@@ -20,37 +20,37 @@
     </div>
     <div class="bg-white border border-slate-200 rounded-lg p-4">
         <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Persetujuan Target KPI</p>
-        <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingFase1">0</p>
+        <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingTargetKpi">0</p>
     </div>
     <div class="bg-white border border-slate-200 rounded-lg p-4">
         <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Persetujuan Capaian</p>
-        <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingFase2">0</p>
+        <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingCapaian">0</p>
     </div>
 </div>
 
-<div class="card mb-6" x-data="{ tabPersetujuan: 'fase1' }">
+<div class="card mb-6" x-data="{ tabPersetujuan: 'target' }">
     <div class="card-header !p-0">
         <ul class="flex gap-1 px-5 pt-2" role="tablist">
             <li class="nav-item">
-                <a href="#" @click.prevent="tabPersetujuan = 'fase1'"
-                   :class="tabPersetujuan === 'fase1' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                <a href="#" @click.prevent="tabPersetujuan = 'target'"
+                   :class="tabPersetujuan === 'target' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                    class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Persetujuan Target KPI <span class="badge-warning ml-1" id="badgeJumlahPending">0</span></a>
             </li>
             <li class="nav-item">
-                <a href="#" @click.prevent="tabPersetujuan = 'fase2'"
-                   :class="tabPersetujuan === 'fase2' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                <a href="#" @click.prevent="tabPersetujuan = 'capaian'"
+                   :class="tabPersetujuan === 'capaian' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                    class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Persetujuan Capaian <span class="badge-warning ml-1" id="badgeJumlahPendingCapaian">0</span></a>
             </li>
         </ul>
     </div>
     <div class="card-body">
-        <div x-show="tabPersetujuan === 'fase1'">
+        <div x-show="tabPersetujuan === 'target'">
             <div id="pesanApproval" class="mb-3"></div>
             <div id="kontrolApproval"></div>
             <div id="isiApproval"><p class="text-muted">Memuat...</p></div>
             <div id="navApproval"></div>
         </div>
-        <div x-show="tabPersetujuan === 'fase2'" x-cloak>
+        <div x-show="tabPersetujuan === 'capaian'" x-cloak>
             <div id="pesanApprovalCapaian" class="mb-3"></div>
             <div id="kontrolApprovalCapaian"></div>
             <div id="isiApprovalCapaian"><p class="text-muted">Memuat...</p></div>
@@ -83,7 +83,7 @@
                 <select class="sr-only" id="cariDepartemen">
                     <option value="">Semua Departemen</option>
                     @foreach($opsiDepartemen as $dep)
-                        <option value="{{ $dep }}">{{ $dep }}</option>
+                        <option value="{{ $dep }}">{{ in_array($dep, $departemenContoh, true) ? "{$dep} [Contoh]" : $dep }}</option>
                     @endforeach
                 </select>
                 <button type="button" class="form-select w-64 flex items-center justify-between" @click="toggle()">
@@ -280,9 +280,12 @@
         <textarea class="form-input" id="approve_admin_catatan" rows="3" placeholder="Catatan tambahan, kalau ada"></textarea>
         <div id="pesanApproveAdmin" class="mt-3"></div>
       </div>
-      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
-        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-success" onclick="konfirmasiApproveAdmin(this);">Approve</button>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4 !flex-col !items-stretch !gap-2">
+        <p class="text-xs text-slate-400">Membuka rincian tadi hanya pengingat agar Anda meninjau dulu, bukan pengunci keamanan — pastikan sudah ditinjau sebelum menyetujui.</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn-secondary" @click="open = false">Batal</button>
+          <button type="button" class="btn-success" onclick="konfirmasiApproveAdmin(this);">Approve</button>
+        </div>
       </div>
     </div>
   </div>
@@ -420,7 +423,7 @@ function loadApproval(){
             var data = res.pesan === 'berhasil' ? res.data : [];
             approvalData = data;
             document.getElementById('badgeJumlahPending').textContent = data.length;
-            document.getElementById('ringkasanPendingFase1').textContent = data.length;
+            document.getElementById('ringkasanPendingTargetKpi').textContent = data.length;
             tabelApproval.set(data);
         });
 }
@@ -630,7 +633,7 @@ function loadApprovalCapaian(){
         .then(res => {
             var data = res.pesan === 'berhasil' ? res.data : [];
             document.getElementById('badgeJumlahPendingCapaian').textContent = data.length;
-            document.getElementById('ringkasanPendingFase2').textContent = data.length;
+            document.getElementById('ringkasanPendingCapaian').textContent = data.length;
             tabelApprovalCapaian.set(data);
         });
 }

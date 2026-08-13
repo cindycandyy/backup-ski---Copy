@@ -31,25 +31,6 @@
                     </div>
                     <button type="submit" class="btn-primary w-full justify-center">Masuk</button>
                 </form>
-
-                @if(config('app.env') === 'local')
-                <div class="mt-5 pt-5 border-t border-slate-200">
-                    <p class="text-xs text-slate-500 mb-2.5">Login cepat (khusus dev, hanya tampil saat APP_ENV=local):</p>
-                    <div class="flex flex-col sm:flex-row gap-2">
-                        <button type="button" class="btn-secondary btn-sm flex-1" onclick="quickLogin('TP18366','password')">Login sebagai User</button>
-                        <button type="button" class="btn-secondary btn-sm flex-1" onclick="quickLogin('TP19003','password')">Login sebagai Atasan</button>
-                        <button type="button" class="btn-secondary btn-sm flex-1" onclick="quickLogin('TP19004','password')">Login sebagai Atasan Level 2</button>
-                        <button type="button" class="btn-secondary btn-sm flex-1" onclick="quickLogin('TP19001','password')">Login sebagai Admin</button>
-                    </div>
-                </div>
-                <script>
-                function quickLogin(nik, password){
-                    document.querySelector('input[name=nik]').value = nik;
-                    document.querySelector('input[name=password]').value = password;
-                    document.querySelector('form').submit();
-                }
-                </script>
-                @endif
             </div>
         </div>
     </div>

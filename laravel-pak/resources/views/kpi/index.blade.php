@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'SoftComp Karyawan - PAK Laravel')
+@section('title', 'KPI Karyawan - PAK Laravel')
 
-@section('page-title', 'SoftComp Karyawan Tahun ' . $periode)
+@section('page-title', 'KPI Karyawan Tahun ' . $periode)
 @section('page-subtitle', 'Isi dan pantau capaian KPI individu Anda per kuartal.')
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
@@ -132,6 +132,24 @@
                         <label class="form-label">Bobot (%)</label>
                         <input class="form-input" id="f_bobot" name="bobot" type="number" min="0" max="100" step="0.01" placeholder="Contoh: 25" required>
                     </div>
+                </div>
+                <div class="relative" x-data="pakDropdown('f_frekuensi')" @click.outside="open = false">
+                    <label class="form-label">Frekuensi Penilaian</label>
+                    <select class="sr-only" id="f_frekuensi" name="frekuensi" required>
+                        <option value="Quarterly">Quarterly — Dinilai tiap kuartal (Q1-Q4)</option>
+                        <option value="Yearly">Yearly — Dinilai 1x setahun (Q4 saja)</option>
+                        <option value="Semesteran">Semesteran — Dinilai 2x setahun</option>
+                        <option value="Monthly">Monthly — Dinilai tiap bulan</option>
+                    </select>
+                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                        <span x-text="label"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                    </ul>
+                    <p class="text-xs text-slate-400 mt-1">Mengubah ini bisa mengubah kuartal mana yang ditampilkan di progress bar.</p>
                 </div>
             </div>
 
@@ -593,6 +611,7 @@ function bukaIsiKpi(k){
     document.getElementById('formIsiKpi').reset();
     pakDropdownSync('f_tipe_kpi');
     pakDropdownSync('f_tipe_validitas');
+    pakDropdownSync('f_frekuensi');
     document.getElementById('judulModalIsiKpi').textContent = k ? 'Edit KPI' : 'Tambah KPI Baru';
     if(k){
         document.getElementById('kpi_id').value = k.id;
@@ -608,11 +627,15 @@ function bukaIsiKpi(k){
                     document.getElementById('f_tujuan_kpi').value = res.kpi.tujuan_kpi || '';
                     document.getElementById('f_tipe_validitas').value = res.kpi.tipe_validitas || '';
                     pakDropdownSync('f_tipe_validitas');
+                    document.getElementById('f_frekuensi').value = res.kpi.frekuensi || 'Quarterly';
+                    pakDropdownSync('f_frekuensi');
                     document.getElementById('f_formula_penilaian').value = res.kpi.formula_penilaian || '';
                 }
             });
     }else{
         document.getElementById('kpi_id').value = '';
+        document.getElementById('f_frekuensi').value = 'Quarterly';
+        pakDropdownSync('f_frekuensi');
     }
     pakModalOpen('modalIsiKpi');
 }
@@ -627,6 +650,7 @@ function simpanKpi(btnEl){
     body.append('tipe_kpi', document.getElementById('f_tipe_kpi').value);
     body.append('bobot', document.getElementById('f_bobot').value);
     body.append('tipe_validitas', document.getElementById('f_tipe_validitas').value);
+    body.append('frekuensi', document.getElementById('f_frekuensi').value);
     body.append('formula_penilaian', document.getElementById('f_formula_penilaian').value);
     body.append('periode', PERIODE_AKTIF);
 

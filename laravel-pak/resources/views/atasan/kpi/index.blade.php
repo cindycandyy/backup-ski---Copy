@@ -90,12 +90,14 @@
         </div>
 
         <div x-show="tab === 'riwayat'" x-cloak>
+            <div id="kontrolRiwayat"></div>
             <div class="overflow-x-auto">
             <table class="table-modern" style="width:100%">
                 <thead><tr><th>Karyawan</th><th>KPI</th><th>Status</th><th>Catatan</th></tr></thead>
                 <tbody id="bodyRiwayat"></tbody>
             </table>
             </div>
+            <div id="navRiwayat"></div>
         </div>
     </div>
 </div>
@@ -1049,26 +1051,104 @@ function loadRekap(){
 
 /* ---------------- Tab: Riwayat ---------------- */
 
+const tabelRiwayat = pakTabel({
+    body: 'bodyRiwayat',
+    kontrol: 'kontrolRiwayat',
+    navigasi: 'navRiwayat',
+    kolom: 4,
+    kosong: 'Belum ada riwayat',
+    baris: function(k){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+escapeHtml(k.karyawan_nama)+' ('+escapeHtml(k.karyawan_nik)+')</td>' +
+            '<td>'+escapeHtml(k.nama)+'</td>' +
+            '<td>'+badgeStatus(k.status_approval)+'</td>' +
+            '<td>'+escapeHtml(k.catatan_penolakan || '-')+'</td>';
+        return tr;
+    },
+});
+
+var dataRiwayatSemua = [];
+
+/*
+ * Filter disisipkan lewat JS (bukan HTML statis) supaya urutannya pas di ANTARA
+ * "Tampilkan N entri" dan "Cari" yang di-render pakTabel -- keduanya 1 unit yang
+ * disuntik bersamaan ke #kontrolRiwayat, jadi filter harus menyisip di tengah DOM
+ * yang sama, bukan sebelum/sesudah wadahnya, supaya "Cari" (ml-auto) tetap nempel kanan.
+ */
+function sisipkanFilterRiwayat(){
+    var wadah = document.getElementById('kontrolRiwayat');
+    if (wadah.dataset.filterSiap) return;
+
+    var labelCari = wadah.querySelector('label:last-child');
+
+    var filterHtml =
+        '<label class="flex items-center gap-1.5 text-xs text-slate-600 shrink-0"><span>Karyawan</span>' +
+        '<div class="relative" x-data="pakDropdown(\'filterRiwayatKaryawan\', \'Semua\')" @click.outside="open = false">' +
+            '<select class="sr-only" id="filterRiwayatKaryawan" onchange="terapkanFilterRiwayat();"><option value="">Semua</option></select>' +
+            '<button type="button" class="form-select w-40 !py-1 !text-xs flex items-center justify-between" @click="toggle()"><span :class="{ \'form-select-placeholder\': !label }" x-text="label || placeholder"></span></button>' +
+            '<ul class="dropdown-panel" x-show="open" x-transition x-cloak><template x-for="opt in options" :key="opt.value"><li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li></template></ul>' +
+        '</div></label>' +
+        '<label class="flex items-center gap-1.5 text-xs text-slate-600 shrink-0"><span>Status</span>' +
+        '<div class="relative" x-data="pakDropdown(\'filterRiwayatStatus\', \'Semua\')" @click.outside="open = false">' +
+            '<select class="sr-only" id="filterRiwayatStatus" onchange="terapkanFilterRiwayat();">' +
+                '<option value="">Semua</option>' +
+                '<option value="menunggu_atasan_2">Menunggu Atasan 2</option>' +
+                '<option value="menunggu_admin">Menunggu Admin</option>' +
+                '<option value="aktif">Disetujui</option>' +
+                '<option value="ditolak">Ditolak</option>' +
+            '</select>' +
+            '<button type="button" class="form-select w-36 !py-1 !text-xs flex items-center justify-between" @click="toggle()"><span :class="{ \'form-select-placeholder\': !label }" x-text="label || placeholder"></span></button>' +
+            '<ul class="dropdown-panel" x-show="open" x-transition x-cloak><template x-for="opt in options" :key="opt.value"><li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li></template></ul>' +
+        '</div></label>';
+
+    var bungkus = document.createElement('div');
+    bungkus.innerHTML = filterHtml;
+    while (bungkus.firstChild) {
+        wadah.insertBefore(bungkus.firstChild, labelCari);
+    }
+
+    window.Alpine.initTree(wadah);
+    wadah.dataset.filterSiap = '1';
+}
+
+function isiOpsiKaryawanRiwayat(data){
+    var select = document.getElementById('filterRiwayatKaryawan');
+    var terpilihSebelumnya = select.value;
+    var unik = {};
+    data.forEach(function(k){ unik[k.karyawan_nik] = k.karyawan_nama; });
+
+    select.innerHTML = '<option value="">Semua</option>';
+    Object.keys(unik).sort(function(a, b){ return unik[a].localeCompare(unik[b]); }).forEach(function(nik){
+        var opt = document.createElement('option');
+        opt.value = nik;
+        opt.textContent = unik[nik] + ' (' + nik + ')';
+        select.appendChild(opt);
+    });
+    select.value = terpilihSebelumnya;
+    pakDropdownSync('filterRiwayatKaryawan');
+}
+
+function terapkanFilterRiwayat(){
+    var nik = document.getElementById('filterRiwayatKaryawan').value;
+    var status = document.getElementById('filterRiwayatStatus').value;
+
+    var hasil = dataRiwayatSemua.filter(function(k){
+        return (!nik || k.karyawan_nik === nik) && (!status || k.status_approval === status);
+    });
+
+    tabelRiwayat.set(hasil);
+}
+
 function loadRiwayat(){
     fetch(ROUTE.riwayat + '?periode=' + periodeAktif(), { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            var data = res.pesan === 'berhasil' ? res.data : [];
-            var body = document.getElementById('bodyRiwayat');
-            body.innerHTML = '';
-            if(data.length === 0){
-                body.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat</td></tr>';
-                return;
-            }
-            data.forEach(function(k){
-                var tr = document.createElement('tr');
-                tr.innerHTML =
-                    '<td>'+escapeHtml(k.karyawan_nama)+' ('+escapeHtml(k.karyawan_nik)+')</td>' +
-                    '<td>'+escapeHtml(k.nama)+'</td>' +
-                    '<td>'+badgeStatus(k.status_approval)+'</td>' +
-                    '<td>'+escapeHtml(k.catatan_penolakan || '-')+'</td>';
-                body.appendChild(tr);
-            });
+            dataRiwayatSemua = res.pesan === 'berhasil' ? res.data : [];
+            tabelRiwayat.set(dataRiwayatSemua);
+            sisipkanFilterRiwayat();
+            isiOpsiKaryawanRiwayat(dataRiwayatSemua);
+            terapkanFilterRiwayat();
         });
 }
 

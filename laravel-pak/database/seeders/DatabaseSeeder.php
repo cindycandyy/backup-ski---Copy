@@ -13,12 +13,9 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             MasterDataSeeder::class,
+            SpiRealDataSeeder::class,
             DevUserSeeder::class,
             BoundaryIndicatorSeeder::class,
-            SpiRealDataSeeder::class,
-            SkiMasterDummySeeder::class,
-            SkiEvidenceDummySeeder::class,
-            PenilaianSkiDummySeeder::class,
             SoftCompMasterSeeder::class,
             HardCompMasterSeeder::class,
         ]);

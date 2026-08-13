@@ -27,6 +27,7 @@ class SimpanKpiIndividuRequest extends FormRequest
             'tipe_kpi' => ['required', 'in:Teknis Unit Kerja,Teknis Individu,Kepemimpinan'],
             'bobot' => ['required', 'numeric', 'min:0', 'max:100'],
             'tipe_validitas' => ['required', 'in:ACTIVITY,DOKUMEN,SISTEM'],
+            'frekuensi' => ['required', 'in:Yearly,Monthly,Quarterly,Semesteran'],
             'formula_penilaian' => ['nullable', 'string'],
             'periode' => ['required', 'digits:4'],
         ];
