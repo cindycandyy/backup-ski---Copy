@@ -65,7 +65,7 @@
             <div id="kontrolKpiWajib"></div>
             <div class="overflow-x-auto">
             <table class="table-modern" style="width:100%">
-                <thead><tr><th>Karyawan</th><th>KPI Wajib</th><th>Reward/Punishment</th></tr></thead>
+                <thead><tr><th>Karyawan</th><th>KPI Wajib</th><th>Reward/Punishment</th><th>Data Konsolidasi</th></tr></thead>
                 <tbody id="bodyKpiWajib"></tbody>
             </table>
             </div>
@@ -778,14 +778,15 @@ const tabelKpiWajib = pakTabel({
     body: 'bodyKpiWajib',
     kontrol: 'kontrolKpiWajib',
     navigasi: 'navKpiWajib',
-    kolom: 3,
+    kolom: 4,
     kosong: 'Belum ada data KPI Wajib pada periode ini',
     baris: function(k){
         var tr = document.createElement('tr');
         tr.innerHTML =
             '<td>'+escapeHtml(k.karyawan_nama)+' ('+escapeHtml(k.karyawan_nik)+')</td>' +
             '<td>'+escapeHtml(k.kpi_wajib)+'</td>' +
-            '<td>'+escapeHtml(k.reward_punishment)+'</td>';
+            '<td>'+escapeHtml(k.reward_punishment)+'</td>' +
+            '<td>'+escapeHtml(k.data_konsolidasi)+'</td>';
         return tr;
     },
 });

@@ -75,8 +75,9 @@ class LaporanKpiIndividuController extends Controller
     }
 
     /**
-     * Ringkasan KPI Wajib semua karyawan per periode -- nama KPI & tag Reward/Punishment
-     * (disimpan inline di kolom definisi, mis. "... [Reward] [Bobot belum ditentukan...]").
+     * Ringkasan KPI Wajib semua karyawan per periode -- nama KPI, tag Reward/Punishment, dan
+     * Data Konsolidasi (Individual/Perusahaan/Departemen), semuanya disimpan inline di kolom
+     * definisi (mis. "... [Reward] [Individual] [Bobot belum ditentukan...]").
      */
     public function kpiWajib(Request $request): JsonResponse
     {
@@ -94,6 +95,7 @@ class LaporanKpiIndividuController extends Controller
                 'karyawan_nama' => $k->karyawan_nama,
                 'kpi_wajib' => $k->nama,
                 'reward_punishment' => preg_match('/\[(Reward\/Punishment|Reward|Punishment)\]/', $k->definisi, $m) ? $m[1] : '-',
+                'data_konsolidasi' => preg_match('/\[(Individual|Perusahaan|Departemen)\]/', $k->definisi, $m) ? $m[1] : '-',
             ]);
 
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);

@@ -509,8 +509,7 @@ class SpiRealDataSeeder extends Seeder
             'formula_penilaian' => 'A / B × 100%. A = Realisasi tindak lanjut rekomendasi audit internal/eksternal dengan kategori "Selesai" pada periode pengukuran. B = Total rekomendasi dari auditor internal/eksternal perusahaan yang dipantau pada periode pengukuran.',
         ]);
 
-        // urutan R/P Pudika beda dari default (dicek ulang dari formulir PA.pdf).
-        $this->kpiWajib($nik, 9, ['Punishment', 'Punishment', 'Reward/Punishment', 'Reward', 'Reward/Punishment', 'Punishment', 'Reward']);
+        $this->kpiWajib($nik, 9);
     }
 
     /** Mufidatul Faridah Hanun (Staff Pemula, TP19411) -- dari formulir KPI Individu resminya (mfh.pdf), 7 KPI. */
@@ -563,37 +562,27 @@ class SpiRealDataSeeder extends Seeder
     }
 
     /**
-     * 7 KPI Wajib -- definisi sama untuk semua karyawan SPI (dicek ulang lewat 6 formulir PDF
-     * lengkap, isi identik). Bobotnya tidak tercantum eksplisit di dokumen manapun (dikonfirmasi
-     * user, bukan asumsi) -- diisi 0 + catatan menunggu HR/atasan. Kolom Reward/Punishment ADA
-     * di dokumen (skema konsekuensi, bukan bobot) -- dicatat di definisi. Urutan Reward/Punishment
-     * SAMA untuk Erfan/Didik/Ika/Mufidatul, tapi BEDA untuk Pudika & Anno (dicek ulang dari
-     * formulir masing-masing) -- makanya bisa di-override lewat $rewardPunishmentOverride.
-     *
-     * @param  list<string>|null  $rewardPunishmentOverride  urutan R/P pengganti default, 7 item searah $kpiWajib di bawah.
+     * 7 KPI Wajib -- definisi sama untuk semua karyawan SPI (dicek ulang lewat screenshot resmi
+     * formulir, isi identik). Bobotnya tidak tercantum eksplisit di dokumen manapun (dikonfirmasi
+     * user, bukan asumsi) -- diisi 0 + catatan menunggu HR/atasan. Kolom Reward/Punishment dan
+     * Data Konsolidasi (Individual/Perusahaan/Departemen) ADA di dokumen -- dicatat di definisi
+     * karena kpi_individu tidak punya kolom khusus untuk itu.
      */
-    private function kpiWajib(string $nik, int $noUrutAwal, ?array $rewardPunishmentOverride = null): void
+    private function kpiWajib(string $nik, int $noUrutAwal): void
     {
-        // definisi -- sama persis di semua 6 formulir.
+        // [definisi, reward/punishment, data konsolidasi] -- sama persis di semua formulir.
         $kpiWajib = [
-            'Zero Indisipliner' => 'Tingkat kepatuhan kedisiplinan pegawai yang diukur dari jumlah kasus tindakan indisipliner/pelanggaran kedisiplinan yang terverifikasi dalam periode penilaian (berdasarkan mekanisme verifikasi internal seperti hasil pemeriksaan/keputusan disiplin).',
-            'Zero Accident' => 'Jumlah kecelakaan kerja (accident) yang terjadi pada periode penilaian, yang tercatat dan divalidasi sesuai standar K3/SHE organisasi. Dihitung berdasarkan jumlah kejadian kecelakaan kerja dan/atau kejadian PAK pada periode penilaian sesuai kategori yang ditetapkan perusahaan.',
-            'Learning Effectiveness' => 'Mengukur total waktu training yang digunakan dalam satu periode penilaian sesuai dengan kebutuhan peningkatan kompetensi karyawan.',
-            'Performance Management Compliance' => 'Kepatuhan penerapan siklus performance management (penyusunan target, review berkala, penilaian, rating, approval) sesuai SOP/timeline. Persentase tingkat kepatuhan terhadap proses penilaian kinerja pada suatu periode, yang diukur dari seberapa banyak formulir penilaian yang memenuhi kriteria valid dibandingkan dengan total formulir yang diserahkan/dikumpulkan.',
-            'Compliance Commitment' => 'Tingkat kepatuhan unit terhadap penerapan dan pelaksanaan kebijakan/ketentuan GCG yang ditetapkan (Kebijakan GCG, Whistleblowing) yang dibuktikan dengan pakta integritas karyawan.',
-            'Risk Management Compliance' => 'Kepatuhan penerapan risk management unit kerja sebagai Risk Owner (penyusunan identifikasi risiko, review berkala, asesmen risiko) sesuai SOP/timeline. Persentase tingkat kepatuhan terhadap proses penilaian risk management complience pada satu periode.',
-            'Corporate Innovation Contribution' => 'Mengukur besarnya keterlibatan inovasi karyawan pada periode penilaian serta persentase kontribusi inovasi perusahaan yang berhasil/terverifikasi sesuai kriteria yang ditetapkan pada periode penilaian.',
+            'Zero Indisipliner' => ['Tingkat kepatuhan kedisiplinan pegawai yang diukur dari jumlah kasus tindakan indisipliner/pelanggaran kedisiplinan yang terverifikasi dalam periode penilaian (berdasarkan mekanisme verifikasi internal seperti hasil pemeriksaan/keputusan disiplin).', 'Punishment', 'Individual'],
+            'Zero Accident' => ['Jumlah kecelakaan kerja (accident) yang terjadi pada periode penilaian, yang tercatat dan divalidasi sesuai standar K3/SHE organisasi. Dihitung berdasarkan jumlah kejadian kecelakaan kerja dan/atau kejadian PAK pada periode penilaian sesuai kategori yang ditetapkan perusahaan.', 'Punishment', 'Perusahaan'],
+            'Learning Effectiveness' => ['Mengukur total waktu training yang digunakan dalam satu periode penilaian sesuai dengan kebutuhan peningkatan kompetensi karyawan.', 'Reward', 'Individual'],
+            'Performance Management Compliance' => ['Kepatuhan penerapan siklus performance management (penyusunan target, review berkala, penilaian, rating, approval) sesuai SOP/timeline. Persentase tingkat kepatuhan terhadap proses penilaian kinerja pada suatu periode, yang diukur dari seberapa banyak formulir penilaian yang memenuhi kriteria valid dibandingkan dengan total formulir yang diserahkan/dikumpulkan.', 'Reward/Punishment', 'Individual'],
+            'Compliance Commitment' => ['Tingkat kepatuhan unit terhadap penerapan dan pelaksanaan kebijakan/ketentuan GCG yang ditetapkan (Kebijakan GCG, Whistleblowing) yang dibuktikan dengan pakta integritas karyawan.', 'Punishment', 'Individual'],
+            'Risk Management Compliance' => ['Kepatuhan penerapan risk management unit kerja sebagai Risk Owner (penyusunan identifikasi risiko, review berkala, asesmen risiko) sesuai SOP/timeline. Persentase tingkat kepatuhan terhadap proses penilaian risk management complience pada satu periode.', 'Reward/Punishment', 'Departemen'],
+            'Corporate Innovation Contribution' => ['Mengukur besarnya keterlibatan inovasi karyawan pada periode penilaian serta persentase kontribusi inovasi perusahaan yang berhasil/terverifikasi sesuai kriteria yang ditetapkan pada periode penilaian.', 'Reward', 'Individual'],
         ];
 
-        // urutan default -- berlaku utk Erfan, Didik, Ika, Mufidatul.
-        $rewardPunishmentDefault = ['Punishment', 'Punishment', 'Reward', 'Reward/Punishment', 'Punishment', 'Reward/Punishment', 'Reward'];
-        $rewardPunishmentList = $rewardPunishmentOverride ?? $rewardPunishmentDefault;
-
         $noUrut = $noUrutAwal;
-        $i = 0;
-        foreach ($kpiWajib as $nama => $definisi) {
-            $rewardPunishment = $rewardPunishmentList[$i];
-            $i++;
+        foreach ($kpiWajib as $nama => [$definisi, $rewardPunishment, $dataKonsolidasi]) {
             $this->kpi($nik, $noUrut, $nama, [
                 'sub' => 'KPI Wajib',
                 'tipe_kpi' => 'Kepemimpinan',
@@ -603,7 +592,7 @@ class SpiRealDataSeeder extends Seeder
                 'tipe_cascade' => 'Direct',
                 'tipe_target_bulanan' => 'Take Last Known',
                 'frekuensi' => 'Yearly',
-                'definisi' => $definisi." [{$rewardPunishment}] [Bobot belum ditentukan, menyusul dari HR/atasan]",
+                'definisi' => $definisi." [{$rewardPunishment}] [{$dataKonsolidasi}] [Bobot belum ditentukan, menyusul dari HR/atasan]",
                 'tujuan_kpi' => null,
                 'tipe_validitas' => 'DOKUMEN',
                 'formula_penilaian' => null,

@@ -63,14 +63,8 @@
                 <div id="navKpi"></div>
             </div>
             <div x-show="tab === 'wajib'">
-                <p class="text-sm text-slate-500 mb-4">Indikator berikut berlaku untuk seluruh karyawan. Setiap indikator menentukan apakah pencapaiannya berdampak pada reward (penghargaan), punishment (sanksi), atau keduanya.</p>
-                <div class="border border-slate-200 rounded-lg overflow-hidden">
-                    <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between text-xs font-semibold text-slate-600 uppercase tracking-wide">
-                        <span>Indikator Batas Kinerja</span>
-                        <span>Status</span>
-                    </div>
-                    <div id="bodyBoundary" class="divide-y divide-slate-100"></div>
-                </div>
+                <p class="text-sm text-slate-500 mb-4">KPI Wajib berlaku untuk seluruh karyawan. Setiap indikator menentukan apakah pencapaiannya berdampak pada reward (penghargaan), punishment (sanksi), atau keduanya.</p>
+                <div id="bodyKpiWajib"></div>
             </div>
         </div>
     </div>
@@ -274,7 +268,6 @@ const CSRF_TOKEN = '{{ csrf_token() }}';
 const ROUTE = {
     data: "{{ route('kpi.data') }}",
     store: "{{ route('kpi.store') }}",
-    boundary: "{{ route('kpi.boundary') }}",
     capaian: "{{ route('kpi.capaian.store') }}",
     showBase: "{{ url('/kpi-individu') }}"
 };
@@ -492,42 +485,31 @@ const tabelKpi = pakTabel({
     baris: function(item){ return renderKartu(item); },
 });
 
+/* Tab "Target Wajib" -- kartu yang sama dengan Target Kinerja, difilter sub='KPI Wajib'
+   dari data yang sama (bukan sumber terpisah), supaya selalu konsisten satu sama lain. */
+function renderKpiWajib(semuaKpi){
+    var body = document.getElementById('bodyKpiWajib');
+    body.innerHTML = '';
+    var wajib = semuaKpi.filter(function(k){ return k.sub === 'KPI Wajib'; });
+    if(wajib.length === 0){
+        body.innerHTML = '<p class="text-center text-muted py-6">Belum ada data KPI Wajib</p>';
+        return;
+    }
+    wajib.forEach(function(k){ body.appendChild(renderKartu(k)); });
+}
+
 function loadKpiIndividu(){
     fetch(ROUTE.data + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
             if(res.pesan === 'berhasil'){
-                tabelKpi.set(res.data);
+                tabelKpi.set(res.data.filter(function(k){ return k.sub !== 'KPI Wajib'; }));
+                renderKpiWajib(res.data);
                 // Total tetap dari respons server (seluruh data), BUKAN dihitung dari
                 // baris yang tampil -- ini total capaian setahun, bukan subtotal halaman.
                 document.getElementById('totalBobot').textContent = parseFloat(res.total_bobot).toFixed(2)+'%';
                 document.getElementById('totalPencapaian').textContent = parseFloat(res.total_pencapaian).toFixed(2)+'%';
             }
-        });
-}
-
-function loadBoundaryIndicator(){
-    fetch(ROUTE.boundary + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
-        .then(r => r.json())
-        .then(res => {
-            var body = document.getElementById('bodyBoundary');
-            body.innerHTML = '';
-            if(res.pesan !== 'berhasil' || res.data.length === 0){
-                body.innerHTML = '<div class="px-4 py-6 text-center text-muted">Belum ada data</div>';
-                return;
-            }
-            res.data.forEach(function(r, i){
-                var row = document.createElement('div');
-                row.className = 'px-4 py-4 flex items-start justify-between gap-4';
-                var keterangan = r.status ? (r.status + (r.keterangan ? ' &mdash; ' + escapeHtml(r.keterangan) : '')) : (r.keterangan || '');
-                row.innerHTML =
-                    '<div>' +
-                        '<div class="font-semibold text-slate-900">'+(i+1)+'. '+escapeHtml(r.nama)+'</div>' +
-                        (keterangan ? '<div class="text-sm text-muted mt-0.5">'+keterangan+'</div>' : '') +
-                    '</div>' +
-                    '<div class="shrink-0">'+renderBadgeRewardPunishment(r.reward_punishment)+'</div>';
-                body.appendChild(row);
-            });
         });
 }
 
@@ -826,7 +808,6 @@ function uploadCapaian(btnEl){
 
 document.addEventListener('DOMContentLoaded', function(){
     loadKpiIndividu();
-    loadBoundaryIndicator();
     document.getElementById('upload_kuartal').addEventListener('change', function(){
         if(document.getElementById('upload_kpi_id').dataset.frekuensi === 'Monthly'){
             renderPilihanBulan();

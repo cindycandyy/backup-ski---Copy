@@ -7,7 +7,6 @@ use App\Http\Controllers\Admin\PenilaianCapaianApprovalController;
 use App\Http\Controllers\AtasanKpiApprovalController;
 use App\Http\Controllers\AtasanKpiController;
 use App\Http\Controllers\Auth\LoginController;
-use App\Http\Controllers\BoundaryIndicatorController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HasilHardCompController;
 use App\Http\Controllers\HasilPenilaianSkiController;
@@ -60,7 +59,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [KpiIndividuController::class, 'store'])->name('store');
         Route::delete('/{kpi}', [KpiIndividuController::class, 'destroy'])->name('destroy');
         Route::post('/capaian', [KpiIndividuController::class, 'uploadCapaian'])->name('capaian.store');
-        Route::get('/data/boundary-indicator', [BoundaryIndicatorController::class, 'data'])->name('boundary');
     });
 
     // Modul Upload Evidence SKI -- Fase 2 Irisan 3, role user (karyawan biasa, bukan admin)
