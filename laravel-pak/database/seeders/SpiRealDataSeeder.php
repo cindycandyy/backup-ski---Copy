@@ -47,8 +47,8 @@ class SpiRealDataSeeder extends Seeder
         $erfan = $this->buatUser('T2115300', 'Erfan Sucahyo Lukito', $spi, $jabatanSvp, 'SVP', 'atasan');
         $didik = $this->buatUser('TP03196', 'Didik Sudaryono', $spi, $jabatanStaffMadya, 'Staff Madya', 'user');
         $ika = $this->buatUser('TP11225', 'Ika Siswati', $spi, $jabatanStaffMadya, 'Staff Madya', 'user');
-        $pudika = $this->buatUser('TP18367', 'Pudika A', $spi, $jabatanStaffPemula, 'Staff Pemula', 'user');
-        $mufidatul = $this->buatUser('TP19411', 'Mufidatul F.H', $spi, $jabatanStaffPemula, 'Staff Pemula', 'user');
+        $pudika = $this->buatUser('TP18367', 'Pudika Argiyansari', $spi, $jabatanStaffPemula, 'Staff Pemula', 'user');
+        $mufidatul = $this->buatUser('TP19411', 'Mufidatul Faridah Hanun', $spi, $jabatanStaffPemula, 'Staff Pemula', 'user');
         $anno = $this->buatUser('TP12242', 'Anno Silaga Al Muharam', $spi, $jabatanStaffPemula, 'Staff Pemula', 'user');
 
         foreach ([$didik, $ika, $pudika, $mufidatul, $anno] as $bawahan) {
@@ -216,7 +216,8 @@ class SpiRealDataSeeder extends Seeder
             'formula_penilaian' => 'Laporan Kegiatan selesai tepat waktu hingga 5 hari dari target (100%). Selesai 6-8 hari dari target (75%). Selesai 9-11 hari dari target (50%). Selesai ≥12 hari dari target (25%).',
         ]);
 
-        $this->kpiWajib($nik, 8);
+        // urutan R/P Anno beda dari default (dicek ulang dari formulir AS.pdf).
+        $this->kpiWajib($nik, 8, ['Reward', 'Punishment', 'Punishment', 'Reward/Punishment', 'Punishment', 'Reward/Punishment', 'Reward']);
     }
 
     /** Erfan Sucahyo Lukito (SVP, T2115300) -- dari formulir KPI Individu resminya (esl.pdf), 11 KPI. */
@@ -508,7 +509,8 @@ class SpiRealDataSeeder extends Seeder
             'formula_penilaian' => 'A / B × 100%. A = Realisasi tindak lanjut rekomendasi audit internal/eksternal dengan kategori "Selesai" pada periode pengukuran. B = Total rekomendasi dari auditor internal/eksternal perusahaan yang dipantau pada periode pengukuran.',
         ]);
 
-        $this->kpiWajib($nik, 9);
+        // urutan R/P Pudika beda dari default (dicek ulang dari formulir PA.pdf).
+        $this->kpiWajib($nik, 9, ['Punishment', 'Punishment', 'Reward/Punishment', 'Reward', 'Reward/Punishment', 'Punishment', 'Reward']);
     }
 
     /** Mufidatul Faridah Hanun (Staff Pemula, TP19411) -- dari formulir KPI Individu resminya (mfh.pdf), 7 KPI. */
@@ -561,11 +563,18 @@ class SpiRealDataSeeder extends Seeder
     }
 
     /**
-     * 7 KPI Wajib -- sama untuk semua karyawan SPI, bobotnya tidak tercantum eksplisit di
-     * dokumen manapun (dikonfirmasi user, bukan asumsi) -- diisi 0 + catatan menunggu HR/atasan.
+     * 7 KPI Wajib -- definisi sama untuk semua karyawan SPI (dicek ulang lewat 6 formulir PDF
+     * lengkap, isi identik). Bobotnya tidak tercantum eksplisit di dokumen manapun (dikonfirmasi
+     * user, bukan asumsi) -- diisi 0 + catatan menunggu HR/atasan. Kolom Reward/Punishment ADA
+     * di dokumen (skema konsekuensi, bukan bobot) -- dicatat di definisi. Urutan Reward/Punishment
+     * SAMA untuk Erfan/Didik/Ika/Mufidatul, tapi BEDA untuk Pudika & Anno (dicek ulang dari
+     * formulir masing-masing) -- makanya bisa di-override lewat $rewardPunishmentOverride.
+     *
+     * @param  list<string>|null  $rewardPunishmentOverride  urutan R/P pengganti default, 7 item searah $kpiWajib di bawah.
      */
-    private function kpiWajib(string $nik, int $noUrutAwal): void
+    private function kpiWajib(string $nik, int $noUrutAwal, ?array $rewardPunishmentOverride = null): void
     {
+        // definisi -- sama persis di semua 6 formulir.
         $kpiWajib = [
             'Zero Indisipliner' => 'Tingkat kepatuhan kedisiplinan pegawai yang diukur dari jumlah kasus tindakan indisipliner/pelanggaran kedisiplinan yang terverifikasi dalam periode penilaian (berdasarkan mekanisme verifikasi internal seperti hasil pemeriksaan/keputusan disiplin).',
             'Zero Accident' => 'Jumlah kecelakaan kerja (accident) yang terjadi pada periode penilaian, yang tercatat dan divalidasi sesuai standar K3/SHE organisasi. Dihitung berdasarkan jumlah kejadian kecelakaan kerja dan/atau kejadian PAK pada periode penilaian sesuai kategori yang ditetapkan perusahaan.',
@@ -576,8 +585,15 @@ class SpiRealDataSeeder extends Seeder
             'Corporate Innovation Contribution' => 'Mengukur besarnya keterlibatan inovasi karyawan pada periode penilaian serta persentase kontribusi inovasi perusahaan yang berhasil/terverifikasi sesuai kriteria yang ditetapkan pada periode penilaian.',
         ];
 
+        // urutan default -- berlaku utk Erfan, Didik, Ika, Mufidatul.
+        $rewardPunishmentDefault = ['Punishment', 'Punishment', 'Reward', 'Reward/Punishment', 'Punishment', 'Reward/Punishment', 'Reward'];
+        $rewardPunishmentList = $rewardPunishmentOverride ?? $rewardPunishmentDefault;
+
         $noUrut = $noUrutAwal;
+        $i = 0;
         foreach ($kpiWajib as $nama => $definisi) {
+            $rewardPunishment = $rewardPunishmentList[$i];
+            $i++;
             $this->kpi($nik, $noUrut, $nama, [
                 'sub' => 'KPI Wajib',
                 'tipe_kpi' => 'Kepemimpinan',
@@ -587,7 +603,7 @@ class SpiRealDataSeeder extends Seeder
                 'tipe_cascade' => 'Direct',
                 'tipe_target_bulanan' => 'Take Last Known',
                 'frekuensi' => 'Yearly',
-                'definisi' => $definisi.' [Bobot belum ditentukan, menyusul dari HR/atasan]',
+                'definisi' => $definisi." [{$rewardPunishment}] [Bobot belum ditentukan, menyusul dari HR/atasan]",
                 'tujuan_kpi' => null,
                 'tipe_validitas' => 'DOKUMEN',
                 'formula_penilaian' => null,

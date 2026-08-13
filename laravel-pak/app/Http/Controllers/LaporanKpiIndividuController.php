@@ -74,6 +74,31 @@ class LaporanKpiIndividuController extends Controller
         return [$periode, $departemen];
     }
 
+    /**
+     * Ringkasan KPI Wajib semua karyawan per periode -- nama KPI & tag Reward/Punishment
+     * (disimpan inline di kolom definisi, mis. "... [Reward] [Bobot belum ditentukan...]").
+     */
+    public function kpiWajib(Request $request): JsonResponse
+    {
+        $periode = (int) $request->query('periode', now()->year);
+
+        $data = KpiIndividu::query()
+            ->where('sub', 'KPI Wajib')
+            ->where('periode', $periode)
+            ->join('users', 'users.nik', '=', 'kpi_individu.karyawan_id')
+            ->orderBy('users.nama')
+            ->orderBy('kpi_individu.no_urut')
+            ->get(['kpi_individu.karyawan_id', 'users.nama as karyawan_nama', 'kpi_individu.nama', 'kpi_individu.definisi'])
+            ->map(fn (KpiIndividu $k) => [
+                'karyawan_nik' => $k->karyawan_id,
+                'karyawan_nama' => $k->karyawan_nama,
+                'kpi_wajib' => $k->nama,
+                'reward_punishment' => preg_match('/\[(Reward\/Punishment|Reward|Punishment)\]/', $k->definisi, $m) ? $m[1] : '-',
+            ]);
+
+        return response()->json(['pesan' => 'berhasil', 'data' => $data]);
+    }
+
     /** Rincian per-KPI (progress bar Q1-Q4) untuk 1 karyawan -- panel detail. */
     public function detail(Request $request): JsonResponse
     {

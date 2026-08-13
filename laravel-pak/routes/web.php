@@ -292,6 +292,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [LaporanKpiIndividuController::class, 'index'])->name('index');
         Route::get('/data', [LaporanKpiIndividuController::class, 'data'])->name('data');
         Route::get('/detail', [LaporanKpiIndividuController::class, 'detail'])->name('detail');
+        Route::get('/kpi-wajib', [LaporanKpiIndividuController::class, 'kpiWajib'])->name('kpi-wajib');
         Route::get('/export/pdf', [LaporanKpiIndividuController::class, 'exportPdf'])->name('export.pdf');
         Route::get('/export/excel', [LaporanKpiIndividuController::class, 'exportExcel'])->name('export.excel');
     });

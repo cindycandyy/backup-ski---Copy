@@ -455,7 +455,7 @@ function renderKartu(k){
                     renderBadgeStatusApproval(k.status_approval) +
                 '</div>' +
                 (k.sub ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(k.sub)+'</div>' : '') +
-                '<div class="text-sm text-muted mt-0.5">Target : '+parseFloat(k.target||0).toFixed(0)+'% &middot; Bobot : '+parseFloat(k.bobot).toFixed(0)+'%</div>' +
+                '<div class="text-sm text-muted mt-0.5">Target : '+parseFloat(k.target||0).toFixed(0)+'% &middot; Bobot : '+(parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
                 statusInfo +
             '</div>' +
             '<div class="flex flex-wrap gap-2 shrink-0" id="aksi-kpi-'+k.id+'"></div>' +
@@ -553,7 +553,7 @@ function lihatDetail(id){
                 baris('Sub', escapeHtml(k.sub||'Belum diatur')) +
                 baris('Tipe KPI', renderBadgeTipeKpi(k.tipe_kpi)) +
                 baris('Target', escapeHtml(k.target||'Belum diatur')) +
-                baris('Bobot', parseFloat(k.bobot).toFixed(2)+'%') +
+                baris('Bobot', parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(2)+'%' : 'Belum ditentukan') +
                 baris('Polaritas', k.polaritas) +
                 baris('Tipe Cascade', k.tipe_cascade) +
                 baris('Tipe Target Bulanan', k.tipe_target_bulanan) +

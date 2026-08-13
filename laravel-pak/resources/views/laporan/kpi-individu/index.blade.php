@@ -41,6 +41,11 @@
                    :class="tabPersetujuan === 'capaian' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                    class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Persetujuan Capaian <span class="badge-warning ml-1" id="badgeJumlahPendingCapaian">0</span></a>
             </li>
+            <li class="nav-item">
+                <a href="#" @click.prevent="tabPersetujuan = 'wajib'; loadKpiWajib();"
+                   :class="tabPersetujuan === 'wajib' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">KPI Wajib</a>
+            </li>
         </ul>
     </div>
     <div class="card-body">
@@ -55,6 +60,16 @@
             <div id="kontrolApprovalCapaian"></div>
             <div id="isiApprovalCapaian"><p class="text-muted">Memuat...</p></div>
             <div id="navApprovalCapaian"></div>
+        </div>
+        <div x-show="tabPersetujuan === 'wajib'" x-cloak>
+            <div id="kontrolKpiWajib"></div>
+            <div class="overflow-x-auto">
+            <table class="table-modern" style="width:100%">
+                <thead><tr><th>Karyawan</th><th>KPI Wajib</th><th>Reward/Punishment</th></tr></thead>
+                <tbody id="bodyKpiWajib"></tbody>
+            </table>
+            </div>
+            <div id="navKpiWajib"></div>
         </div>
     </div>
 </div>
@@ -338,6 +353,7 @@ const CSRF_TOKEN = '{{ csrf_token() }}';
 const ROUTE = {
     data: "{{ route('laporan.kpi.data') }}",
     detail: "{{ route('laporan.kpi.detail') }}",
+    kpiWajib: "{{ route('laporan.kpi.kpi-wajib') }}",
     kpiStoreBase: "{{ url('/master-data/kpi-individu') }}",
     approvalPending: "{{ route('kpi-approval.pending') }}",
     approvalBase: "{{ url('/kpi-approval') }}",
@@ -384,7 +400,7 @@ const tabelApproval = pakTabel({
         var detailHtml = k.kpi_list.map(function(kpi){
             return '<div class="pb-2 border-b border-slate-100 last:border-0 last:pb-0">' +
                 '<strong class="text-slate-800">'+escapeHtml(kpi.nama)+'</strong>' +
-                '<div class="text-xs text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+parseFloat(kpi.bobot).toFixed(0)+'%</div>' +
+                '<div class="text-xs text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
                 (kpi.definisi ? '<div class="text-xs text-muted mt-0.5">Definisi : '+escapeHtml(kpi.definisi)+'</div>' : '') +
                 (kpi.tujuan_kpi ? '<div class="text-xs text-muted mt-0.5">Tujuan KPI : '+escapeHtml(kpi.tujuan_kpi)+'</div>' : '') +
                 (kpi.formula_penilaian ? '<div class="text-xs text-muted mt-0.5">Formula Penilaian : '+escapeHtml(kpi.formula_penilaian)+'</div>' : '') +
@@ -753,6 +769,39 @@ function loadRekap(){
         });
 }
 
+/* Tab "KPI Wajib" -- daftar per karyawan: nama KPI Wajib & Reward/Punishment-nya.
+   Diambil server-side dari ROUTE.kpiWajib, bukan diturunkan dari tabelRekap, supaya
+   parsing tag [Reward]/[Punishment] tetap satu tempat (controller), bukan diulang di JS. */
+var kpiWajibDimuat = false;
+
+const tabelKpiWajib = pakTabel({
+    body: 'bodyKpiWajib',
+    kontrol: 'kontrolKpiWajib',
+    navigasi: 'navKpiWajib',
+    kolom: 3,
+    kosong: 'Belum ada data KPI Wajib pada periode ini',
+    baris: function(k){
+        var tr = document.createElement('tr');
+        tr.innerHTML =
+            '<td>'+escapeHtml(k.karyawan_nama)+' ('+escapeHtml(k.karyawan_nik)+')</td>' +
+            '<td>'+escapeHtml(k.kpi_wajib)+'</td>' +
+            '<td>'+escapeHtml(k.reward_punishment)+'</td>';
+        return tr;
+    },
+});
+
+function loadKpiWajib(){
+    if(kpiWajibDimuat) return;
+    kpiWajibDimuat = true;
+
+    var periode = document.getElementById('cariPeriode').value;
+    fetch(ROUTE.kpiWajib + '?periode=' + periode, { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => {
+            tabelKpiWajib.set(res.pesan === 'berhasil' ? res.data : []);
+        });
+}
+
 /* ---------------- Panel detail: progress bar + CRUD ---------------- */
 
 function warnaSegmenJs(persen){
@@ -923,7 +972,7 @@ function renderIsiDetail(items, totalBobot, totalPencapaian){
         html += '<div class="flex items-start justify-between gap-3">';
         html += '<div><strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>';
         if(k.sub){ html += '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(k.sub)+'</div>'; }
-        html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(k.target||'Belum diatur')+' &middot; Bobot : '+parseFloat(k.bobot).toFixed(0)+'%</div>';
+        html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(k.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>';
         html += '</div>';
         html += '<div class="flex gap-1 shrink-0" id="aksi-kpi-'+k.id+'"></div>';
         html += '</div>';

@@ -563,7 +563,7 @@ function loadApprovePanel(){
                 html += '<div class="flex items-start justify-between gap-3">';
                 html += '<div>';
                 html += '<strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>';
-                html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(k.target||'Belum diatur')+' &middot; Bobot : '+parseFloat(k.bobot).toFixed(0)+'%</div>';
+                html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(k.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>';
                 if(k.definisi){ html += '<div class="text-sm text-muted mt-0.5">Definisi : '+escapeHtml(k.definisi)+'</div>'; }
                 html += '</div>';
                 html += '<div class="flex gap-2 shrink-0">';
@@ -657,7 +657,7 @@ function loadNilaiPanel(){
                 });
                 html += '<div class="border border-slate-200 rounded-lg p-4 mb-3">';
                 html += '<strong class="text-slate-900">'+escapeHtml(kpi.nama)+'</strong>';
-                html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+parseFloat(kpi.bobot).toFixed(0)+'%</div>';
+                html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>';
                 html += renderProgressBar(capaianAngka, kpi.kuartal_wajib);
                 html += renderAvgLabel(kpi.achievement);
                 html += '<div class="mt-1 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'nilai-'+kpi.id+'\');">';
@@ -904,7 +904,7 @@ const tabelPersetujuanTargetKpi = pakTabel({
         var detailHtml = k.kpi_list.map(function(kpi){
             return '<div class="pb-2 border-b border-slate-100 last:border-0 last:pb-0">' +
                 '<strong class="text-slate-800">'+escapeHtml(kpi.nama)+'</strong>' +
-                '<div class="text-xs text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+parseFloat(kpi.bobot).toFixed(0)+'%</div>' +
+                '<div class="text-xs text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
                 (kpi.definisi ? '<div class="text-xs text-muted mt-0.5">Definisi : '+escapeHtml(kpi.definisi)+'</div>' : '') +
                 '<div class="text-xs text-slate-600 mt-0.5">Skor dari Atasan 1 : <strong>'+(kpi.skor_atasan ?? '-')+' / 4</strong></div>' +
                 '<div class="text-xs text-teal-700 mt-0.5 cursor-pointer hover:underline" onclick="event.stopPropagation(); bukaRiwayat(\'target-kpi\', '+kpi.id+');">Lihat riwayat keputusan</div>' +
