@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             DevUserSeeder::class,
             BoundaryIndicatorSeeder::class,
             SoftCompMasterSeeder::class,
+            PenilaianSoftCompDummySeeder::class,
             HardCompMasterSeeder::class,
         ]);
     }

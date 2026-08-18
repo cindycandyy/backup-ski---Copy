@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\StatusPenilaianSoftCompExport;
 use App\Models\Departemen;
 use App\Models\PenilaiSoftComp;
+use App\Models\PenilaianSoftComp;
 use App\Models\Setting;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -19,10 +20,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  * Status Penilaian Soft Competency -- port bagian MONITOR dari penilaian_admin.php
  * ("Status Penilaian Soft Competency" di sistem lama). Halaman ini read-only.
  *
- * CATATAN PENTING: kolom "Sudah Menilai" saat ini SELALU 0 karena form pengisian nilai
- * Soft Competency memang belum dibangun -- tabel penilaiannya belum ada. Angkanya tidak
- * dikarang supaya tidak terlihat seolah-olah sudah ada penilaian yang masuk. Bagian itu
- * menunggu review aturan outlier Fase 4 (lihat TODO-CODING-LARAVEL.md).
+ * Kolom "Sudah Menilai" dihitung dari sesi penilaian_soft_comp yang sudah final
+ * (tersimpan='y') utk nik+periode ini, sekarang tabelnya sudah ada (lihat
+ * PenilaianSoftCompController).
  */
 class StatusPenilaianSoftCompController extends Controller
 {
@@ -93,11 +93,15 @@ class StatusPenilaianSoftCompController extends Controller
             ->orderBy('nama')
             ->get();
 
-        // Ambil semua assignment periode ini sekali, lalu dicocokkan di memori
-        // (menghindari query per pegawai).
+        // Ambil semua assignment + sesi selesai periode ini sekali, lalu dicocokkan di
+        // memori (menghindari query per pegawai).
         $assignment = PenilaiSoftComp::untukPeriode($periode)->get()->keyBy('nik');
+        $sudahMenilai = PenilaianSoftComp::where('periode', $periode)
+            ->where('tersimpan', 'y')
+            ->get()
+            ->countBy('nik');
 
-        return $pegawai->map(function (User $u) use ($assignment) {
+        return $pegawai->map(function (User $u) use ($assignment, $sudahMenilai) {
             $row = $assignment->get($u->nik);
 
             $jumlahPenilai = $row
@@ -111,8 +115,7 @@ class StatusPenilaianSoftCompController extends Controller
                 'departemen' => $u->departemenRef->nama ?? $u->departemen ?? '-',
                 'foto' => $u->foto,
                 'jumlah_penilai' => $jumlahPenilai,
-                // Selalu 0 sampai modul pengisian nilai dibangun -- lihat docblock kelas.
-                'sudah_menilai' => 0,
+                'sudah_menilai' => $sudahMenilai->get($u->nik, 0),
                 'status' => $jumlahPenilai > 0 ? 'siap' : 'belum',
             ];
         });

@@ -14,6 +14,8 @@ $menu = [
     ['route' => 'soft-comp.master-soal.index', 'title' => 'Soal & Kategori', 'desc' => 'Kelola kategori kompetensi (Inti/Peran/Pendukung) beserta soal dan pilihan jawabannya.', 'icon' => '📝'],
     ['route' => 'soft-comp.standar.index', 'title' => 'Standar KKJ', 'desc' => 'Tentukan nilai standar tiap kompetensi untuk masing-masing jabatan.', 'icon' => '📋'],
     ['route' => 'soft-comp.status.index', 'title' => 'Status Penilaian', 'desc' => 'Pantau kelengkapan penilai per pegawai pada periode berjalan.', 'icon' => '📊'],
+    ['route' => 'penilaian-soft-comp.index', 'title' => 'Proses Penilaian', 'desc' => 'Isi penilaian untuk pegawai yang ditugaskan kepada Anda sebagai penilai.', 'icon' => '✍️'],
+    ['route' => 'soft-comp.hasil.index', 'title' => 'Hasil Penilaian', 'desc' => 'Rekap nilai KKJ per pegawai, termasuk export PDF/Excel.', 'icon' => '📈'],
 ];
 @endphp
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -24,16 +26,5 @@ $menu = [
         <p class="text-sm text-slate-500 mt-1">{{ $m['desc'] }}</p>
     </a>
     @endforeach
-
-    {{-- Sengaja ditampilkan sebagai kartu nonaktif, bukan disembunyikan: supaya jelas
-         bagian ini memang belum dibangun, bukan hilang atau terlewat. --}}
-    <div class="card p-5 opacity-60 cursor-not-allowed" title="Menunggu review aturan perhitungan nilai">
-        <div class="flex items-center justify-between">
-            <span class="text-2xl">📈</span>
-            <span class="badge-secondary">Segera Hadir</span>
-        </div>
-        <h3 class="mt-3 font-semibold text-slate-900">Hasil Penilaian</h3>
-        <p class="text-sm text-slate-500 mt-1">Rekap nilai KKJ per pegawai. Menunggu review aturan perhitungan nilai bersama tim SDM.</p>
-    </div>
 </div>
 @endsection

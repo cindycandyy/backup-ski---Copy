@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HasilHardCompController;
 use App\Http\Controllers\HasilPenilaianSkiController;
+use App\Http\Controllers\HasilPenilaianSoftCompController;
 use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\JadwalUjianHardController;
 use App\Http\Controllers\KpiIndividuController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\MenilaiSkiController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenilaianCapaianController;
 use App\Http\Controllers\PenilaianSkiController;
+use App\Http\Controllers\PenilaianSoftCompController;
 use App\Http\Controllers\PenilaiSoftCompController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResetPenilaianController;
@@ -135,10 +137,9 @@ Route::middleware('auth')->group(function () {
     });
 
     /*
-     * Modul Soft Competency (KKJ) -- Fase 4, BARU SEBAGIAN.
-     * Yang ada di sini cuma tahap penyiapan data (soal/kategori/standar) + monitor status.
-     * Hasil Penilaian belum dibangun: rumus outlier-nya masih menunggu review stakeholder
-     * (lihat TODO-CODING-LARAVEL.md). Jangan tambahkan route hasil/skoring sebelum itu selesai.
+     * Modul Soft Competency (KKJ) -- Fase 4. Penyiapan data (soal/kategori/standar) +
+     * monitor status + alur penilaian (grup terpisah di bawah, role:user,admin karena
+     * pegawai biasa bisa jadi penilai) + Hasil Penilaian & export.
      */
     Route::middleware('role:admin')->prefix('soft-comp')->name('soft-comp.')->group(function () {
         Route::get('/', fn () => view('soft-comp.index'))->name('index');
@@ -176,6 +177,25 @@ Route::middleware('auth')->group(function () {
             Route::get('/export/pdf', [StatusPenilaianSoftCompController::class, 'exportPdf'])->name('export.pdf');
             Route::get('/export/excel', [StatusPenilaianSoftCompController::class, 'exportExcel'])->name('export.excel');
         });
+
+        Route::prefix('hasil')->name('hasil.')->group(function () {
+            Route::get('/', [HasilPenilaianSoftCompController::class, 'index'])->name('index');
+            Route::get('/rekap', [HasilPenilaianSoftCompController::class, 'rekap'])->name('rekap');
+            Route::get('/detail-soal', [HasilPenilaianSoftCompController::class, 'detailSoal'])->name('detail-soal');
+            Route::get('/export/pdf', [HasilPenilaianSoftCompController::class, 'exportPdf'])->name('export.pdf');
+            Route::get('/export/excel', [HasilPenilaianSoftCompController::class, 'exportExcel'])->name('export.excel');
+        });
+    });
+
+    // Alur penilai Soft Competency (role:user,admin -- pegawai biasa bisa jadi penilai).
+    Route::middleware('role:user,admin')->prefix('penilaian-soft-comp')->name('penilaian-soft-comp.')->group(function () {
+        Route::get('/', [PenilaianSoftCompController::class, 'index'])->name('index');
+        Route::get('/data', [PenilaianSoftCompController::class, 'dataTugas'])->name('data');
+        Route::post('/mulai', [PenilaianSoftCompController::class, 'mulai'])->name('mulai');
+        Route::get('/{penilaian:idpenilaian}', [PenilaianSoftCompController::class, 'show'])->name('show');
+        Route::get('/{penilaian:idpenilaian}/soal', [PenilaianSoftCompController::class, 'dataSoal'])->name('soal');
+        Route::post('/{penilaian:idpenilaian}/jawaban', [PenilaianSoftCompController::class, 'simpanJawaban'])->name('jawaban.store');
+        Route::post('/{penilaian:idpenilaian}/submit', [PenilaianSoftCompController::class, 'submitFinal'])->name('submit');
     });
 
     /*
