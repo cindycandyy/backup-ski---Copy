@@ -39,12 +39,26 @@
              x-transition:enter-start="opacity-0 translate-y-2"
              x-transition:enter-end="opacity-100 translate-y-0"
              x-cloak>
-            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">SoftComp &mdash; Tugas Penilaian</div>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">SKI &mdash; Tugas Penilaian</div>
             <div class="mt-2 text-2xl font-bold text-slate-900">{{ $tugasBelumSelesai }}</div>
             <p class="text-sm text-slate-500 mt-1">
                 {{ $tugasBelumSelesai > 0 ? 'penilaian belum Anda selesaikan periode ' . $periode : 'Semua penilaian periode ' . $periode . ' sudah selesai' }}
             </p>
             <a href="{{ route('ski.penilaian.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Tugas</a>
+        </div>
+
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 120)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Soft Competency (KKJ) &mdash; Tugas Penilaian</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $tugasSoftCompBelumSelesai }}</div>
+            <p class="text-sm text-slate-500 mt-1">
+                {{ $tugasSoftCompBelumSelesai > 0 ? 'penilaian belum Anda selesaikan periode ' . $periode : 'Semua penilaian periode ' . $periode . ' sudah selesai' }}
+            </p>
+            <a href="{{ route('penilaian-soft-comp.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Tugas</a>
         </div>
 
         @if($isApprover)
@@ -92,25 +106,33 @@
 @php
 $menuIndividu = [
     ['route' => 'kpi.index', 'title' => 'KPI Karyawan', 'desc' => 'Isi dan pantau capaian KPI individu per kuartal.', 'icon' => '📊'],
-    ['route' => 'ski.penilaian.index', 'title' => 'SoftComp', 'desc' => 'Beri penilaian ke rekan kerja dari berbagai peran & jenjang.', 'icon' => '🤝'],
+    ['route' => 'ski.penilaian.index', 'title' => 'SKI', 'desc' => 'Beri penilaian ke rekan kerja dari berbagai peran & jenjang.', 'icon' => '🤝'],
+    ['route' => 'penilaian-soft-comp.index', 'title' => 'Soft Competency (KKJ)', 'desc' => 'Beri penilaian kompetensi ke rekan kerja yang ditugaskan kepada Anda.', 'icon' => '✍️'],
     ['title' => 'HardComp', 'desc' => 'Kerjakan soal penilaian dalam batas waktu yang ditentukan.', 'icon' => '📝', 'disabled' => true],
 ];
 $menuUtamaAdmin = [
     ['route' => 'laporan.kpi.index', 'title' => 'KPI', 'desc' => 'Rekap, approve, atur target, dan pantau progres KPI Individu tiap karyawan.', 'icon' => '📊'],
-    ['route' => 'ski.hasil.index', 'title' => 'SoftComp', 'desc' => 'Rekap nilai akhir penilaian rekan kerja per kuartal, export PDF/Excel.', 'icon' => '🤝'],
+    ['route' => 'ski.hasil.index', 'title' => 'SKI', 'desc' => 'Rekap nilai akhir penilaian rekan kerja per kuartal, export PDF/Excel.', 'icon' => '🤝'],
+    ['route' => 'soft-comp.hasil.index', 'title' => 'Soft Competency (KKJ)', 'desc' => 'Rekap nilai akhir KKJ per pegawai, export PDF/Excel.', 'icon' => '📈'],
     ['route' => 'hard-comp.index', 'title' => 'HardComp', 'desc' => 'Kelola set soal ujian, jadwal pengerjaan, status, dan hasil nilai.', 'icon' => '📝'],
 ];
-$menuSoftComp = [
-    ['route' => 'ski.master-soal.index', 'title' => 'Master Soal SoftComp', 'desc' => 'Kelola daftar soal dan skala jawaban penilaian.', 'icon' => '🗂️'],
-    ['route' => 'ski.standar.index', 'title' => 'Standar SoftComp', 'desc' => 'Tetapkan dan setujui standar soal per pegawai.', 'icon' => '📐'],
+$menuSki = [
+    ['route' => 'ski.master-soal.index', 'title' => 'Master Soal SKI', 'desc' => 'Kelola daftar soal dan skala jawaban penilaian.', 'icon' => '🗂️'],
+    ['route' => 'ski.standar.index', 'title' => 'Standar SKI', 'desc' => 'Tetapkan dan setujui standar soal per pegawai.', 'icon' => '📐'],
     ['route' => 'ski.menilai.index', 'title' => 'Assignment Penilai', 'desc' => 'Atur siapa menilai dan menyetujui siapa per periode.', 'icon' => '🧑‍🤝‍🧑'],
     ['route' => 'ski.verifikasi.index', 'title' => 'Verifikasi Penilaian', 'desc' => 'Tinjau dan verifikasi hasil penilaian sebagai approver.', 'icon' => '✅'],
-    ['route' => 'ski.hasil.index', 'title' => 'Hasil Penilaian SoftComp', 'desc' => 'Rekap nilai akhir per kuartal, export PDF/Excel.', 'icon' => '📈'],
+    ['route' => 'ski.hasil.index', 'title' => 'Hasil Penilaian SKI', 'desc' => 'Rekap nilai akhir per kuartal, export PDF/Excel.', 'icon' => '📈'],
+];
+$menuSoftComp = [
+    ['route' => 'soft-comp.master-soal.index', 'title' => 'Master Soal & Kategori', 'desc' => 'Kelola kategori kompetensi beserta soal dan pilihan jawabannya.', 'icon' => '🗂️'],
+    ['route' => 'soft-comp.standar.index', 'title' => 'Standar KKJ', 'desc' => 'Tentukan nilai standar tiap kompetensi untuk masing-masing jabatan.', 'icon' => '📐'],
+    ['route' => 'master-data.penilai-soft-comp.index', 'title' => 'Assignment Penilai', 'desc' => 'Atur siapa menilai siapa per periode (s.d. 8 penilai).', 'icon' => '🧑‍🤝‍🧑'],
+    ['route' => 'soft-comp.status.index', 'title' => 'Status Penilaian', 'desc' => 'Pantau kelengkapan penilai per pegawai pada periode berjalan.', 'icon' => '📊'],
+    ['route' => 'soft-comp.hasil.index', 'title' => 'Hasil Penilaian KKJ', 'desc' => 'Rekap nilai akhir per pegawai, export PDF/Excel.', 'icon' => '📈'],
 ];
 $menuAssignment = [
-    ['route' => 'soft-comp.index', 'title' => 'Soft Competency (KKJ)', 'desc' => 'Kelola soal & kategori kompetensi, standar KKJ, dan status penilaian.', 'icon' => '🤝'],
     ['route' => 'master-data.atasan-karyawan.index', 'title' => 'Assignment Atasan-Karyawan', 'desc' => 'Atur siapa jadi atasan siapa untuk approval KPI Individu.', 'icon' => '🧑‍💼'],
-    ['route' => 'master-data.reset.index', 'title' => 'Reset Penilaian', 'desc' => 'Reset ulang siklus penilaian SoftComp untuk periode tertentu.', 'icon' => '♻️'],
+    ['route' => 'master-data.reset.index', 'title' => 'Reset Penilaian', 'desc' => 'Reset ulang siklus penilaian SKI/Soft Comp untuk periode tertentu.', 'icon' => '♻️'],
     ['route' => 'master-data.index', 'title' => 'Master Data', 'desc' => 'Kelola Pegawai, Jabatan, Assignment Soft Competency, Reset, dan Setting.', 'icon' => '🗃️'],
 ];
 $menuSegeraHadir = [
@@ -174,7 +196,20 @@ $menuSegeraHadir = [
 
 @if(auth()->user()->hasRole('admin'))
 <section class="mb-10">
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">SoftComp</h2>
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">SKI</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        @foreach($menuSki as $m)
+        <a href="{{ route($m['route']) }}" class="card p-5 hover:shadow-md hover:border-teal-300 transition">
+            <span class="text-2xl">{{ $m['icon'] }}</span>
+            <h3 class="mt-3 font-semibold text-slate-900">{{ $m['title'] }}</h3>
+            <p class="text-sm text-slate-500 mt-1">{{ $m['desc'] }}</p>
+        </a>
+        @endforeach
+    </div>
+</section>
+
+<section class="mb-10">
+    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">Soft Competency (KKJ)</h2>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         @foreach($menuSoftComp as $m)
         <a href="{{ route($m['route']) }}" class="card p-5 hover:shadow-md hover:border-teal-300 transition">

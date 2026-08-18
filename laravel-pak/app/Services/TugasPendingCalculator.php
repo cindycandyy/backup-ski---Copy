@@ -5,13 +5,15 @@ namespace App\Services;
 use App\Models\AtasanKaryawan;
 use App\Models\KpiIndividu;
 use App\Models\MenilaiSki;
+use App\Models\PenilaiSoftComp;
 use App\Models\PenilaianSki;
+use App\Models\PenilaianSoftComp;
 use App\Models\User;
 
 /**
- * Hitung jumlah "tugas pending" milik satu user, lintas modul SoftComp (SKI) & KPI --
- * dipakai dashboard DAN badge notifikasi di layout (View::composer), supaya query dan
- * definisi "pending" hanya didefinisikan sekali (sebelumnya duplikat kalau ditaruh
+ * Hitung jumlah "tugas pending" milik satu user, lintas modul SKI, Soft Competency (KKJ),
+ * & KPI -- dipakai dashboard DAN badge notifikasi di layout (View::composer), supaya query
+ * dan definisi "pending" hanya didefinisikan sekali (sebelumnya duplikat kalau ditaruh
  * langsung di kedua tempat).
  */
 class TugasPendingCalculator
@@ -26,6 +28,29 @@ class TugasPendingCalculator
             ->filter(function (MenilaiSki $m) use ($periode) {
                 $sesi = PenilaianSki::where('nikpenilai', $m->penilai)
                     ->where('nik', $m->nikmenilai)
+                    ->where('periode', $periode)
+                    ->where('tersimpan', 'y')
+                    ->exists();
+
+                return ! $sesi;
+            })
+            ->count();
+    }
+
+    /** Jumlah tugas penilaian Soft Competency (KKJ) yang ditugaskan ke user sbg penilai (slot penilai_1..8), tapi belum tersimpan final. */
+    public function tugasPenilaianSoftCompBelumSelesai(User $user, int $periode): int
+    {
+        return PenilaiSoftComp::where('periode', $periode)
+            ->where('nik', '!=', $user->nik)
+            ->where(function ($q) use ($user) {
+                foreach (PenilaiSoftComp::SLOT_KEYS as $slot) {
+                    $q->orWhere($slot, $user->nik);
+                }
+            })
+            ->get()
+            ->filter(function (PenilaiSoftComp $p) use ($user, $periode) {
+                $sesi = PenilaianSoftComp::where('nikpenilai', $user->nik)
+                    ->where('nik', $p->nik)
                     ->where('periode', $periode)
                     ->where('tersimpan', 'y')
                     ->exists();
@@ -80,6 +105,7 @@ class TugasPendingCalculator
     public function totalPending(User $user, int $periode): int
     {
         return $this->tugasPenilaianBelumSelesai($user, $periode)
+            + $this->tugasPenilaianSoftCompBelumSelesai($user, $periode)
             + $this->menungguVerifikasi($user, $periode)
             + $this->menungguApprovalKpi($user, $periode);
     }

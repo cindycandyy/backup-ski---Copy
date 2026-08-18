@@ -37,6 +37,7 @@ class DashboardController extends Controller
             'kpiCapaianPerKuartal' => $kpiCapaianPerKuartal,
             'periode' => $periode,
             'tugasBelumSelesai' => $this->tugasPending->tugasPenilaianBelumSelesai($user, $periode),
+            'tugasSoftCompBelumSelesai' => $this->tugasPending->tugasPenilaianSoftCompBelumSelesai($user, $periode),
             'isApprover' => $this->tugasPending->apakahApprover($user, $periode),
             'menungguVerifikasi' => $this->tugasPending->menungguVerifikasi($user, $periode),
             'hariTersisaTahunIni' => $hariTersisaTahunIni,
