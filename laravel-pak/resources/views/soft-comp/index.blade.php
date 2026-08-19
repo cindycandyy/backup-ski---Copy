@@ -14,7 +14,7 @@ $menu = [
     ['route' => 'soft-comp.master-soal.index', 'title' => 'Soal & Kategori', 'desc' => 'Kelola kategori kompetensi (Inti/Peran/Pendukung) beserta soal dan pilihan jawabannya.', 'icon' => '📝'],
     ['route' => 'soft-comp.standar.index', 'title' => 'Standar KKJ', 'desc' => 'Tentukan nilai standar tiap kompetensi untuk masing-masing jabatan.', 'icon' => '📋'],
     ['route' => 'soft-comp.status.index', 'title' => 'Status Penilaian', 'desc' => 'Pantau kelengkapan penilai per pegawai pada periode berjalan.', 'icon' => '📊'],
-    ['route' => 'penilaian-soft-comp.index', 'title' => 'Proses Penilaian', 'desc' => 'Isi penilaian untuk pegawai yang ditugaskan kepada Anda sebagai penilai.', 'icon' => '✍️'],
+    ['route' => 'soft-comp.penilaian.index', 'title' => 'Proses Penilaian', 'desc' => 'Isi penilaian untuk pegawai yang ditugaskan kepada Anda sebagai penilai.', 'icon' => '✍️'],
     ['route' => 'soft-comp.hasil.index', 'title' => 'Hasil Penilaian', 'desc' => 'Rekap nilai KKJ per pegawai, termasuk export PDF/Excel.', 'icon' => '📈'],
 ];
 @endphp

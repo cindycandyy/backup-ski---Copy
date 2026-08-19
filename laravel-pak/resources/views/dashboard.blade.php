@@ -58,7 +58,7 @@
             <p class="text-sm text-slate-500 mt-1">
                 {{ $tugasSoftCompBelumSelesai > 0 ? 'penilaian belum Anda selesaikan periode ' . $periode : 'Semua penilaian periode ' . $periode . ' sudah selesai' }}
             </p>
-            <a href="{{ route('penilaian-soft-comp.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Tugas</a>
+            <a href="{{ route('soft-comp.penilaian.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Tugas</a>
         </div>
 
         @if($isApprover)
@@ -107,7 +107,7 @@
 $menuIndividu = [
     ['route' => 'kpi.index', 'title' => 'KPI Karyawan', 'desc' => 'Isi dan pantau capaian KPI individu per kuartal.', 'icon' => '📊'],
     ['route' => 'ski.penilaian.index', 'title' => 'SKI', 'desc' => 'Beri penilaian ke rekan kerja dari berbagai peran & jenjang.', 'icon' => '🤝'],
-    ['route' => 'penilaian-soft-comp.index', 'title' => 'Soft Competency (KKJ)', 'desc' => 'Beri penilaian kompetensi ke rekan kerja yang ditugaskan kepada Anda.', 'icon' => '✍️'],
+    ['route' => 'soft-comp.penilaian.index', 'title' => 'Soft Competency (KKJ)', 'desc' => 'Beri penilaian kompetensi ke rekan kerja yang ditugaskan kepada Anda.', 'icon' => '✍️'],
     ['title' => 'HardComp', 'desc' => 'Kerjakan soal penilaian dalam batas waktu yang ditentukan.', 'icon' => '📝', 'disabled' => true],
 ];
 $menuUtamaAdmin = [

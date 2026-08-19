@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanSoalSoftCompRequest;
 use App\Models\JawabanSoftComp;
+use App\Models\PenilaianDetailSoftComp;
 use App\Models\SoalSoftComp;
 use App\Models\TipeSoftComp;
 use Illuminate\Http\JsonResponse;
@@ -129,7 +130,17 @@ class SoalSoftCompController extends Controller
 
     public function destroy(SoalSoftComp $soal): JsonResponse
     {
-        // jawaban_soft_comp & standar_soft_comp ikut terhapus lewat cascadeOnDelete.
+        // jawaban_soft_comp & standar_soft_comp ikut terhapus lewat cascadeOnDelete, tapi
+        // penilaian_detail_soft_comp & hasil_penilaian_soft_comp TIDAK cascade (snapshot data
+        // penilaian yang sudah berjalan) -- soal yang sudah dipakai penilaian ditolak dulu,
+        // supaya tidak jatuh ke QueryException FK mentah. Pola sama dgn destroyTipe() di atas.
+        if (PenilaianDetailSoftComp::where('soal_soft_comp_id', $soal->id)->exists()) {
+            return response()->json([
+                'pesan' => 'gagal',
+                'error' => 'Soal ini sudah dipakai dalam penilaian, tidak dapat dihapus.',
+            ], 422);
+        }
+
         $soal->delete();
 
         return response()->json(['pesan' => 'berhasil']);

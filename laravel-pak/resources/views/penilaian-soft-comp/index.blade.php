@@ -36,8 +36,8 @@
 <script>
 const CSRF_TOKEN = '{{ csrf_token() }}';
 const ROUTE = {
-    data: "{{ route('penilaian-soft-comp.data') }}",
-    mulai: "{{ route('penilaian-soft-comp.mulai') }}",
+    data: "{{ route('soft-comp.penilaian.data') }}",
+    mulai: "{{ route('soft-comp.penilaian.mulai') }}",
     showBase: "{{ url('/penilaian-soft-comp') }}",
 };
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanSoalSkiRequest;
 use App\Models\JawabanSki;
+use App\Models\PenilaianDetailSki;
 use App\Models\SoalSki;
 use App\Models\TipeSki;
 use Illuminate\Http\JsonResponse;
@@ -64,6 +65,16 @@ class MasterSoalSkiController extends Controller
     {
         if (! $request->user()->hasRole('admin')) {
             abort(403, 'Hanya admin yang dapat menghapus soal.');
+        }
+
+        // penilaian_detail_ski tidak cascade dari soal_ski (snapshot data penilaian yang
+        // sudah berjalan) -- soal yang sudah dipakai penilaian ditolak dulu, supaya tidak
+        // jatuh ke QueryException FK mentah.
+        if (PenilaianDetailSki::where('soal_ski_id', $soal->id)->exists()) {
+            return response()->json([
+                'pesan' => 'gagal',
+                'error' => 'Soal ini sudah dipakai dalam penilaian, tidak dapat dihapus.',
+            ], 422);
         }
 
         $soal->delete();

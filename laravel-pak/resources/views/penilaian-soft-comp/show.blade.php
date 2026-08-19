@@ -6,7 +6,7 @@
 <div class="card">
     <div class="card-header flex items-center justify-between">
         <span>Isi Penilaian Soft Competency (KKJ)</span>
-        <a href="{{ route('penilaian-soft-comp.index') }}" class="btn-secondary btn-sm">Kembali ke Daftar Tugas</a>
+        <a href="{{ route('soft-comp.penilaian.index') }}" class="btn-secondary btn-sm">Kembali ke Daftar Tugas</a>
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
@@ -24,10 +24,10 @@
 const CSRF_TOKEN = '{{ csrf_token() }}';
 const IDPENILAIAN = {{ $penilaian->idpenilaian }};
 const ROUTE = {
-    soal: "{{ route('penilaian-soft-comp.soal', $penilaian->idpenilaian) }}",
-    jawabanStore: "{{ route('penilaian-soft-comp.jawaban.store', $penilaian->idpenilaian) }}",
-    submit: "{{ route('penilaian-soft-comp.submit', $penilaian->idpenilaian) }}",
-    index: "{{ route('penilaian-soft-comp.index') }}",
+    soal: "{{ route('soft-comp.penilaian.soal', $penilaian->idpenilaian) }}",
+    jawabanStore: "{{ route('soft-comp.penilaian.jawaban.store', $penilaian->idpenilaian) }}",
+    submit: "{{ route('soft-comp.penilaian.submit', $penilaian->idpenilaian) }}",
+    index: "{{ route('soft-comp.penilaian.index') }}",
 };
 
 function escapeHtml(text){

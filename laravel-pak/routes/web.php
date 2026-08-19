@@ -188,7 +188,9 @@ Route::middleware('auth')->group(function () {
     });
 
     // Alur penilai Soft Competency (role:user,admin -- pegawai biasa bisa jadi penilai).
-    Route::middleware('role:user,admin')->prefix('penilaian-soft-comp')->name('penilaian-soft-comp.')->group(function () {
+    // URL path tetap /penilaian-soft-comp (di luar prefix admin-only soft-comp di atas),
+    // tapi nama route disamakan pola soft-comp.* spy konsisten dgn sub-modul lain.
+    Route::middleware('role:user,admin')->prefix('penilaian-soft-comp')->name('soft-comp.penilaian.')->group(function () {
         Route::get('/', [PenilaianSoftCompController::class, 'index'])->name('index');
         Route::get('/data', [PenilaianSoftCompController::class, 'dataTugas'])->name('data');
         Route::post('/mulai', [PenilaianSoftCompController::class, 'mulai'])->name('mulai');

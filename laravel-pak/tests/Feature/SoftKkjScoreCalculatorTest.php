@@ -63,12 +63,10 @@ class SoftKkjScoreCalculatorTest extends TestCase
         PenilaianDetailSoftComp::create([
             'penilaian_soft_comp_id' => $penilaian->idpenilaian,
             'soal_soft_comp_id' => $soal->id,
-            'jawaban_soft_comp_id' => JawabanSoftComp::create([
-                'soal_soft_comp_id' => $soal->id,
-                'jawaban' => 'Opsi',
-                'bobot' => $bobot,
-                'nourut' => 5 - $bobot,
-            ])->id,
+            'jawaban_soft_comp_id' => JawabanSoftComp::updateOrCreate(
+                ['soal_soft_comp_id' => $soal->id, 'bobot' => $bobot],
+                ['jawaban' => 'Opsi', 'nourut' => 5 - $bobot]
+            )->id,
             'bobot' => $bobot,
         ]);
     }
@@ -160,5 +158,97 @@ class SoftKkjScoreCalculatorTest extends TestCase
     {
         $calc = new SoftKkjScoreCalculator(new \App\Services\OutlierCalculator);
         $this->assertNull($calc->nilaiAkhir('TP99999', now()->year));
+    }
+
+    /**
+     * Titik batas OutlierCalculator::MIN_PENILAI_UNTUK_TRIM=4 -- di n=4, trimming SUDAH aktif
+     * (beda dari n=3 yang selalu rata-rata polos). Sengaja pakai 4 penilai bulat sepakat + 1
+     * yang menyimpang tidak ada di sini (itu wilayah OutlierCalculatorTest); di sini cukup
+     * pastikan agregasi Soft Comp benar-benar memakai SEMUA 4 nilai dari 4 sesi penilai
+     * berbeda (bukan cuma 1 sesi seperti test lain), karena PenilaiSoftComp mendukung s.d. 8
+     * slot dan kasus multi-penilai adalah jalur utama modul ini.
+     */
+    public function test_agregasi_dengan_tepat_4_penilai(): void
+    {
+        $jabatan = $this->buatJabatan();
+        $dinilai = User::factory()->create(['akses' => 'user', 'jabatan_id' => $jabatan->id]);
+        $penilai = User::factory()->count(4)->create(['akses' => 'user']);
+        $periode = now()->year;
+        $soal = $this->buatSoal(std: 4, jabatanId: $jabatan->id);
+
+        PenilaiSoftComp::create([
+            'nik' => $dinilai->nik,
+            'periode' => $periode,
+            'penilai_1' => $penilai[0]->nik,
+            'penilai_2' => $penilai[1]->nik,
+            'penilai_3' => $penilai[2]->nik,
+            'penilai_4' => $penilai[3]->nik,
+        ]);
+
+        // 3 penilai sepakat di bobot 3, 1 menyimpang ke 4 -- persis kasus pembeda outlier
+        // ±0.5 di OutlierCalculatorTest, tapi di sini diverifikasi lewat jalur agregasi
+        // Soft Comp yang sesungguhnya (multi-sesi nyata, bukan array literal).
+        foreach ([3, 3, 3, 4] as $i => $bobot) {
+            $this->buatSesiSelesai($penilai[$i]->nik, $dinilai->nik, $periode, $soal, $bobot);
+        }
+
+        (new SoftKkjScoreCalculator(new \App\Services\OutlierCalculator))->agregasi($dinilai->nik, $periode);
+
+        $hasil = HasilPenilaianSoftComp::where('nik', $dinilai->nik)->first();
+        $this->assertNotNull($hasil);
+        // rataTanpaOutlier([3,3,3,4]) di n=4 (>=MIN_PENILAI_UNTUK_TRIM): IQR=0 (q1=q3=3),
+        // toleransi ±0.5 -> batas [2.5,3.5], nilai 4 dibuang -> rerata = 3.0 (bukan 3.25 polos).
+        $this->assertEqualsWithDelta(3.0, $hasil->rerata_soal, 0.001);
+        $this->assertEqualsWithDelta(3.0, $hasil->kkj_soal, 0.001);
+    }
+
+    /**
+     * StandarSoftComp::berlaku() (dipakai agregasi()) memfilter std>0 di level query, jadi
+     * soal dengan std=0 tidak pernah masuk hitungan sama sekali -- bukan kkj_soal=0, tapi
+     * soal itu di-exclude total dari hasil_penilaian_soft_comp, walau penilai sudah menjawabnya.
+     * Ini perilaku yang disengaja (scope berlaku() dipakai di banyak tempat lain untuk aturan
+     * yang sama: "std=0 = tidak berlaku utk jabatan ini"), diverifikasi di sini supaya
+     * regresi kalau suatu saat scope-nya dilepas dari agregasi() langsung ketahuan.
+     */
+    public function test_soal_dengan_std_nol_dikecualikan_dari_hasil(): void
+    {
+        $jabatan = $this->buatJabatan();
+        $dinilai = User::factory()->create(['akses' => 'user', 'jabatan_id' => $jabatan->id]);
+        $penilai1 = User::factory()->create(['akses' => 'user']);
+        $periode = now()->year;
+
+        $soalBerlaku = $this->buatSoal(std: 4, jabatanId: $jabatan->id);
+        $soalTidakBerlaku = $this->buatSoal(std: 0, jabatanId: $jabatan->id);
+
+        PenilaiSoftComp::create(['nik' => $dinilai->nik, 'periode' => $periode, 'penilai_1' => $penilai1->nik]);
+
+        $penilaian = PenilaianSoftComp::create([
+            'nikpenilai' => $penilai1->nik,
+            'nik' => $dinilai->nik,
+            'tgl' => now(),
+            'status' => 'selesai',
+            'periode' => $periode,
+            'tersimpan' => 'y',
+        ]);
+
+        foreach ([[$soalBerlaku, 4], [$soalTidakBerlaku, 4]] as [$soal, $bobot]) {
+            PenilaianDetailSoftComp::create([
+                'penilaian_soft_comp_id' => $penilaian->idpenilaian,
+                'soal_soft_comp_id' => $soal->id,
+                'jawaban_soft_comp_id' => JawabanSoftComp::create([
+                    'soal_soft_comp_id' => $soal->id,
+                    'jawaban' => 'Opsi',
+                    'bobot' => $bobot,
+                    'nourut' => 5 - $bobot,
+                ])->id,
+                'bobot' => $bobot,
+            ]);
+        }
+
+        (new SoftKkjScoreCalculator(new \App\Services\OutlierCalculator))->agregasi($dinilai->nik, $periode);
+
+        $hasil = HasilPenilaianSoftComp::where('nik', $dinilai->nik)->get();
+        $this->assertCount(1, $hasil, 'Hanya soal std>0 yang boleh masuk hasil.');
+        $this->assertSame($soalBerlaku->id, $hasil->first()->soal_soft_comp_id);
     }
 }
