@@ -234,6 +234,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/data', [KenalKaryawanController::class, 'data'])->name('data');
             Route::get('/opsi', [KenalKaryawanController::class, 'getOpsiKaryawan'])->name('opsi');
             Route::get('/eligible/{nik}', [KenalKaryawanController::class, 'eligible'])->name('eligible');
+            Route::get('/ringkasan/{nik}', [KenalKaryawanController::class, 'ringkasanPenilai'])->name('ringkasan');
             Route::post('/', [KenalKaryawanController::class, 'store'])->name('store');
             Route::delete('/{kenalKaryawan}', [KenalKaryawanController::class, 'destroy'])->name('destroy');
         });

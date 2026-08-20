@@ -4,7 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SimpanKenalKaryawanRequest;
+use App\Models\AtasanKaryawan;
 use App\Models\KenalKaryawan;
+use App\Models\PenilaiSoftComp;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
@@ -73,6 +76,94 @@ class KenalKaryawanController extends Controller
             'nama' => $target->nama,
             'eligible' => $eligible,
         ]);
+    }
+
+    /**
+     * Ringkasan lengkap "orang ini bisa/sudah menilai siapa saja", dikelompokkan Atasan /
+     * Rekan Departemen / Rekan Lintas Departemen (1 Direktorat), plus penanda mana yang sudah
+     * benar-benar jadi assignment aktual di periode aktif (bukan cuma eligible di atas kertas).
+     */
+    public function ringkasanPenilai(string $nik): JsonResponse
+    {
+        $target = User::with('departemenRef.direktorat')->where('nik', $nik)->first();
+
+        if (! $target) {
+            return response()->json(['status' => 'not_found'], 404);
+        }
+
+        $periode = (int) Setting::get('periode_aktif', (string) now()->year);
+
+        $nikSudahDiassign = $this->nikSudahDiassign($nik, $periode);
+
+        $atasanNik = AtasanKaryawan::where('karyawan_nik', $nik)->where('periode', $periode)->pluck('atasan_nik');
+
+        $kandidatLain = User::where('aktif', true)
+            ->where('akses', '!=', 'admin')
+            ->where('nik', '!=', $nik)
+            ->orderBy('nama')
+            ->get(['nik', 'nama', 'departemen', 'departemen_id']);
+
+        $atasan = [];
+        $satuDepartemen = [];
+        $lintasDepartemen = [];
+
+        foreach ($kandidatLain as $u) {
+            $baris = [
+                'nik' => $u->nik,
+                'nama' => $u->nama,
+                'departemen' => $u->departemen,
+                'sudah_diassign' => in_array($u->nik, $nikSudahDiassign, true),
+            ];
+
+            if ($atasanNik->contains($u->nik)) {
+                $atasan[] = $baris;
+
+                continue;
+            }
+
+            if ($u->departemen_id === $target->departemen_id) {
+                $satuDepartemen[] = $baris;
+
+                continue;
+            }
+
+            if (KenalKaryawan::kenal($nik, $u->nik)) {
+                $lintasDepartemen[] = $baris;
+            }
+        }
+
+        return response()->json([
+            'status' => 'ok',
+            'nik' => $target->nik,
+            'nama' => $target->nama,
+            'departemen' => $target->departemen,
+            'direktorat' => $target->departemenRef?->direktorat?->nama,
+            'periode' => $periode,
+            'atasan' => $atasan,
+            'satu_departemen' => $satuDepartemen,
+            'lintas_departemen' => $lintasDepartemen,
+        ]);
+    }
+
+    /**
+     * @return array<int, string> daftar NIK yang benar-benar ter-assign jadi PENILAI $nik
+     *                            (muncul di salah satu slot penilai_1..8 pada baris
+     *                            PenilaiSoftComp milik $nik) di periode aktif -- bukan
+     *                            sekadar eligible di atas kertas.
+     */
+    private function nikSudahDiassign(string $nik, int $periode): array
+    {
+        $row = PenilaiSoftComp::where('nik', $nik)->where('periode', $periode)->first();
+
+        if (! $row) {
+            return [];
+        }
+
+        return collect(PenilaiSoftComp::SLOT_KEYS)
+            ->map(fn ($key) => $row->{$key})
+            ->filter()
+            ->values()
+            ->all();
     }
 
     public function store(SimpanKenalKaryawanRequest $request): JsonResponse

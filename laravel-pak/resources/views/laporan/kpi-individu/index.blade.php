@@ -200,7 +200,8 @@
                             <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
                         </button>
                         <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                            <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                            <li class="px-2 py-1.5" @click.stop><input type="text" x-model="cari" data-pak-dropdown-cari placeholder="Cari nama..." class="form-input !py-1 !text-sm" @keydown.stop></li>
+                            <template x-for="opt in opsiTersaring" :key="opt.value">
                                 <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
                             </template>
                         </ul>
@@ -236,7 +237,8 @@
                         <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
                     </button>
                     <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                        <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                        <li class="px-2 py-1.5" @click.stop><input type="text" x-model="cari" data-pak-dropdown-cari placeholder="Cari nama..." class="form-input !py-1 !text-sm" @keydown.stop></li>
+                        <template x-for="opt in opsiTersaring" :key="opt.value">
                             <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
                         </template>
                     </ul>

@@ -12,8 +12,10 @@
 @php
 $menu = [
     ['route' => 'master-data.pegawai.index', 'title' => 'Data Pegawai & Jabatan', 'desc' => 'Kelola data induk pegawai sekaligus daftar jabatan beserta jenjang senioritasnya.', 'icon' => '👤'],
+    ['route' => 'master-data.atasan-karyawan.index', 'title' => 'Assignment Atasan-Karyawan', 'desc' => 'Atur siapa jadi atasan siapa untuk approval KPI Individu.', 'icon' => '🧑‍💼'],
+    ['route' => 'master-data.kenal-karyawan.index', 'title' => 'Relasi Kenal Karyawan', 'desc' => 'Catat pasangan karyawan lintas departemen yang saling kenal, syarat jadi penilai Soft Comp.', 'icon' => '🤝'],
     ['route' => 'master-data.penilai-soft-comp.index', 'title' => 'Assignment Soft Comp', 'desc' => 'Atur sampai 8 penilai per pegawai untuk penilaian Soft Comp.', 'icon' => '🧑‍🤝‍🧑'],
-    ['route' => 'master-data.reset.index', 'title' => 'Reset Penilaian', 'desc' => 'Hapus data penilaian SoftComp untuk periode/departemen tertentu.', 'icon' => '♻️'],
+    ['route' => 'master-data.reset.index', 'title' => 'Reset Penilaian', 'desc' => 'Hapus data penilaian Soft Comp untuk periode/departemen tertentu.', 'icon' => '♻️'],
     ['route' => 'master-data.setting.index', 'title' => 'Setting', 'desc' => 'Atur periode & kuartal aktif, lengkap dengan ringkasan halaman yang terpengaruh.', 'icon' => '⚙️'],
 ];
 @endphp

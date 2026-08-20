@@ -35,6 +35,7 @@ Alpine.data('pakDropdown', function (selectId, placeholder) {
         value: '',
         label: '',
         options: [],
+        cari: '',
         init() {
             this.baca();
             this.$el.setAttribute('data-pak-dropdown', selectId);
@@ -49,8 +50,24 @@ Alpine.data('pakDropdown', function (selectId, placeholder) {
             var selected = select.options[select.selectedIndex];
             this.label = (selected && selected.value !== '') ? selected.textContent : '';
         },
+        // Filter opsi berdasarkan teks yang ditampilkan (nama duluan di sebagian besar
+        // halaman) -- supaya daftar panjang (mis. 233 karyawan) tidak harus discroll manual.
+        get opsiTersaring() {
+            var q = this.cari.trim().toLowerCase();
+            if (!q) return this.options;
+            return this.options.filter(function (o) {
+                return o.text.toLowerCase().indexOf(q) !== -1;
+            });
+        },
         toggle() {
             this.open = !this.open;
+            if (this.open) {
+                this.cari = '';
+                this.$nextTick(() => {
+                    var input = this.$el.querySelector('[data-pak-dropdown-cari]');
+                    if (input) input.focus();
+                });
+            }
         },
         pilih(value) {
             var select = document.getElementById(this.selectId);

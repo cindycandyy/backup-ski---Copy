@@ -13,7 +13,7 @@
 <div class="card mb-6">
     <div class="card-header">Cek: Siapa Bisa Menilai Siapa</div>
     <div class="card-body">
-        <p class="text-sm text-slate-500 mb-3">Pilih pegawai untuk melihat daftar kandidat penilai yang eligible (satu departemen otomatis, lintas departemen/direktorat mengikuti relasi kenal di bawah).</p>
+        <p class="text-sm text-slate-500 mb-3">Pilih pegawai untuk melihat daftar kandidat penilai, dikelompokkan Atasan &rarr; Rekan Departemen &rarr; Rekan Lintas Departemen (1 Direktorat). Badge <span class="badge-success">Sudah Ditugaskan</span> menandai yang benar-benar jadi penilai di periode aktif, bukan cuma eligible.</p>
         <div class="relative max-w-md" x-data="pakDropdown('f_cek_nik', '-- Pilih Pegawai --')" @click.outside="open = false">
             <select class="sr-only" id="f_cek_nik">
                 <option value="">-- Pilih Pegawai --</option>
@@ -22,7 +22,8 @@
                 <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
             </button>
             <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                <li class="px-2 py-1.5" @click.stop><input type="text" x-model="cari" data-pak-dropdown-cari placeholder="Cari nama..." class="form-input !py-1 !text-sm" @keydown.stop></li>
+                <template x-for="opt in opsiTersaring" :key="opt.value">
                     <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value); cekEligible(opt.value);" x-text="opt.text"></li>
                 </template>
             </ul>
@@ -65,7 +66,8 @@
                     <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
                 </button>
                 <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                    <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                    <li class="px-2 py-1.5" @click.stop><input type="text" x-model="cari" data-pak-dropdown-cari placeholder="Cari nama..." class="form-input !py-1 !text-sm" @keydown.stop></li>
+                    <template x-for="opt in opsiTersaring" :key="opt.value">
                         <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
                     </template>
                 </ul>
@@ -79,7 +81,8 @@
                     <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
                 </button>
                 <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                    <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                    <li class="px-2 py-1.5" @click.stop><input type="text" x-model="cari" data-pak-dropdown-cari placeholder="Cari nama..." class="form-input !py-1 !text-sm" @keydown.stop></li>
+                    <template x-for="opt in opsiTersaring" :key="opt.value">
                         <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
                     </template>
                 </ul>
@@ -105,6 +108,7 @@ const ROUTE = {
     store: "{{ route('master-data.kenal-karyawan.store') }}",
     base: "{{ url('/master-data/kenal-karyawan') }}",
     eligibleBase: "{{ url('/master-data/kenal-karyawan/eligible') }}",
+    ringkasanBase: "{{ url('/master-data/kenal-karyawan/ringkasan') }}",
 };
 
 function escapeHtml(text){
@@ -150,7 +154,7 @@ function muatOpsi(){
                 list.forEach(function(o){
                     var opt = document.createElement('option');
                     opt.value = o.nik;
-                    opt.textContent = o.nik + ' - ' + o.nama;
+                    opt.textContent = o.nama + ' (' + o.nik + ')';
                     select.appendChild(opt);
                 });
                 pakDropdownSync(id);
@@ -220,25 +224,71 @@ function muatOpsiCek(){
         });
 }
 
+function barisNama(o){
+    return '<li class="py-1.5 px-3 border-b border-slate-100 last:border-0">' +
+        '<span class="text-slate-800">'+escapeHtml(o.nama)+'</span> ' +
+        '<span class="text-slate-400 text-xs">('+o.nik+') &mdash; '+escapeHtml(o.departemen || '-')+'</span>' +
+        '</li>';
+}
+
+// Gabung 3 kategori jadi 1 daftar "Kandidat Lainnya" per grup, supaya tidak makin banyak
+// kotak kecil terpisah -- yang penting user tahu asal kategorinya, bukan tiap orang perlu
+// badge sendiri (24 badge identik cuma jadi noise, sudah dikomplain user).
+function kelompokHtml(judul, list, tampilkanKosong){
+    var jumlah = list.length;
+    if(jumlah === 0){
+        if(!tampilkanKosong) return '';
+        return '<div class="mb-3"><p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">'+judul+'</p>' +
+            '<p class="text-sm text-slate-400 italic px-1">Tidak ada.</p></div>';
+    }
+    var items = list.map(barisNama).join('');
+    return '<div class="mb-3">' +
+        '<p class="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1">'+judul+' <span class="font-normal normal-case">('+jumlah+')</span></p>' +
+        '<ul class="border border-slate-200 rounded-lg max-h-40 overflow-y-auto">'+items+'</ul>' +
+        '</div>';
+}
+
 function cekEligible(nik){
     var hasil = document.getElementById('hasilCekEligible');
     hasil.innerHTML = '';
     if(!nik) return;
 
-    fetch(ROUTE.eligibleBase + '/' + encodeURIComponent(nik), { headers: { 'Accept': 'application/json' } })
+    fetch(ROUTE.ringkasanBase + '/' + encodeURIComponent(nik), { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
             if(res.status !== 'ok'){ hasil.innerHTML = '<p class="text-sm text-red-600">Pegawai tidak ditemukan.</p>'; return; }
-            if(res.eligible.length === 0){
-                hasil.innerHTML = '<p class="text-sm text-amber-600">'+escapeHtml(res.nama)+' ('+res.nik+') belum punya kandidat penilai eligible. Tambahkan relasi kenal di bawah.</p>';
-                return;
-            }
-            var list = res.eligible.map(function(o){
-                return '<li class="py-1.5 px-3 border-b border-slate-100 last:border-0">'+escapeHtml(o.nama)+' ('+o.nik+') &mdash; '+escapeHtml(o.departemen || '-')+'</li>';
-            }).join('');
-            hasil.innerHTML =
-                '<p class="text-sm font-semibold text-slate-700 mb-2">'+res.eligible.length+' kandidat penilai eligible untuk '+escapeHtml(res.nama)+' ('+res.nik+'):</p>' +
-                '<ul class="border border-slate-200 rounded-lg max-h-72 overflow-y-auto">'+list+'</ul>';
+
+            var semua = res.atasan.concat(res.satu_departemen, res.lintas_departemen);
+            var ditugaskan = semua.filter(function(o){ return o.sudah_diassign; });
+            var eligibleSaja = {
+                atasan: res.atasan.filter(function(o){ return !o.sudah_diassign; }),
+                satu_departemen: res.satu_departemen.filter(function(o){ return !o.sudah_diassign; }),
+                lintas_departemen: res.lintas_departemen.filter(function(o){ return !o.sudah_diassign; }),
+            };
+
+            var header = '<div class="flex items-center justify-between mb-3">' +
+                '<p class="text-sm font-semibold text-slate-900">' +
+                    escapeHtml(res.nama)+' <span class="font-normal text-slate-400">('+res.nik+')</span> &mdash; '+escapeHtml(res.departemen || '-') +
+                    (res.direktorat ? ' &mdash; '+escapeHtml(res.direktorat) : '') +
+                '</p>' +
+                '<span class="badge-'+(ditugaskan.length >= 8 ? 'success' : 'secondary')+' text-xs">'+ditugaskan.length+'/8 slot penilai terisi &mdash; periode '+res.periode+'</span>' +
+                '</div>';
+
+            var bagianDitugaskan = '<div class="mb-4"><p class="text-sm font-semibold text-teal-700 mb-1">Penilai Aktif ('+ditugaskan.length+')</p>' +
+                (ditugaskan.length > 0
+                    ? '<ul class="border border-teal-200 bg-teal-50/50 rounded-lg max-h-48 overflow-y-auto">'+ditugaskan.map(barisNama).join('')+'</ul>'
+                    : '<p class="text-sm text-slate-400 italic px-1">Belum ada penilai ditugaskan untuk periode ini.</p>');
+            bagianDitugaskan += '</div>';
+
+            var bagianEligible = '<details class="group"><summary class="text-sm font-semibold text-slate-500 cursor-pointer select-none mb-2">' +
+                'Kandidat Lainnya (belum ditugaskan) <span class="text-slate-400 font-normal">&mdash; klik untuk lihat</span></summary>' +
+                '<div class="pl-1">' +
+                kelompokHtml('Atasan', eligibleSaja.atasan, true) +
+                kelompokHtml('Rekan Departemen', eligibleSaja.satu_departemen, true) +
+                kelompokHtml('Rekan Lintas Departemen (1 Direktorat)', eligibleSaja.lintas_departemen, true) +
+                '</div></details>';
+
+            hasil.innerHTML = header + bagianDitugaskan + bagianEligible;
         });
 }
 

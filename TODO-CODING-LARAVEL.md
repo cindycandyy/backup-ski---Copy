@@ -241,7 +241,11 @@ Ditemukan lewat audit menyeluruh setelah Irisan B selesai, membandingkan modul S
 
 - [x] ~~Label "SoftComp" di seluruh `resources/views/ski/*`~~ — **jadi tidak relevan**: dikonfirmasi user modul SKI sudah digantikan sepenuhnya oleh KPI Individu yang sekarang. Modul SKI **dihapus total** (lihat Irisan F), bukan direname.
 - [x] **[DIKONFIRMASI BISNIS]** `StandarSoftComp` TIDAK punya approve/unapprove per pegawai (beda dari `StandarPegSki.app` di SKI) — dikonfirmasi user ke SDM/atasan: **memang sengaja begitu, bukan kekurangan**. Tidak perlu ditambah. Catatan jadi tidak relevan lagi karena modul SKI sendiri sedang dihapus (lihat Irisan F).
-- [ ] Endpoint `show` polos untuk 1 soal (spt `ski.master-soal.show`) belum ada padanannya di Soft Comp — kemungkinan sudah ke-cover oleh `soft-comp.master-soal.jawaban.data` (soal+jawaban sekaligus), perlu dicek lagi apakah UI benar-benar butuh endpoint terpisah sebelum dianggap gap.
+- [x] ~~Endpoint `show` polos untuk 1 soal di Soft Comp~~ — **dicek, bukan gap**: grep seluruh
+  codebase (routes, views, JS) tidak menemukan satu pun pemanggil `master-soal.show` untuk Soft
+  Comp. `soft-comp.master-soal.jawaban.data` (soal+jawaban sekaligus) sudah mencukupi kebutuhan
+  UI yang ada. Tidak perlu dibangun. (Referensi `ski.master-soal.show` di catatan lama sudah
+  tidak relevan juga krn modul SKI dihapus, lihat Irisan F.)
 - [x] ~~Fitur "Generate Penilai" otomatis (bulk-assign)~~ — **selesai, lihat Irisan E**: `softcomp:generate-penilai`. SKI (`generate_penilai_bulk.php` legacy) masih belum di-port, tetap dicatat sbg item terbuka terpisah kalau dibutuhkan nanti.
 
 ### Irisan D (selesai + teruji) — Data pegawai asli + Standar KKJ lengkap
