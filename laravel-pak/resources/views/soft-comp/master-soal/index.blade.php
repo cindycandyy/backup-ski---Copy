@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Soal & Kategori Soft Competency - PAK Laravel')
+@section('title', 'Soal & Kategori Soft Comp - PAK Laravel')
 
-@section('page-title', 'Soal & Kategori Soft Competency')
+@section('page-title', 'Soal & Kategori Soft Comp')
 @section('page-actions')
-    <a href="{{ route('soft-comp.index') }}" class="btn-secondary btn-sm">Kembali ke Soft Competency</a>
+    <a href="{{ route('soft-comp.index') }}" class="btn-secondary btn-sm">Kembali ke Soft Comp</a>
     {{-- Label & aksi mengikuti tab aktif; pakai $store karena section ini di luar card-body. --}}
     <button type="button" class="btn-success btn-sm"
             @click="$store.tabSoftComp.aktif === 'soal' ? bukaTambahSoal() : bukaTambahTipe()"
@@ -32,12 +32,7 @@
         {{-- Tab Soal --}}
         <div x-show="$store.tabSoftComp.aktif === 'soal'">
             <div id="kontrolSoal"></div>
-            <div class="overflow-x-auto">
-            <table class="table-modern" style="width:100%">
-                <thead><tr><th>No</th><th>Kompetensi</th><th>Soal</th><th>Kategori</th><th>Jawaban</th><th class="w-24">Aksi</th></tr></thead>
-                <tbody id="bodySoal"></tbody>
-            </table>
-            </div>
+            <div id="bodySoal" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
             <div id="navSoal"></div>
         </div>
 
@@ -51,7 +46,7 @@
             </table>
             </div>
             <div id="navTipe"></div>
-            <p class="text-xs text-slate-500 mt-3">Soal berkategori <strong>Kompetensi Inti</strong> otomatis tercentang untuk semua jabatan saat menyusun Standar KKJ.</p>
+            <p class="text-xs text-slate-500 mt-3">Soal berkategori <strong>Kompetensi Inti</strong> otomatis tercentang untuk semua jabatan saat menyusun Standar Soft Comp.</p>
         </div>
     </div>
 </div>
@@ -70,7 +65,7 @@
             <div>
                 <label class="form-label">Nama Kompetensi</label>
                 <input class="form-input" id="f_kompetensi" type="text" placeholder="Contoh: Stakeholder Satisfaction (SS)" required>
-                <p class="text-xs text-slate-500 mt-1">Nama singkat yang tampil di tabel Standar KKJ.</p>
+                <p class="text-xs text-slate-500 mt-1">Nama singkat yang tampil di tabel Standar Soft Comp.</p>
             </div>
             <div class="relative" x-data="pakDropdown('f_tipe_soft_comp_id', '-- Pilih Kategori --')" @click.outside="open = false">
                 <label class="form-label">Kategori</label>
@@ -102,9 +97,9 @@
                  opsi jawabannya adalah satu objek yang sama, jadi cukup satu pintu masuk. --}}
             <div class="pt-4 border-t border-slate-200">
                 <h6 class="font-semibold text-slate-900 mb-1">Pilihan Jawaban</h6>
-                <p class="text-xs text-slate-500 mb-3">Empat pilihan skala yang dibaca penilai, dari nilai tertinggi ke terendah.</p>
+                <p class="text-xs text-slate-500 mb-3">Enam pilihan skala yang dibaca penilai, dari nilai tertinggi ke terendah.</p>
                 <div class="space-y-3">
-                    @foreach([4 => 'Bobot 4 (tertinggi)', 3 => 'Bobot 3', 2 => 'Bobot 2', 1 => 'Bobot 1 (terendah)'] as $bobot => $labelBobot)
+                    @foreach([5 => 'Bobot 5 (tertinggi)', 4 => 'Bobot 4', 3 => 'Bobot 3', 2 => 'Bobot 2', 1 => 'Bobot 1', 0 => 'Bobot 0 (terendah)'] as $bobot => $labelBobot)
                     <div>
                         <label class="form-label">{{ $labelBobot }}</label>
                         <input class="form-input" id="f_jawab_{{ $bobot }}" type="text" required>
@@ -185,27 +180,33 @@ const tabelSoal = pakTabel({
     body: 'bodySoal',
     kontrol: 'kontrolSoal',
     navigasi: 'navSoal',
-    kolom: 6,
+    kolom: 1,
     kosong: 'Belum ada soal',
-    baris: function(s, i){
-        var tr = document.createElement('tr');
-        var badgeJawaban = s.jumlah_jawaban === 4
+    kosongBaris: function(pesan){
+        return '<div class="col-span-full text-center text-muted py-10">' + pesan + '</div>';
+    },
+    baris: function(s){
+        var badgeJawaban = s.jumlah_jawaban === 6
             ? '<span class="badge-success">Lengkap</span>'
-            : '<span class="badge-warning">' + s.jumlah_jawaban + '/4</span>';
-        tr.innerHTML =
-            '<td>'+(i+1)+'</td>' +
-            '<td class="font-medium">'+escapeHtml(s.kompetensi)+'</td>' +
-            '<td class="text-slate-600" title="'+escapeHtml(s.deskripsi)+'">'+escapeHtml(potong(s.deskripsi, 70))+'</td>' +
-            '<td>'+escapeHtml(s.tipe)+'</td>' +
-            '<td>'+badgeJawaban+'</td>' +
-            '<td></td>';
-        var aksi = tr.querySelector('td:last-child');
-        aksi.className = 'flex gap-1';
+            : '<span class="badge-warning">' + s.jumlah_jawaban + '/6</span>';
+
+        var div = document.createElement('div');
+        div.className = 'card p-4 flex flex-col gap-2';
+        div.innerHTML =
+            '<div class="flex items-start justify-between gap-2">' +
+                '<span class="badge-info">' + escapeHtml(s.tipe) + '</span>' +
+                badgeJawaban +
+            '</div>' +
+            '<p class="font-semibold text-slate-900">' + escapeHtml(s.kompetensi) + '</p>' +
+            '<p class="text-sm text-slate-500" title="' + escapeHtml(s.deskripsi) + '">' + escapeHtml(potong(s.deskripsi, 90)) + '</p>' +
+            '<div class="flex gap-1 mt-auto pt-2 border-t border-slate-100"></div>';
+
+        var aksi = div.querySelector('.mt-auto');
         aksi.append(
-            pakTombolIkon('edit', 'Edit', function(){ bukaEditSoal(s); }),
-            pakTombolIkon('hapus', 'Hapus', function(){ hapusSoal(s.id); })
+            pakTombolIkon('edit', 'Edit', function(){ bukaEditSoal(s); }, 'Edit'),
+            pakTombolIkon('hapus', 'Hapus', function(){ hapusSoal(s.id); }, 'Hapus')
         );
-        return tr;
+        return div;
     },
 });
 
@@ -216,7 +217,7 @@ function loadSoal(){
 }
 
 function kosongkanJawaban(){
-    [1,2,3,4].forEach(function(b){ document.getElementById('f_jawab_' + b).value = ''; });
+    [0,1,2,3,4,5].forEach(function(b){ document.getElementById('f_jawab_' + b).value = ''; });
 }
 
 function bukaTambahSoal(){
@@ -247,7 +248,7 @@ function bukaEditSoal(s){
         .then(r => r.json())
         .then(res => {
             if(res.pesan !== 'berhasil') return;
-            [1,2,3,4].forEach(function(b){
+            [0,1,2,3,4,5].forEach(function(b){
                 document.getElementById('f_jawab_' + b).value = res.jawaban[b] || '';
             });
         });
@@ -264,11 +265,11 @@ function bukaEditSoal(s){
 function simpanSoal(){
     kosongkanPesan('pesanSoal');
 
-    var jawaban = [1,2,3,4].map(function(b){
+    var jawaban = [0,1,2,3,4,5].map(function(b){
         return document.getElementById('f_jawab_' + b).value.trim();
     });
     if(jawaban.some(function(t){ return t === ''; })){
-        tampilkanError('pesanSoal', 'Semua 4 pilihan jawaban wajib diisi.');
+        tampilkanError('pesanSoal', 'Semua 6 pilihan jawaban wajib diisi.');
         return;
     }
 
@@ -295,7 +296,7 @@ function simpanSoal(){
 
 function simpanJawabanSoal(soalId){
     var body = new URLSearchParams();
-    [1,2,3,4].forEach(function(b){
+    [0,1,2,3,4,5].forEach(function(b){
         body.append('jawab[' + b + ']', document.getElementById('f_jawab_' + b).value);
     });
 
@@ -311,7 +312,7 @@ function simpanJawabanSoal(soalId){
 }
 
 function hapusSoal(id){
-    pakKonfirmasi('Yakin ingin menghapus soal ini? Pilihan jawaban dan standar KKJ yang memakainya ikut terhapus.', function(){
+    pakKonfirmasi('Yakin ingin menghapus soal ini? Pilihan jawaban dan standar Soft Comp yang memakainya ikut terhapus.', function(){
         kosongkanPesan('pesanHalaman');
         tanganiResponse(
             fetch(ROUTE_SOAL.base + '/' + id, {

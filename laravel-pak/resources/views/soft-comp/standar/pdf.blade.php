@@ -1,6 +1,6 @@
 @extends('layouts.pdf')
 
-@section('judul', 'Standar KKJ Soft Competency')
+@section('judul', 'Standar Soft Comp')
 @section('sub', $departemen ? 'Departemen '.$departemen : 'Semua Departemen')
 
 @section('tabel')
@@ -26,7 +26,7 @@
             <td class="center"><b>{{ $r['std'] }}</b></td>
         </tr>
         @empty
-        <tr><td colspan="6" class="center">Belum ada standar KKJ yang tersimpan.</td></tr>
+        <tr><td colspan="6" class="center">Belum ada standar Soft Comp yang tersimpan.</td></tr>
         @endforelse
     </tbody>
 </table>

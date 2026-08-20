@@ -1,6 +1,6 @@
 @extends('layouts.pdf')
 
-@section('judul', 'Hasil Penilaian Soft Competency (KKJ)')
+@section('judul', 'Hasil Penilaian Soft Comp')
 @section('sub', 'Periode '.$periode.($departemen ? ' — Departemen '.$departemen : ' — Semua Departemen'))
 
 @section('tabel')
@@ -13,7 +13,7 @@
             <th>Jabatan</th>
             <th>Departemen</th>
             <th class="center">Rata-rata</th>
-            <th class="center">Nilai KKJ</th>
+            <th class="center">Nilai Soft Comp</th>
             <th class="center">PAK 20%</th>
             <th class="center">Grade</th>
         </tr>

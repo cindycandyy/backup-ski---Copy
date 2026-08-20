@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Status Penilaian Soft Competency - PAK Laravel')
+@section('title', 'Status Penilaian Soft Comp - PAK Laravel')
 
-@section('page-title', 'Status Penilaian Soft Competency')
+@section('page-title', 'Status Penilaian Soft Comp')
 @section('page-subtitle', 'Pantau kelengkapan penilai yang ditugaskan untuk tiap pegawai pada periode berjalan.')
 @section('page-actions')
-    <a href="{{ route('soft-comp.index') }}" class="btn-secondary btn-sm">Kembali ke Soft Competency</a>
+    <a href="{{ route('soft-comp.index') }}" class="btn-secondary btn-sm">Kembali ke Soft Comp</a>
 @endsection
 
 @section('content')
@@ -42,16 +42,10 @@
             </div>
         </div>
 
-        {{-- Disampaikan terus terang: form pengisian nilainya memang belum ada, jadi kolom
-             "Sudah Menilai" belum bisa menampilkan angka yang sebenarnya. --}}
-        <p class="rounded-lg border border-amber-200 bg-amber-50 text-amber-800 px-4 py-3 text-xs mb-4">
-            Kolom <strong>Sudah Menilai</strong> masih menampilkan 0 karena form pengisian nilai Soft Competency belum dibangun &mdash; menunggu review aturan perhitungan nilai bersama tim SDM. Kolom <strong>Jumlah Penilai</strong> sudah menampilkan data sebenarnya dari Assignment Soft Competency.
-        </p>
-
         <div id="kontrolStatus"></div>
         <div class="overflow-x-auto">
         <table class="table-modern" style="width:100%">
-            <thead><tr><th>No</th><th>Pegawai</th><th>Jabatan</th><th>Departemen</th><th>Jumlah Penilai</th><th>Sudah Menilai</th><th>Status</th></tr></thead>
+            <thead><tr><th>No</th><th>Pegawai</th><th>Jabatan</th><th>Departemen</th><th class="w-48">Kelengkapan Penilai</th><th>Status</th></tr></thead>
             <tbody id="bodyStatus"></tbody>
         </table>
         </div>
@@ -89,20 +83,24 @@ const tabelStatus = pakTabel({
     body: 'bodyStatus',
     kontrol: 'kontrolStatus',
     navigasi: 'navStatus',
-    kolom: 7,
+    kolom: 6,
     kosong: 'Belum ada data pegawai',
     baris: function(p, i){
         var tr = document.createElement('tr');
         var badge = p.status === 'siap'
             ? '<span class="badge-success whitespace-nowrap">Siap dinilai</span>'
             : '<span class="badge-warning whitespace-nowrap">Belum diatur</span>';
+        var persen = p.jumlah_penilai > 0 ? Math.round((p.sudah_menilai / p.jumlah_penilai) * 100) : 0;
+        var kelengkapan = p.jumlah_penilai > 0
+            ? '<div class="wizard-progress-track mb-1"><div class="wizard-progress-fill" style="width:'+persen+'%"></div></div>' +
+              '<span class="text-xs text-slate-500">'+p.sudah_menilai+' dari '+p.jumlah_penilai+' penilai submit</span>'
+            : '<span class="text-xs text-slate-400">Belum ada penilai diatur</span>';
         tr.innerHTML =
             '<td>'+(i+1)+'</td>' +
             '<td><div class="font-medium">'+escapeHtml(p.nama)+'</div><div class="text-xs text-slate-500">'+escapeHtml(p.nik)+'</div></td>' +
             '<td>'+escapeHtml(p.jabatan)+'</td>' +
             '<td>'+escapeHtml(p.departemen)+'</td>' +
-            '<td>'+p.jumlah_penilai+'</td>' +
-            '<td class="text-slate-400">'+p.sudah_menilai+'</td>' +
+            '<td>'+kelengkapan+'</td>' +
             '<td>'+badge+'</td>';
         return tr;
     },

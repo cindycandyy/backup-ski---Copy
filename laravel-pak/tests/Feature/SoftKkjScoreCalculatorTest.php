@@ -65,7 +65,7 @@ class SoftKkjScoreCalculatorTest extends TestCase
             'soal_soft_comp_id' => $soal->id,
             'jawaban_soft_comp_id' => JawabanSoftComp::updateOrCreate(
                 ['soal_soft_comp_id' => $soal->id, 'bobot' => $bobot],
-                ['jawaban' => 'Opsi', 'nourut' => 5 - $bobot]
+                ['jawaban' => 'Opsi', 'nourut' => 6 - $bobot]
             )->id,
             'bobot' => $bobot,
         ]);
@@ -89,24 +89,24 @@ class SoftKkjScoreCalculatorTest extends TestCase
         $this->assertSame(0, HasilPenilaianSoftComp::where('nik', $dinilai->nik)->count());
     }
 
-    public function test_agregasi_menghitung_kkj_soal_dibatasi_maks_4(): void
+    public function test_agregasi_menghitung_kkj_soal_dibatasi_maks_5(): void
     {
         $jabatan = $this->buatJabatan();
         $dinilai = User::factory()->create(['akses' => 'user', 'jabatan_id' => $jabatan->id]);
         $penilai1 = User::factory()->create(['akses' => 'user']);
         $periode = now()->year;
-        // std rendah (2) supaya rerata/std*4 tembus di atas 4 dan harus dipangkas
+        // std rendah (2) supaya rerata/std*5 tembus di atas 5 dan harus dipangkas (5/2*5=12.5)
         $soal = $this->buatSoal(std: 2, jabatanId: $jabatan->id);
 
         PenilaiSoftComp::create(['nik' => $dinilai->nik, 'periode' => $periode, 'penilai_1' => $penilai1->nik]);
-        $this->buatSesiSelesai($penilai1->nik, $dinilai->nik, $periode, $soal, bobot: 4);
+        $this->buatSesiSelesai($penilai1->nik, $dinilai->nik, $periode, $soal, bobot: 5);
 
         (new SoftKkjScoreCalculator(new \App\Services\OutlierCalculator))->agregasi($dinilai->nik, $periode);
 
         $hasil = HasilPenilaianSoftComp::where('nik', $dinilai->nik)->first();
         $this->assertNotNull($hasil);
-        $this->assertSame(4.0, $hasil->kkj_soal);
-        $this->assertSame(4.0, $hasil->rerata_soal);
+        $this->assertSame(5.0, $hasil->kkj_soal);
+        $this->assertSame(5.0, $hasil->rerata_soal);
     }
 
     public function test_nilai_akhir_rata_rata_simpel_lintas_soal_dan_grade_sesuai_band(): void
@@ -116,8 +116,8 @@ class SoftKkjScoreCalculatorTest extends TestCase
         $penilai1 = User::factory()->create(['akses' => 'user']);
         $periode = now()->year;
 
-        $soal1 = $this->buatSoal(std: 4, jabatanId: $jabatan->id);
-        $soal2 = $this->buatSoal(std: 4, jabatanId: $jabatan->id);
+        $soal1 = $this->buatSoal(std: 5, jabatanId: $jabatan->id);
+        $soal2 = $this->buatSoal(std: 5, jabatanId: $jabatan->id);
 
         PenilaiSoftComp::create(['nik' => $dinilai->nik, 'periode' => $periode, 'penilai_1' => $penilai1->nik]);
 
@@ -138,7 +138,7 @@ class SoftKkjScoreCalculatorTest extends TestCase
                     'soal_soft_comp_id' => $soal->id,
                     'jawaban' => 'Opsi',
                     'bobot' => $bobot,
-                    'nourut' => 5 - $bobot,
+                    'nourut' => 6 - $bobot,
                 ])->id,
                 'bobot' => $bobot,
             ]);
@@ -147,10 +147,11 @@ class SoftKkjScoreCalculatorTest extends TestCase
         $calc = new SoftKkjScoreCalculator(new \App\Services\OutlierCalculator);
         $calc->agregasi($dinilai->nik, $periode);
 
-        // soal1: 4/4*4=4.0 ; soal2: 3/4*4=3.0 -> nilai_kkj = mean(4.0,3.0) = 3.5 -> band B (>3.2..3.6)
+        // soal1: 4/5*5=4.0 ; soal2: 3/5*5=3.0 -> nilai_kkj = mean(4.0,3.0) = 3.5 -> band D (<=3.5, MIN_C)
+        // MIN_C=3.5 pakai perbandingan '>' ketat, jadi 3.5 PAS TIDAK lolos C -> band D.
         $nilai = $calc->nilaiAkhir($dinilai->nik, $periode);
         $this->assertEqualsWithDelta(3.5, $nilai['nilai_kkj'], 0.001);
-        $this->assertSame('B', $nilai['grade']);
+        $this->assertSame('D', $nilai['grade']);
         $this->assertEqualsWithDelta(0.7, $nilai['pak_20'], 0.001);
     }
 
@@ -199,7 +200,8 @@ class SoftKkjScoreCalculatorTest extends TestCase
         // rataTanpaOutlier([3,3,3,4]) di n=4 (>=MIN_PENILAI_UNTUK_TRIM): IQR=0 (q1=q3=3),
         // toleransi ±0.5 -> batas [2.5,3.5], nilai 4 dibuang -> rerata = 3.0 (bukan 3.25 polos).
         $this->assertEqualsWithDelta(3.0, $hasil->rerata_soal, 0.001);
-        $this->assertEqualsWithDelta(3.0, $hasil->kkj_soal, 0.001);
+        // kkj_soal = rerata/std*5 = 3.0/4*5 = 3.75 (std soal ini = 4, bukan skala jawaban).
+        $this->assertEqualsWithDelta(3.75, $hasil->kkj_soal, 0.001);
     }
 
     /**
@@ -239,7 +241,7 @@ class SoftKkjScoreCalculatorTest extends TestCase
                     'soal_soft_comp_id' => $soal->id,
                     'jawaban' => 'Opsi',
                     'bobot' => $bobot,
-                    'nourut' => 5 - $bobot,
+                    'nourut' => 6 - $bobot,
                 ])->id,
                 'bobot' => $bobot,
             ]);

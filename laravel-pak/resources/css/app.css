@@ -289,6 +289,41 @@
         @apply w-16 h-16 rounded-full bg-teal-600 text-white flex items-center justify-center text-2xl font-bold;
     }
 
+    /* Progress bar wizard N-langkah (mis. form isi 21 soal Soft Comp) -- 1 bar kontinu,
+       beda dari .kpi-progress-4seg yang hardcoded 4 segmen terpisah (kuartal). Dipakai juga
+       sbg mini progress "X dari Y penilai submit" di halaman monitor status. */
+    .wizard-progress-track {
+        @apply w-full h-2 bg-slate-200 rounded-full overflow-hidden;
+    }
+    .wizard-progress-fill {
+        @apply h-full bg-teal-600 rounded-full transition-all duration-300;
+    }
+    .wizard-step-dot {
+        @apply w-2 h-2 rounded-full bg-slate-300 transition-colors cursor-pointer;
+    }
+    .wizard-step-dot.terjawab {
+        @apply bg-teal-600;
+    }
+    .wizard-step-dot.aktif {
+        @apply bg-teal-600 ring-4 ring-teal-100;
+    }
+
+    /* Kartu opsi jawaban wizard -- pengganti radio polos, seluruh area bisa diklik. */
+    .wizard-opsi {
+        @apply w-full text-left flex items-center gap-3 p-4 rounded-xl border-2 border-slate-200
+               bg-white transition-colors hover:border-teal-300 hover:bg-teal-50/50 cursor-pointer;
+    }
+    .wizard-opsi.terpilih {
+        @apply border-teal-600 bg-teal-50;
+    }
+    .wizard-opsi-bobot {
+        @apply shrink-0 w-8 h-8 rounded-full border-2 border-slate-300 text-slate-500 text-xs
+               font-bold flex items-center justify-center;
+    }
+    .wizard-opsi.terpilih .wizard-opsi-bobot {
+        @apply border-teal-600 bg-teal-600 text-white;
+    }
+
     /* Alias util teks umum -- dipakai di banyak view yang tadinya Bootstrap text-muted/text-danger */
     .text-muted {
         @apply text-slate-500;

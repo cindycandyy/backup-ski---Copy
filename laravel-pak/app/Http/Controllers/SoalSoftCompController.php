@@ -146,7 +146,7 @@ class SoalSoftCompController extends Controller
         return response()->json(['pesan' => 'berhasil']);
     }
 
-    /* ---------------- Jawaban (4 opsi skala sekaligus) ---------------- */
+    /* ---------------- Jawaban (6 opsi skala sekaligus) ---------------- */
 
     public function dataJawaban(SoalSoftComp $soal): JsonResponse
     {
@@ -164,24 +164,28 @@ class SoalSoftCompController extends Controller
     }
 
     /**
-     * Generate/replace 4 opsi skala 1-4 sekaligus -- pola sama dgn
-     * MasterSoalSkiController::simpanJawabanSkala (nourut = 5 - bobot).
+     * Generate/replace 6 opsi skala 0-5 sekaligus (dikonfirmasi dari data produksi asli:
+     * seluruh 21 soal KKJ punya tepat 6 opsi jawaban bobot 0-5). nourut = 6 - bobot
+     * (mapping {0..5}->{6..1}, nourut=1 tetap jawaban terbaik/bobot tertinggi -- pola
+     * sama arahnya dgn MasterSoalSkiController::simpanJawabanSkala, cuma skalanya beda).
      */
     public function simpanJawabanSkala(Request $request, SoalSoftComp $soal): JsonResponse
     {
         $validated = $request->validate([
+            'jawab.0' => ['required', 'string'],
             'jawab.1' => ['required', 'string'],
             'jawab.2' => ['required', 'string'],
             'jawab.3' => ['required', 'string'],
             'jawab.4' => ['required', 'string'],
+            'jawab.5' => ['required', 'string'],
         ], [
-            'jawab.*.required' => 'Semua 4 pilihan jawaban wajib diisi.',
+            'jawab.*.required' => 'Semua 6 pilihan jawaban wajib diisi.',
         ]);
 
         foreach ($validated['jawab'] as $bobot => $teks) {
             JawabanSoftComp::updateOrCreate(
                 ['soal_soft_comp_id' => $soal->id, 'bobot' => $bobot],
-                ['jawaban' => $teks, 'nourut' => 5 - $bobot]
+                ['jawaban' => $teks, 'nourut' => 6 - $bobot]
             );
         }
 

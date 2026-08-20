@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Standar KKJ - PAK Laravel')
+@section('title', 'Standar Soft Comp - PAK Laravel')
 
-@section('page-title', 'Standar KKJ')
+@section('page-title', 'Standar Soft Comp')
 @section('page-subtitle', 'Nilai standar yang diharapkan untuk tiap kompetensi per jabatan. Berlaku umum, tidak per periode.')
 @section('page-actions')
-    <a href="{{ route('soft-comp.index') }}" class="btn-secondary btn-sm">Kembali ke Soft Competency</a>
+    <a href="{{ route('soft-comp.index') }}" class="btn-secondary btn-sm">Kembali ke Soft Comp</a>
     <button type="button" class="btn-success btn-sm" onclick="bukaTambahStandar();">+ Tambah Standar</button>
 @endsection
 
@@ -56,7 +56,7 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
-        <h5 class="modal-title !font-semibold !text-slate-900">Tambah Standar KKJ</h5>
+        <h5 class="modal-title !font-semibold !text-slate-900">Tambah Standar Soft Comp</h5>
         <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5">
@@ -83,19 +83,19 @@
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <label class="form-label mb-0">Jabatan</label>
-                    <button type="button" class="text-xs text-teal-600 hover:underline" onclick="centangSemua('jabatan');">Pilih semua</button>
+                    <button type="button" class="btn-ikon-teks-edit" onclick="centangSemua('jabatan');">Pilih semua</button>
                 </div>
-                <div class="border border-slate-200 rounded-lg p-3 max-h-64 overflow-y-auto space-y-2" id="daftarJabatan">
-                    <p class="text-sm text-muted">Memuat...</p>
+                <div class="border border-slate-200 rounded-lg p-2 max-h-64 overflow-y-auto space-y-1" id="daftarJabatan">
+                    <p class="text-sm text-muted p-2">Memuat...</p>
                 </div>
             </div>
             <div>
                 <div class="flex items-center justify-between mb-2">
                     <label class="form-label mb-0">Soal / Kompetensi</label>
-                    <button type="button" class="text-xs text-teal-600 hover:underline" onclick="centangSemua('soal');">Pilih semua</button>
+                    <button type="button" class="btn-ikon-teks-edit" onclick="centangSemua('soal');">Pilih semua</button>
                 </div>
-                <div class="border border-slate-200 rounded-lg p-3 max-h-64 overflow-y-auto space-y-2" id="daftarSoal">
-                    <p class="text-sm text-muted">Memuat...</p>
+                <div class="border border-slate-200 rounded-lg p-2 max-h-64 overflow-y-auto space-y-1" id="daftarSoal">
+                    <p class="text-sm text-muted p-2">Memuat...</p>
                 </div>
             </div>
         </div>
@@ -169,7 +169,7 @@ const tabelStandar = pakTabel({
     kontrol: 'kontrolStandar',
     navigasi: 'navStandar',
     kolom: 7,
-    kosong: 'Belum ada standar KKJ',
+    kosong: 'Belum ada standar Soft Comp',
     baris: function(s, i){
         var tr = document.createElement('tr');
         var badgeStd = s.std === 0
@@ -232,7 +232,7 @@ function muatOpsi(){
             }
             res.jabatan.forEach(function(j){
                 var label = document.createElement('label');
-                label.className = 'flex items-center gap-2 text-sm';
+                label.className = 'flex items-center gap-2 text-sm p-2 rounded-lg hover:bg-teal-50 cursor-pointer has-[:checked]:bg-teal-50';
                 label.innerHTML =
                     '<input type="checkbox" class="h-4 w-4 accent-teal-600" data-jabatan value="'+j.id+'">' +
                     '<span>'+escapeHtml(j.nama)+' <span class="text-slate-400">&middot; std '+j.usulan_std+'</span></span>';
@@ -246,7 +246,7 @@ function muatOpsi(){
             }
             res.soal.forEach(function(s){
                 var label = document.createElement('label');
-                label.className = 'flex items-center gap-2 text-sm';
+                label.className = 'flex items-center gap-2 text-sm p-2 rounded-lg hover:bg-teal-50 cursor-pointer has-[:checked]:bg-teal-50';
                 // Soal Kompetensi Inti otomatis tercentang (ikut sistem lama)
                 label.innerHTML =
                     '<input type="checkbox" class="h-4 w-4 accent-teal-600" data-soal value="'+s.id+'"'+(s.inti ? ' checked' : '')+'>' +

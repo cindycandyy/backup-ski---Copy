@@ -1,6 +1,6 @@
 import './bootstrap';
 import Alpine from 'alpinejs';
-import { createElement as createIcon, Eye, Pencil, Upload, Trash2, FileText, SquarePen, Check, X, Bell, Search } from 'lucide';
+import { createElement as createIcon, Eye, Pencil, Upload, Trash2, FileText, SquarePen, Check, X, Bell, Search, ChevronLeft, ChevronRight, CircleCheck } from 'lucide';
 import flatpickr from 'flatpickr';
 import { Indonesian } from 'flatpickr/dist/l10n/id.js';
 
@@ -12,7 +12,7 @@ window.Alpine = Alpine;
  * window.LucideIcons dipakai supaya nama ikon bisa dirujuk dari <script> halaman
  * tanpa perlu import ES module di tiap file Blade.
  */
-window.LucideIcons = { Eye, Pencil, Upload, Trash2, FileText, SquarePen, Check, X, Bell, Search };
+window.LucideIcons = { Eye, Pencil, Upload, Trash2, FileText, SquarePen, Check, X, Bell, Search, ChevronLeft, ChevronRight, CircleCheck };
 
 window.pakIcon = function (iconNode, ukuran) {
     var px = ukuran || 16;

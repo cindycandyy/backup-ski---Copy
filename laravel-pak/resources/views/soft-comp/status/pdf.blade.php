@@ -1,6 +1,6 @@
 @extends('layouts.pdf')
 
-@section('judul', 'Status Penilaian Soft Competency')
+@section('judul', 'Status Penilaian Soft Comp')
 @section('sub', 'Periode '.$periode.($departemen ? ' — Departemen '.$departemen : ' — Semua Departemen'))
 
 @section('tabel')

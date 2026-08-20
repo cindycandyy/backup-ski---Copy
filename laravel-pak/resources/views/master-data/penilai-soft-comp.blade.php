@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
-@section('title', 'Assignment Soft Competency - PAK Laravel')
+@section('title', 'Assignment Soft Comp - PAK Laravel')
 
-@section('page-title', 'Assignment Soft Competency')
-@section('page-subtitle', 'Atur sampai 8 penilai per pegawai untuk penilaian Soft Competency (assignment saja -- form isi nilai belum tersedia).')
+@section('page-title', 'Assignment Soft Comp')
+@section('page-subtitle', 'Atur sampai 8 penilai per pegawai untuk penilaian Soft Comp (assignment saja -- form isi nilai belum tersedia).')
 @section('page-actions')
     <a href="{{ route('master-data.index') }}" class="btn-secondary btn-sm">Kembali ke Master Data</a>
 @endsection
@@ -39,28 +39,51 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
-        <h5 class="modal-title !font-semibold !text-slate-900">Assignment Soft Competency</h5>
+        <h5 class="modal-title !font-semibold !text-slate-900">Assignment Soft Comp</h5>
         <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5">
         <form id="formPenilai" class="space-y-4">
             <input type="hidden" id="penilai_id" value="">
             <div class="grid grid-cols-2 gap-4">
-                <div>
-                    <label class="form-label">NIK Pegawai yang Dinilai</label>
-                    <input class="form-input" id="f_nik" type="text" required>
+                <div class="relative" x-data="pakDropdown('f_nik', '-- Pilih Pegawai --')" @click.outside="open = false">
+                    <label class="form-label">Pegawai yang Dinilai</label>
+                    <select class="sr-only" id="f_nik" required>
+                        <option value="">-- Pilih Pegawai --</option>
+                    </select>
+                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value); onGantiNikDinilai(opt.value);" x-text="opt.text"></li>
+                        </template>
+                    </ul>
                 </div>
                 <div>
                     <label class="form-label">Periode</label>
                     <input class="form-input" id="f_periode" type="number" value="{{ now()->year }}" required>
                 </div>
             </div>
-            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">NIK Penilai (s.d. 8 orang, opsional)</div>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Penilai (s.d. 8 orang, opsional)</div>
+            <p class="text-xs text-slate-500 -mt-2">Pilihan mengikuti relasi "kenal" (satu departemen otomatis, lintas departemen/direktorat butuh dicatat di <a href="{{ route('master-data.kenal-karyawan.index') }}" class="link" target="_blank">Relasi Kenal Karyawan</a>). Pilih pegawai yang dinilai dulu.</p>
+            <div id="pesanEligible" class="text-xs text-amber-600"></div>
             <div class="grid grid-cols-2 gap-4">
                 @for ($i = 1; $i <= 8; $i++)
-                <div>
+                <div class="relative" x-data="pakDropdown('f_penilai_{{ $i }}', '-- Pilih Penilai {{ $i }} --')" @click.outside="open = false">
                     <label class="form-label">Penilai {{ $i }}</label>
-                    <input class="form-input" id="f_penilai_{{ $i }}" type="text">
+                    <select class="sr-only" id="f_penilai_{{ $i }}">
+                        <option value="">-- Pilih Penilai {{ $i }} --</option>
+                    </select>
+                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options.filter(o => o.value !== '')" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                        <li x-show="options.filter(o => o.value !== '').length === 0" class="px-3 py-2 text-sm text-muted">Pilih pegawai yang dinilai dulu</li>
+                    </ul>
                 </div>
                 @endfor
             </div>
@@ -83,6 +106,8 @@ const ROUTE = {
     data: "{{ route('master-data.penilai-soft-comp.data') }}",
     store: "{{ route('master-data.penilai-soft-comp.store') }}",
     base: "{{ url('/master-data/penilai-soft-comp') }}",
+    karyawan: "{{ route('master-data.kenal-karyawan.opsi') }}",
+    eligibleBase: "{{ url('/master-data/kenal-karyawan/eligible') }}",
 };
 
 function escapeHtml(text){
@@ -129,23 +154,93 @@ function loadPenilai(){
         });
 }
 
+function isiSelectKaryawan(id, list, placeholder){
+    var select = document.getElementById(id);
+    var current = select.value;
+    select.innerHTML = '<option value="">'+placeholder+'</option>';
+    list.forEach(function(o){
+        var opt = document.createElement('option');
+        opt.value = o.nik;
+        opt.textContent = o.nik + ' - ' + o.nama;
+        select.appendChild(opt);
+    });
+    select.value = current;
+    pakDropdownSync(id);
+}
+
+function muatOpsiDinilai(){
+    return fetch(ROUTE.karyawan, { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => {
+            if(res.status !== 'ok') return;
+            isiSelectKaryawan('f_nik', res.karyawan, '-- Pilih Pegawai --');
+        });
+}
+
+function onGantiNikDinilai(nik){
+    for(var s = 1; s <= 8; s++){
+        document.getElementById('f_penilai_'+s).value = '';
+        pakDropdownSync('f_penilai_'+s);
+    }
+    document.getElementById('pesanEligible').innerHTML = '';
+
+    if(!nik) return;
+
+    fetch(ROUTE.eligibleBase + '/' + encodeURIComponent(nik), { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => {
+            if(res.status !== 'ok') return;
+            for(var s = 1; s <= 8; s++){
+                isiSelectKaryawan('f_penilai_'+s, res.eligible, '-- Pilih Penilai '+s+' --');
+            }
+            if(res.eligible.length === 0){
+                document.getElementById('pesanEligible').innerHTML = 'Belum ada kandidat penilai eligible untuk pegawai ini. Tambahkan relasi kenal terlebih dahulu.';
+            }
+        });
+}
+
 function bukaTambah(){
     document.getElementById('formPenilai').reset();
     document.getElementById('penilai_id').value = '';
     document.getElementById('pesanPenilai').innerHTML = '';
-    pakModalOpen('modalPenilai');
+    document.getElementById('pesanEligible').innerHTML = '';
+    muatOpsiDinilai().then(function(){
+        for(var s = 1; s <= 8; s++){ pakDropdownSync('f_penilai_'+s); }
+        pakModalOpen('modalPenilai');
+    });
 }
 
 function bukaEdit(p){
     document.getElementById('formPenilai').reset();
     document.getElementById('penilai_id').value = p.id;
     document.getElementById('pesanPenilai').innerHTML = '';
-    document.getElementById('f_nik').value = p.nik;
+    document.getElementById('pesanEligible').innerHTML = '';
     document.getElementById('f_periode').value = p.periode;
-    for(var s = 1; s <= 8; s++){
-        document.getElementById('f_penilai_'+s).value = p['penilai_'+s] || '';
-    }
-    pakModalOpen('modalPenilai');
+
+    muatOpsiDinilai().then(function(){
+        document.getElementById('f_nik').value = p.nik;
+        pakDropdownSync('f_nik');
+
+        fetch(ROUTE.eligibleBase + '/' + encodeURIComponent(p.nik), { headers: { 'Accept': 'application/json' } })
+            .then(r => r.json())
+            .then(res => {
+                var daftar = res.status === 'ok' ? res.eligible.slice() : [];
+                // pastikan penilai yang sudah ter-assign tetap muncul di dropdown walau (mis.) relasi kenal belum tercatat
+                for(var s = 1; s <= 8; s++){
+                    var nikTerpilih = p['penilai_'+s];
+                    if(nikTerpilih && !daftar.some(function(o){ return o.nik === nikTerpilih; })){
+                        daftar.push({ nik: nikTerpilih, nama: nikTerpilih });
+                    }
+                }
+                for(var s = 1; s <= 8; s++){
+                    isiSelectKaryawan('f_penilai_'+s, daftar, '-- Pilih Penilai '+s+' --');
+                    document.getElementById('f_penilai_'+s).value = p['penilai_'+s] || '';
+                    pakDropdownSync('f_penilai_'+s);
+                }
+            });
+
+        pakModalOpen('modalPenilai');
+    });
 }
 
 function simpanPenilai(){

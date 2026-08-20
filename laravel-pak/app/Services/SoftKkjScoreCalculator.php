@@ -20,11 +20,21 @@ use Illuminate\Support\Facades\DB;
  */
 class SoftKkjScoreCalculator
 {
-    private const MIN_PAK = 3.6;
+    /**
+     * Nilai bobot jawaban tertinggi (skala jawaban 0-5, dikonfirmasi dari data produksi
+     * asli -- lihat migrasi skala 4->6 opsi). Std jabatan (StandarSoftComp::STD_MAKS)
+     * juga kebetulan 1-5, jadi rasio rerata/std sudah sejajar skala tanpa normalisasi
+     * tambahan. SATU titik ubah kalau skala jawaban berubah lagi di masa depan.
+     */
+    private const MAKS_SKALA = 5;
 
-    private const MIN_B = 3.2;
+    // Grade band diskalakan linear dari band lama (kalibrasi utk skala 0-4: 3.6/3.2/2.8,
+    // yaitu 90%/80%/70% dari skala) ke skala 0-5 baru, proporsi dipertahankan sama.
+    private const MIN_PAK = 4.5;
 
-    private const MIN_C = 2.8;
+    private const MIN_B = 4.0;
+
+    private const MIN_C = 3.5;
 
     public function __construct(private readonly OutlierCalculator $outlier) {}
 
@@ -62,7 +72,7 @@ class SoftKkjScoreCalculator
         $baris = $standar->map(function (StandarSoftComp $s) use ($bobotPerSoal) {
             $nilai = ($bobotPerSoal->get($s->soal_soft_comp_id) ?? collect())->pluck('bobot')->all();
             $rerataSoal = $this->outlier->rataTanpaOutlier($nilai);
-            $kkjSoal = $s->std > 0 ? min(4.0, ($rerataSoal / $s->std) * 4) : 0.0;
+            $kkjSoal = $s->std > 0 ? min((float) self::MAKS_SKALA, ($rerataSoal / $s->std) * self::MAKS_SKALA) : 0.0;
 
             return [
                 'soal_soft_comp_id' => $s->soal_soft_comp_id,

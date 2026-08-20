@@ -77,6 +77,13 @@ Referensi kode lama: `ski_karyawan.php`, `fungsiKpiIndividu.php`, `getKpiIndivid
 
 ## Fase 2 — Modul SKI Utama
 
+> **[DIHAPUS]** Modul SKI (seluruh Fase 2 di bawah ini) sudah **dihapus total** dari kode
+> (kontroler, model, route, view, request, service, export) per keputusan user: fungsinya
+> sudah digantikan sepenuhnya oleh KPI Individu yang sekarang berjalan. **Tabel database SKI
+> TIDAK di-drop** — data histori review lama tetap ada di DB, hanya tidak ada lagi jalur
+> UI/route ke situ. Detail penghapusan: lihat "Irisan F" di bawah Fase 5. Catatan Fase 2 di
+> bawah ini dibiarkan sbg arsip histori (apa yang pernah dibangun), bukan status kerja aktif.
+
 Referensi kode lama: `soal_ski_create.php`, `master_soal_ski.php`, `standard_ski.php`, `standard_ski_edit.php`, `upload_ski.php`, `upload_kewajiban*.php`, `hasilNilai_ski.php`, `raportus.php`/`raportAdmin.php`, `detailNilai_ski.php`, `verifikasi_ski.php`, `app_ski.php`/`app_ski_sdm.php`.
 
 - [x] Audit skema SKI — **didummy-kan** via `ASUMSI-SKEMA-PRODUKSI.md` (tidak ada akses produksi), asumsi `soal_ski2`/`standarpeg_ski2`/`jawaban_ski2` "menang" dipakai sebagai basis konsolidasi
@@ -219,11 +226,145 @@ Referensi kode lama: `fungsiNilai.php`, `filterOutlier.php`, `master_soal.php`, 
 
 **Kriteria selesai Fase 4**: aturan outlier sudah direview & terdokumentasi tertulis dari stakeholder ✅, hasil kalkulasi Laravel vs PHP lama cocok pada data historis riil (atau selisih terjelaskan) — **belum bisa diverifikasi, butuh data historis produksi**. **Progres saat ini**: Irisan A (penyiapan data) dan Irisan B (Proses Penilaian + agregasi otomatis + Hasil Penilaian + export) selesai & teruji end-to-end — seluruh alur inti Soft Comp dari input sampai laporan+export sudah bisa dipakai. Sisa: regression check angka vs data historis produksi, deploy staging, dan disable PHP lama — ditunda sampai ada akses lingkungan staging/produksi.
 
+### Irisan C (selesai + teruji) — Perbaikan kualitas & polish pasca Irisan B
+
+Ditemukan lewat audit menyeluruh setelah Irisan B selesai, membandingkan modul Soft Comp dengan modul SKI yang jadi blueprint-nya.
+
+- [x] **Bug ditemukan**: dashboard punya seksi berlabel "SoftComp" yang SEMUA link-nya mengarah ke modul SKI (`/ski/*`), bukan ke modul Soft Comp/KKJ yang sebenarnya (`/soft-comp/*`) — akibat penamaan lama di codebase yang menyebut SKI sebagai "SoftComp" di UI. Diperbaiki: `resources/views/dashboard.blade.php` di-split jadi 2 seksi terpisah yang benar ("SKI" dan "Soft Competency (KKJ)"), masing-masing dengan kartu tugas sendiri.
+- [x] **Bug ditemukan**: badge notifikasi tugas pending (bell icon, dipakai di semua halaman via `AppServiceProvider` view composer) hanya menghitung tugas SKI (`TugasPendingCalculator`), buta total terhadap tugas Soft Comp. Diperbaiki: tambah `TugasPendingCalculator::tugasPenilaianSoftCompBelumSelesai()`, diikutkan ke `totalPending()`.
+- [x] **Bug ditemukan**: `SoalSoftCompController::destroy` (dan pola sama di `MasterSoalSkiController::destroy`) langsung `$soal->delete()` tanpa cek FK — soal yang sudah dipakai di `penilaian_detail_soft_comp`/`penilaian_detail_ski` (FK tanpa `cascadeOnDelete()`) akan melempar `QueryException` mentah (500) alih-alih pesan jelas. Diperbaiki: guard `exists()` sebelum delete di kedua controller, balikin 422 "Soal ini sudah dipakai dalam penilaian, tidak dapat dihapus." — pola sama dgn guard `destroyTipe()` yang sudah ada.
+- [x] **Rapikan penamaan route**: `penilaian-soft-comp.*` di-rename jadi `soft-comp.penilaian.*` supaya konsisten dgn pola `soft-comp.hasil.*`/`soft-comp.master-soal.*`. URL path TETAP `/penilaian-soft-comp` (sengaja tidak dipindah ke bawah prefix `/soft-comp/*` karena middleware beda — grup ini `role:user,admin`, prefix `soft-comp` lain admin-only).
+- [x] Tambah 2 unit test ke `SoftKkjScoreCalculatorTest.php`: (a) titik batas `OutlierCalculator::MIN_PENILAI_UNTUK_TRIM=4` diverifikasi lewat jalur agregasi Soft Comp sesungguhnya (4 sesi penilai nyata, bukan array literal) — kasus `[3,3,3,4]` outlier terbuang jadi rerata 3.0; (b) soal dengan `std=0` diverifikasi benar-benar DIKECUALIKAN TOTAL dari `hasil_penilaian_soft_comp` (bukan cuma `kkj_soal=0`) karena scope `StandarSoftComp::berlaku()` — regresi test kalau scope ini kelak lepas dari `agregasi()`.
+- [x] Audit perbandingan route surface SKI (45 route) vs Soft Comp (41 route) — dikonfirmasi paritas aksi-per-aksi 1:1 utk semua flow yang memang ada di Soft Comp (master-soal, standar, status, penilaian, hasil).
+
+### Sisa temuan Irisan C — BELUM dikerjakan
+
+- [x] ~~Label "SoftComp" di seluruh `resources/views/ski/*`~~ — **jadi tidak relevan**: dikonfirmasi user modul SKI sudah digantikan sepenuhnya oleh KPI Individu yang sekarang. Modul SKI **dihapus total** (lihat Irisan F), bukan direname.
+- [x] **[DIKONFIRMASI BISNIS]** `StandarSoftComp` TIDAK punya approve/unapprove per pegawai (beda dari `StandarPegSki.app` di SKI) — dikonfirmasi user ke SDM/atasan: **memang sengaja begitu, bukan kekurangan**. Tidak perlu ditambah. Catatan jadi tidak relevan lagi karena modul SKI sendiri sedang dihapus (lihat Irisan F).
+- [ ] Endpoint `show` polos untuk 1 soal (spt `ski.master-soal.show`) belum ada padanannya di Soft Comp — kemungkinan sudah ke-cover oleh `soft-comp.master-soal.jawaban.data` (soal+jawaban sekaligus), perlu dicek lagi apakah UI benar-benar butuh endpoint terpisah sebelum dianggap gap.
+- [x] ~~Fitur "Generate Penilai" otomatis (bulk-assign)~~ — **selesai, lihat Irisan E**: `softcomp:generate-penilai`. SKI (`generate_penilai_bulk.php` legacy) masih belum di-port, tetap dicatat sbg item terbuka terpisah kalau dibutuhkan nanti.
+
+### Irisan D (selesai + teruji) — Data pegawai asli + Standar KKJ lengkap
+
+- [x] **Import data pegawai asli**: 234 pegawai dari 12 unit kerja (Administrasi Keuangan,
+  Komersial, Produksi, Rantai Pasok, Riset & Pengembangan, SPI, SDM & Tata Kelola, 3 Direktorat,
+  SPM Penagihan Piutang, Diperbantukan PT Yasida) via command baru `import:pegawai` (`app/Console/
+  Commands/ImportPegawai.php`), sumber `storage/app/pegawai-agustus-2026.csv`. Departemen 4→16,
+  Jabatan 0→177 (dgn `urutan` 1-9 terpetakan otomatis dari 9 kata kunci jenjang jabatan —
+  Direktur/SVP/VP-AVP/Staf Utama-SPM/Staf Madya/Staf Muda/Staf Pemula/Pelaksana Satu/Pelaksana
+  Muda), User 8→237. Idempotent (dites jalan 2x, angka identik), tidak ada regresi test.
+- [x] **Generate Standar KKJ untuk seluruh 177 jabatan** (3.717 baris = 177×21 soal, sebelumnya
+  cuma 8 jabatan dummy/168 baris) — dipicu via endpoint `soft-comp.standar.store` yang sudah ada,
+  tapi request HTTP awal timeout (30 detik, 3.549 baris lewat loop `create()` satu-satu terlalu
+  lambat) sehingga sisa 729 baris (34 jabatan) diselesaikan via bulk `insert()` chunked (500/batch)
+  langsung di tinker, memakai logic dedupe+formula IDENTIK dgn controller (`usulanStd()` per
+  jabatan, skip pasangan yang sudah ada). **Update (Irisan E)**: root cause timeout (`store()`
+  loop `exists()`+`create()` per pasangan, N×M query) sudah diperbaiki — dedupe-check jadi 1
+  query `whereIn`, insert jadi bulk `insert()` chunked 500/batch. Dites ulang skenario yg dulu
+  timeout (169 jabatan x 21 soal = 3.549 pasangan): 0.41 detik (sebelumnya >30 detik timeout).
+- [x] Diverifikasi: 0 jabatan tanpa standar, 0 jabatan dgn standar tidak lengkap (bukan 21 baris),
+  0 pasangan (jabatan,soal) duplikat, nilai `std` konsisten formula `usulanStd()` di semua jenjang
+  (Direktur urutan=1→std=5, SVP urutan=2→std=4, VP urutan=3→std=3, dst turun ke floor std=1 utk
+  jabatan urutan≥5 sesuai `max(1, STD_MAKS+1-urutan)`).
+
+### Irisan E (selesai + teruji) — "Siapa Menilai Siapa": Direktorat + Kenal + Auto-Generate Penilai
+
+- [x] **Housekeeping data**: duplikat NIK Erfan (`T2115300` lama vs `2115300` hasil import PDF)
+  dihapus beserta cascade (1 `PenilaiSoftComp`, 1 sesi `PenilaianSoftComp`+detail, 21
+  `HasilPenilaianSoftComp`) — `2115300` jadi satu-satunya akun. Akun dev `ADMIN01`/`ATASAN2-SPI`
+  dipindah dari departemen dummy ke departemen riil (SDM & Tata Kelola / SPI). 4 departemen dummy
+  lama dihapus. `Departemen::count()` 16→12 bersih.
+- [x] **Struktur `Direktorat`** (migrasi `create_direktorat_table` + `departemen.direktorat_id`,
+  model `Direktorat`/`Departemen::direktorat()`) — mapping final 12 baris `departemen` ke 3
+  Direktorat mengikuti **SK Struktur Organisasi PT Petrosida Gresik resmi** (difoto user,
+  berlaku 26 Mei 2026), BUKAN tebakan nama: Direktorat Utama ← SPI + Diperbantukan PT Yasida
+  Makmur Abadi (garis koordinasi langsung ke Dirut); Direktorat Keuangan ← Administrasi Keuangan,
+  SDM & Tata Kelola, Rantai Pasok; Direktorat Operasi ← Komersial, Produksi, Riset &
+  Pengembangan, SPM Penagihan Piutang Macet.
+- [x] **Tabel `kenal_karyawan`** (pasangan NIK simetris, permanen/tidak per-periode) + model
+  `KenalKaryawan::kenal($nikA, $nikB)`: sama departemen otomatis eligible (tanpa baris di
+  tabel), beda departemen 1 direktorat wajib ada baris eksplisit, beda direktorat diblok default
+  kecuali admin override manual. Admin CRUD di `/master-data/kenal-karyawan`
+  (`Admin\KenalKaryawanController`, request `SimpanKenalKaryawanRequest`).
+- [x] **Endpoint `GET /master-data/kenal-karyawan/eligible/{nik}`** — daftar kandidat penilai
+  eligible utk 1 NIK, dipakai di 2 tempat: panel "Cek Siapa Bisa Menilai Siapa" (halaman Relasi
+  Kenal Karyawan) dan dropdown penilai di form Assignment Penilai.
+- [x] **Cap 10x jadi penilai/periode** di `SimpanPenilaiSoftCompRequest::MAX_JADI_PENILAI` — pola
+  identik `MenilaiSki::MAX_RATE`, terpisah dari cap 8-slot-per-baris yang sudah ada.
+- [x] **`php artisan softcomp:generate-penilai {periode} [--dry-run]`** — usulan draft assignment
+  8 penilai/karyawan, prioritas atasan (`AtasanKaryawan`) + rekan 1 departemen dulu baru kenal
+  lintas-departemen, filter kandidat yg sudah kena cap 10x. Hasil draft, admin tetap bisa edit
+  manual. Dites di data 234 pegawai riil: 209/233 dapat 8 penilai penuh otomatis, 24 sisanya
+  (mayoritas jabatan senior/tim kecil) dilaporkan sbg warning utk dilengkapi manual.
+- [x] **Form Assignment Penilai** (`master-data/penilai-soft-comp.blade.php`) di-upgrade dari raw
+  NIK text input ke dropdown pencarian: pilih pegawai yang dinilai → 8 slot penilai otomatis
+  terisi hanya kandidat eligible. Mode edit tetap menampilkan penilai yang sudah ter-assign walau
+  belum eligible (mis. relasi kenal ditambah belakangan), supaya admin bisa ganti 1 slot tanpa
+  kehilangan data existing.
+- [x] Regresi: `php artisan test` — 37 passed, 3 failed (pre-existing, field `frekuensi` di
+  `KpiIndividuValidasiTest`, dari commit `d0082fc` sebelum sesi ini, tidak terkait perubahan ini).
+
+### Irisan F (selesai + teruji) — Penghapusan Total Modul SKI
+
+Dikonfirmasi user: modul SKI (review 360 lama, Fase 2) sudah digantikan sepenuhnya oleh
+KPI Individu yang sekarang. Bukan sekadar rename label — modul dihapus total dari kode.
+Keputusan: **tabel database SKI TIDAK di-drop** (reversibel, data histori review lama tetap
+ada kalau suatu saat dibutuhkan audit/komplain karyawan), hanya kode/route/UI yang dihapus.
+
+- [x] **Dihapus**: 7 controller (`MasterSoalSkiController`, `StandarSkiController`,
+  `MenilaiSkiController`, `PenilaianSkiController`, `VerifikasiSkiController`,
+  `SkiEvidenceController`, `HasilPenilaianSkiController`), 9 model (`TipeSki`, `SoalSki`,
+  `JawabanSki`, `StandarPegSki`, `MenilaiSki`, `PenilaianSki`, `PenilaianDetailSki`,
+  `HasilPenilaianSki`, `SkiEvidence`), 5 Form Request (termasuk `SimpanJawabanPenilaianRequest`
+  — nama generik tapi isinya 100% validasi SKI, dikonfirmasi lewat cek pemanggil sebelum
+  dihapus), 1 service (`HasilPenilaianSkiQuery`), 1 export (`HasilPenilaianSkiExport`), 8 view
+  (`resources/views/ski/**`), 1 test (`SkiVerifikasiTest`). Semua 4 route group `ski.*`
+  (`ski.upload`, `ski.penilaian`, `ski.verifikasi`, `ski.master-soal`/`standar`/`menilai`/`hasil`)
+  dihapus dari `routes/web.php`.
+- [x] **Cross-reference dibersihkan** (ditemukan lewat riset agent sebelum eksekusi, supaya
+  tidak ada broken link/500 error tersisa):
+  - `TugasPendingCalculator` — method `tugasPenilaianBelumSelesai()`/`apakahApprover()`/
+    `menungguVerifikasi()` (semua query `MenilaiSki`/`PenilaianSki`) dihapus, `totalPending()`
+    disederhanakan jadi Soft Comp + KPI Individu saja. Ini krusial krn service ini jalan di
+    SETIAP page load lewat `View::composer('layouts.app', ...)` di `AppServiceProvider` (badge
+    notifikasi global) — kalau tidak dibersihkan, seluruh app akan 500.
+  - `DashboardController` — hapus `isApprover`/`menungguVerifikasi` dari data yang dikirim ke view.
+  - `dashboard.blade.php` — hapus card "Menunggu Verifikasi Anda", hapus `ski.hasil.index` dari
+    menu admin, hapus seluruh section menu "SKI" (5 kartu), perbaiki teks deskripsi kartu
+    "Reset Penilaian" (sebelumnya bilang "siklus SKI/Soft Comp", sekarang "siklus Soft Comp").
+  - `layouts/app.blade.php` — hapus form search bar nav global yang nge-post ke `ski.standar.index`.
+  - **`ResetPenilaianController`** — **bug ditemukan**: docblock-nya bilang "Scope pertama HANYA
+    utk SoftComp", tapi implementasinya justru menghapus tabel `PenilaianSki`/
+    `PenilaianDetailSki`/`HasilPenilaianSki` (SKI), bukan tabel Soft Comp — mismatch antara
+    dokumentasi dan kode. Diperbaiki jadi benar-benar target `PenilaianSoftComp`/
+    `PenilaianDetailSoftComp`/`HasilPenilaianSoftComp`, sesuai apa yang sudah diklaim UI-nya
+    (dropdown "Jenis Penilaian" di `reset.blade.php` cuma punya 1 opsi: "SoftComp").
+  - `SettingController` — `jumlahPenilaian` (hitungan penilaian di halaman Setting) dan
+    `opsiPeriode()` (dropdown tahun) dipindah dari query `PenilaianSki` ke `PenilaianSoftComp`.
+- [x] **Label "KKJ" di Soft Comp**: dicek ulang, sudah bersih di semua view (`soft-comp/**`,
+  redesign UI/UX sesi sebelumnya sudah benar). Ditemukan 1 sisa: header kolom Excel export
+  `HasilPenilaianSoftCompExport.php` masih "Nilai KKJ" — diperbaiki jadi "Nilai Soft Comp".
+  Field internal (`nilai_kkj`, `kkj_soal` di JS/array key) dibiarkan apa adanya, bukan user-
+  facing text. **Tidak disentuh**: "Nilai KKJ" di `hard-comp/hasil/*` — itu modul Hard Comp yang
+  terpisah, istilah "KKJ" di situ nama formula skoring sendiri (`HasilHardCompQuery`), bukan
+  sisa rename Soft Comp.
+- [x] Verifikasi: smoke test HTTP nyata (bukan tinker, supaya bootstrap Laravel penuh) ke 6
+  halaman utama (`/dashboard`, `/master-data/reset`, `/master-data/setting`,
+  `/soft-comp/standar`, `/master-data/kenal-karyawan`, `/master-data/penilai-soft-comp`) — semua
+  non-500. `php artisan route:list` tidak ada lagi `ski.*`. `php artisan test`: 35 passed
+  (turun dari 37 krn 2 test `SkiVerifikasiTest` ikut terhapus, bukan regresi), 3 failed
+  (pre-existing, tidak terkait — sama seperti sebelum Irisan F).
+- [x] **Tidak dihapus (disengaja)**: migrasi tabel SKI (11 file) dan datanya di database —
+  sesuai keputusan user, cuma kode yang dihapus. Komentar "pola sama seperti X" di beberapa
+  file (`AtasanKaryawanController`, `LaporanKpiIndividuController`, dst) yang mereferensikan
+  nama class SKI yang sudah tidak ada dibiarkan — itu docblock historis, tidak dieksekusi,
+  tidak menyebabkan error.
+
 ---
 
 ## Fase 5 — Retire Aplikasi Lama
 
-- [ ] Pastikan semua modul (KPI Individu, SKI, Hard, Soft) sudah berjalan penuh di Laravel minimal 1 periode penilaian
+- [ ] Pastikan semua modul (KPI Individu, Hard, Soft) sudah berjalan penuh di Laravel minimal 1 periode penilaian. Modul SKI sudah dihapus (digantikan KPI Individu), tidak lagi jadi kriteria.
 - [ ] Migrasi sisa data master (`pegawai`, `jabatan`, `departemen`, `setting`) sepenuhnya ke Laravel sebagai satu-satunya sumber kebenaran
 - [ ] Redirect/matikan seluruh routing ke `index.php` lama (atau alihkan domain/proxy sepenuhnya ke Laravel)
 - [ ] Backup arsip final kode PHP lama (jangan hapus, simpan sebagai referensi historis)

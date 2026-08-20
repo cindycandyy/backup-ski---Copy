@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Status Tugas Penilaian Soft Competency - PAK Laravel')
+@section('title', 'Status Tugas Penilaian Soft Comp - PAK Laravel')
 
-@section('page-title', 'Status Tugas Penilaian Soft Competency (KKJ)')
+@section('page-title', 'Soft Comp')
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection
@@ -21,12 +21,7 @@
         </div>
         <div id="pesanHalaman" class="mb-3"></div>
         <div id="kontrolTugas"></div>
-        <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
-            <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Status</th><th class="w-44">Aksi</th></tr></thead>
-            <tbody id="bodyTugas"></tbody>
-        </table>
-        </div>
+        <div id="bodyTugas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         <div id="navTugas"></div>
     </div>
 </div>
@@ -47,13 +42,13 @@ function escapeHtml(text){
     return div.innerHTML;
 }
 
-function renderStatus(t){
-    if(t.tersimpan === 'y'){
-        return '<span class="badge-success">Selesai Dinilai</span>';
-    }
-    if(t.idpenilaian){
-        return '<span class="badge-warning">Proses Dinilai</span>';
-    }
+function inisial(nama){
+    return (nama || '?').trim().charAt(0).toUpperCase();
+}
+
+function statusBadge(t){
+    if(t.tersimpan === 'y') return '<span class="badge-success">Selesai Dinilai</span>';
+    if(t.idpenilaian) return '<span class="badge-warning">Proses Dinilai</span>';
     return '<span class="badge-info">Siap Dinilai</span>';
 }
 
@@ -61,34 +56,41 @@ const tabelTugas = pakTabel({
     body: 'bodyTugas',
     kontrol: 'kontrolTugas',
     navigasi: 'navTugas',
-    kolom: 5,
+    kolom: 1,
     kosong: 'Tidak ada yang perlu dinilai',
+    kosongBaris: function(pesan){
+        return '<div class="col-span-full text-center text-muted py-10">' + pesan + '</div>';
+    },
     baris: function(t){
-        var tr = document.createElement('tr');
-        tr.innerHTML =
-            '<td>'+t.nik+'</td>' +
-            '<td>'+escapeHtml(t.nama)+'</td>' +
-            '<td>'+escapeHtml(t.jabatan)+'</td>' +
-            '<td>'+renderStatus(t)+'</td>' +
-            '<td></td>';
-        var aksi = tr.querySelector('td:last-child');
+        var div = document.createElement('div');
+        div.className = 'card p-5 flex flex-col gap-3';
 
+        var aksiHtml = '';
         if(t.tersimpan === 'y'){
-            var span = document.createElement('span');
-            span.className = 'text-muted text-sm'; span.textContent = 'Selesai';
-            aksi.appendChild(span);
-        }else if(t.idpenilaian){
-            var btnLanjut = document.createElement('a');
-            btnLanjut.className = 'btn-warning btn-aksi'; btnLanjut.innerHTML = pakIcon(LucideIcons.SquarePen) + ' Lanjutkan Penilaian';
-            btnLanjut.href = ROUTE.showBase + '/' + t.idpenilaian;
-            aksi.appendChild(btnLanjut);
-        }else{
-            var btnMulai = document.createElement('button');
-            btnMulai.className = 'btn-success btn-aksi'; btnMulai.innerHTML = pakIcon(LucideIcons.SquarePen) + ' Lakukan Penilaian';
-            btnMulai.onclick = function(){ mulai(t.nik); };
-            aksi.appendChild(btnMulai);
+            aksiHtml = '<span class="text-muted text-sm">Penilaian sudah selesai</span>';
+        } else if(t.idpenilaian){
+            aksiHtml = '<a href="' + ROUTE.showBase + '/' + t.idpenilaian + '" class="btn-warning btn-aksi">' +
+                pakIcon(LucideIcons.SquarePen) + ' Lanjutkan Penilaian</a>';
+        } else {
+            aksiHtml = '<button type="button" class="btn-success btn-aksi" onclick="mulai(\'' + t.nik + '\')">' +
+                pakIcon(LucideIcons.SquarePen) + ' Lakukan Penilaian</button>';
         }
-        return tr;
+
+        div.innerHTML =
+            '<div class="flex items-start justify-between gap-3">' +
+                '<div class="flex items-center gap-3 min-w-0">' +
+                    '<span class="employee-avatar-fallback !w-11 !h-11 !text-base shrink-0">' + inisial(t.nama) + '</span>' +
+                    '<div class="min-w-0">' +
+                        '<p class="font-semibold text-slate-900 truncate">' + escapeHtml(t.nama) + '</p>' +
+                        '<p class="text-xs text-slate-500">' + t.nik + '</p>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+            '<p class="text-sm text-slate-600">' + escapeHtml(t.jabatan) + '</p>' +
+            '<div>' + statusBadge(t) + '</div>' +
+            '<div class="mt-1">' + aksiHtml + '</div>';
+
+        return div;
     },
 });
 

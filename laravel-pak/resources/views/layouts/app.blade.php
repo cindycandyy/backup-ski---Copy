@@ -15,16 +15,6 @@
                 <span class="hidden sm:inline">Penilaian Akhir Karyawan</span>
             </a>
 
-            @if(auth()->user()->hasRole('admin'))
-            <form method="GET" action="{{ route('ski.standar.index') }}" class="hidden md:block flex-1 max-w-xs">
-                <div class="relative">
-                    <span id="navSearchIcon" class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"></span>
-                    <input type="text" name="nik" placeholder="Cari NIK karyawan..."
-                           class="w-full rounded-lg bg-slate-50 border border-slate-200 pl-9 pr-3 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500">
-                </div>
-            </form>
-            @endif
-
             <div class="flex items-center gap-3 text-sm shrink-0">
                 <span class="relative inline-flex">
                     <span id="navBellIcon" class="text-slate-400 hover:text-slate-700 cursor-default p-1.5"

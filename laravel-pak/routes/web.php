@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AtasanKaryawanController;
+use App\Http\Controllers\Admin\KenalKaryawanController;
 use App\Http\Controllers\Admin\KpiApprovalController;
 use App\Http\Controllers\Admin\KpiIndividuAdminController;
 use App\Http\Controllers\Admin\PenilaianCapaianApprovalController;
@@ -9,31 +10,24 @@ use App\Http\Controllers\AtasanKpiController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HasilHardCompController;
-use App\Http\Controllers\HasilPenilaianSkiController;
 use App\Http\Controllers\HasilPenilaianSoftCompController;
 use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\JadwalUjianHardController;
 use App\Http\Controllers\KpiIndividuController;
 use App\Http\Controllers\KpiRiwayatController;
 use App\Http\Controllers\LaporanKpiIndividuController;
-use App\Http\Controllers\MasterSoalSkiController;
-use App\Http\Controllers\MenilaiSkiController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenilaianCapaianController;
-use App\Http\Controllers\PenilaianSkiController;
 use App\Http\Controllers\PenilaianSoftCompController;
 use App\Http\Controllers\PenilaiSoftCompController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResetPenilaianController;
 use App\Http\Controllers\SettingController;
-use App\Http\Controllers\SkiEvidenceController;
 use App\Http\Controllers\SoalHardCompController;
 use App\Http\Controllers\SoalSoftCompController;
-use App\Http\Controllers\StandarSkiController;
 use App\Http\Controllers\StandarSoftCompController;
 use App\Http\Controllers\StatusPenilaianSoftCompController;
 use App\Http\Controllers\StatusUjianHardController;
-use App\Http\Controllers\VerifikasiSkiController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('dashboard'));
@@ -51,7 +45,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
-    // Modul KPI Individu / SKI Karyawan -- Fase 1 pilot (role user, sama seperti sistem lama)
+    // Modul KPI Individu -- Fase 1 pilot (role user, sama seperti sistem lama). SKI Karyawan
+    // (modul review 360 lama) sudah dihapus, digantikan sepenuhnya oleh KPI Individu ini.
     // throttle:30,1 -- batasi submit/upload berulang (double-klik, script otomatis), longgar
     // krn ini interaksi normal user (bukan API publik), bukan proteksi keamanan ketat.
     Route::middleware('role:user,admin', 'throttle:30,1')->prefix('kpi-individu')->name('kpi.')->group(function () {
@@ -61,79 +56,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [KpiIndividuController::class, 'store'])->name('store');
         Route::delete('/{kpi}', [KpiIndividuController::class, 'destroy'])->name('destroy');
         Route::post('/capaian', [KpiIndividuController::class, 'uploadCapaian'])->name('capaian.store');
-    });
-
-    // Modul Upload Evidence SKI -- Fase 2 Irisan 3, role user (karyawan biasa, bukan admin)
-    Route::middleware('role:user,admin', 'throttle:30,1')->prefix('ski/upload')->name('ski.upload.')->group(function () {
-        Route::get('/', [SkiEvidenceController::class, 'index'])->name('index');
-        Route::get('/data', [SkiEvidenceController::class, 'dataSoal'])->name('data');
-        Route::get('/soal/{soal}/evidence', [SkiEvidenceController::class, 'evidenceList'])->name('evidence.list');
-        Route::post('/evidence', [SkiEvidenceController::class, 'store'])->name('evidence.store');
-        Route::delete('/evidence/{evidence}', [SkiEvidenceController::class, 'destroy'])->name('evidence.destroy');
-        Route::put('/standar/{standar}/penjelasan', [SkiEvidenceController::class, 'simpanPenjelasan'])->name('penjelasan.store');
-    });
-
-    // Modul Proses Penilaian SKI -- Fase 2 Irisan 4a (alur Penilai), role user (karyawan biasa yg jadi penilai)
-    Route::middleware('role:user,admin')->prefix('ski/penilaian')->name('ski.penilaian.')->group(function () {
-        Route::get('/', [PenilaianSkiController::class, 'index'])->name('index');
-        Route::get('/data', [PenilaianSkiController::class, 'dataTugas'])->name('data');
-        Route::post('/mulai', [PenilaianSkiController::class, 'mulai'])->name('mulai');
-        Route::get('/{penilaian:idpenilaian}', [PenilaianSkiController::class, 'show'])->name('show');
-        Route::get('/{penilaian:idpenilaian}/soal', [PenilaianSkiController::class, 'dataSoal'])->name('soal');
-        Route::post('/{penilaian:idpenilaian}/jawaban', [PenilaianSkiController::class, 'simpanJawaban'])->name('jawaban.store');
-        Route::post('/{penilaian:idpenilaian}/submit', [PenilaianSkiController::class, 'submitFinal'])->name('submit');
-    });
-
-    // Modul Verifikasi SKI -- Fase 2 Irisan 4b (alur Approver/SDM), role user (approver adalah pegawai yg ditunjuk, bukan admin sistem)
-    Route::middleware('role:user,admin', 'throttle:30,1')->prefix('ski/verifikasi')->name('ski.verifikasi.')->group(function () {
-        Route::get('/', [VerifikasiSkiController::class, 'index'])->name('index');
-        Route::get('/data', [VerifikasiSkiController::class, 'dataKaryawan'])->name('data');
-        Route::get('/{penilaian:idpenilaian}/soal', [VerifikasiSkiController::class, 'dataSoal'])->name('soal');
-        Route::post('/{penilaian:idpenilaian}/koreksi', [VerifikasiSkiController::class, 'simpanKoreksi'])->name('koreksi.store');
-        Route::post('/{penilaian:idpenilaian}/verifikasi', [VerifikasiSkiController::class, 'verifikasi'])->name('verifikasi');
-        Route::post('/{penilaian:idpenilaian}/kembalikan', [VerifikasiSkiController::class, 'kembalikan'])->name('kembalikan');
-    });
-
-    // Modul SKI Utama -- Fase 2 irisan pertama (Master Soal + Standar + Approval), role admin
-    Route::middleware('role:admin')->prefix('ski')->name('ski.')->group(function () {
-        Route::prefix('master-soal')->name('master-soal.')->group(function () {
-            Route::get('/', [MasterSoalSkiController::class, 'index'])->name('index');
-            Route::get('/data', [MasterSoalSkiController::class, 'data'])->name('data');
-            Route::get('/{soal}', [MasterSoalSkiController::class, 'show'])->name('show');
-            Route::post('/', [MasterSoalSkiController::class, 'store'])->name('store');
-            Route::put('/{soal}', [MasterSoalSkiController::class, 'update'])->name('update');
-            Route::delete('/{soal}', [MasterSoalSkiController::class, 'destroy'])->name('destroy');
-            Route::post('/{soal}/jawaban', [MasterSoalSkiController::class, 'simpanJawabanSkala'])->name('jawaban.store');
-            Route::delete('/jawaban/{jawaban}', [MasterSoalSkiController::class, 'hapusJawaban'])->name('jawaban.destroy');
-        });
-
-        Route::prefix('standar')->name('standar.')->group(function () {
-            Route::get('/', [StandarSkiController::class, 'index'])->name('index');
-            Route::get('/data', [StandarSkiController::class, 'data'])->name('data');
-            Route::post('/', [StandarSkiController::class, 'store'])->name('store');
-            Route::post('/approve', [StandarSkiController::class, 'approve'])->name('approve');
-            Route::post('/unapprove', [StandarSkiController::class, 'unapprove'])->name('unapprove');
-            Route::delete('/{standar}', [StandarSkiController::class, 'destroy'])->name('destroy');
-        });
-
-        Route::prefix('menilai')->name('menilai.')->group(function () {
-            Route::get('/', [MenilaiSkiController::class, 'index'])->name('index');
-            Route::get('/data', [MenilaiSkiController::class, 'data'])->name('data');
-            Route::get('/opsi-penilai', [MenilaiSkiController::class, 'getOpsiPenilai'])->name('opsi-penilai');
-            Route::post('/', [MenilaiSkiController::class, 'store'])->name('store');
-            Route::put('/{menilai}', [MenilaiSkiController::class, 'update'])->name('update');
-            Route::delete('/{menilai}', [MenilaiSkiController::class, 'destroy'])->name('destroy');
-        });
-
-        // Irisan 5: rekap hasil penilaian SKI per kuartal; Irisan 6/7: export PDF/Excel asli
-        Route::prefix('hasil')->name('hasil.')->group(function () {
-            Route::get('/', [HasilPenilaianSkiController::class, 'index'])->name('index');
-            Route::get('/rekap', [HasilPenilaianSkiController::class, 'rekap'])->name('rekap');
-            Route::get('/detail-kuartal', [HasilPenilaianSkiController::class, 'detailKuartal'])->name('detail-kuartal');
-            Route::get('/detail-soal', [HasilPenilaianSkiController::class, 'detailSoal'])->name('detail-soal');
-            Route::get('/export/pdf', [HasilPenilaianSkiController::class, 'exportPdf'])->name('export.pdf');
-            Route::get('/export/excel', [HasilPenilaianSkiController::class, 'exportExcel'])->name('export.excel');
-        });
     });
 
     /*
@@ -304,6 +226,16 @@ Route::middleware('auth')->group(function () {
             Route::post('/', [AtasanKaryawanController::class, 'store'])->name('store');
             Route::put('/{atasanKaryawan}', [AtasanKaryawanController::class, 'update'])->name('update');
             Route::delete('/{atasanKaryawan}', [AtasanKaryawanController::class, 'destroy'])->name('destroy');
+        });
+
+        // Admin: relasi "kenal" antar karyawan -- syarat eligibility penilai Soft Comp lintas departemen.
+        Route::prefix('kenal-karyawan')->name('kenal-karyawan.')->group(function () {
+            Route::get('/', [KenalKaryawanController::class, 'index'])->name('index');
+            Route::get('/data', [KenalKaryawanController::class, 'data'])->name('data');
+            Route::get('/opsi', [KenalKaryawanController::class, 'getOpsiKaryawan'])->name('opsi');
+            Route::get('/eligible/{nik}', [KenalKaryawanController::class, 'eligible'])->name('eligible');
+            Route::post('/', [KenalKaryawanController::class, 'store'])->name('store');
+            Route::delete('/{kenalKaryawan}', [KenalKaryawanController::class, 'destroy'])->name('destroy');
         });
     });
 

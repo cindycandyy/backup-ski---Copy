@@ -8,6 +8,9 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class SimpanPenilaiSoftCompRequest extends FormRequest
 {
+    /** Maks berapa kali 1 NIK boleh muncul sbg penilai di seluruh baris pada 1 periode (beda dari 8 slot per baris). */
+    private const MAX_JADI_PENILAI = 10;
+
     public function authorize(): bool
     {
         return $this->user()?->hasRole('admin') ?? false;
@@ -64,6 +67,22 @@ class SimpanPenilaiSoftCompRequest extends FormRequest
 
             if ($existing) {
                 $validator->errors()->add('nik', 'Data pegawai ini sudah ada pada periode ini.');
+            }
+
+            // Cap: 1 NIK maksimum jadi penilai (di slot manapun) MAX_JADI_PENILAI kali per periode.
+            foreach ($slot->unique() as $nikPenilai) {
+                $total = PenilaiSoftComp::where('periode', $periode)
+                    ->when($this->route('penilaiSoftComp'), fn ($q, $row) => $q->where('id', '!=', $row->id))
+                    ->where(function ($q) use ($nikPenilai) {
+                        foreach (PenilaiSoftComp::SLOT_KEYS as $key) {
+                            $q->orWhere($key, $nikPenilai);
+                        }
+                    })
+                    ->count();
+
+                if ($total >= self::MAX_JADI_PENILAI) {
+                    $validator->errors()->add('penilai_1', "Penilai {$nikPenilai} sudah mencapai batas maksimum ".self::MAX_JADI_PENILAI." kali menjadi penilai pada periode ini.");
+                }
             }
         });
     }

@@ -23,7 +23,7 @@ class HasilPenilaianSoftCompExport implements FromCollection, WithHeadings, With
 
     public function headings(): array
     {
-        return ['NIK', 'Nama', 'Jabatan', 'Departemen', 'Rata-rata', 'Nilai KKJ', 'PAK 20%', 'Grade'];
+        return ['NIK', 'Nama', 'Jabatan', 'Departemen', 'Rata-rata', 'Nilai Soft Comp', 'PAK 20%', 'Grade'];
     }
 
     /**

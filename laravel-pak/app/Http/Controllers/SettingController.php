@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanSettingRequest;
-use App\Models\PenilaianSki;
+use App\Models\PenilaianSoftComp;
 use App\Models\Setting;
 use App\Services\JadwalApprovalKpi;
 use Illuminate\Http\JsonResponse;
@@ -13,10 +13,10 @@ use Illuminate\View\View;
 /**
  * Pengaturan umum sistem: periode (tahun) & kuartal aktif.
  *
- * Kedua nilai ini dipakai sebagai default di beberapa tempat -- DashboardController,
- * KpiIndividuController, dan SkiEvidenceController -- jadi mengubahnya langsung
- * mengganti data yang dilihat semua pengguna. Karena itu halamannya juga menampilkan
- * ringkasan dampak (lihat index()), bukan cuma form kosong.
+ * Kedua nilai ini dipakai sebagai default di beberapa tempat -- DashboardController dan
+ * KpiIndividuController -- jadi mengubahnya langsung mengganti data yang dilihat semua
+ * pengguna. Karena itu halamannya juga menampilkan ringkasan dampak (lihat index()), bukan
+ * cuma form kosong.
  */
 class SettingController extends Controller
 {
@@ -35,7 +35,7 @@ class SettingController extends Controller
             'kuartalAktif' => $kuartalAktif,
             'opsiPeriode' => $this->opsiPeriode($periodeAktif),
             'opsiKuartal' => self::KUARTAL,
-            'jumlahPenilaian' => PenilaianSki::where('periode', $periodeAktif)->count(),
+            'jumlahPenilaian' => PenilaianSoftComp::where('periode', $periodeAktif)->count(),
             'jadwalApproval' => $this->jadwal->semuaJadwal(),
         ]);
     }
@@ -79,7 +79,7 @@ class SettingController extends Controller
      */
     private function opsiPeriode(int $periodeAktif): array
     {
-        $dariData = PenilaianSki::query()->distinct()->pluck('periode')->map(fn ($p) => (int) $p)->all();
+        $dariData = PenilaianSoftComp::query()->distinct()->pluck('periode')->map(fn ($p) => (int) $p)->all();
         $kandidat = array_merge($dariData, [$periodeAktif, (int) now()->year]);
 
         $min = min($kandidat);

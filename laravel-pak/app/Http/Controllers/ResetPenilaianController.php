@@ -3,9 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\Departemen;
-use App\Models\HasilPenilaianSki;
-use App\Models\PenilaianDetailSki;
-use App\Models\PenilaianSki;
+use App\Models\HasilPenilaianSoftComp;
+use App\Models\PenilaianDetailSoftComp;
+use App\Models\PenilaianSoftComp;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -14,10 +14,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
- * Reset (bulk delete) data penilaian SoftComp untuk periode/departemen/pegawai tertentu.
+ * Reset (bulk delete) data penilaian Soft Comp untuk periode/departemen/pegawai tertentu.
  * Aksi destruktif tanpa undo -- wajib konfirmasi eksplisit dari client (lihat `dikonfirmasi`
- * di rules()) sebelum baris di penilaian_ski/penilaian_detail_ski/hasil_penilaian_ski dihapus.
- * Scope pertama HANYA utk SoftComp -- Hard/Soft Competency belum ada datanya.
+ * di rules()) sebelum baris di penilaian_soft_comp/penilaian_detail_soft_comp/
+ * hasil_penilaian_soft_comp dihapus. Modul SKI (yg sebelumnya jadi target reset ini) sudah
+ * dihapus, digantikan KPI Individu -- reset ini sekarang murni utk Soft Comp.
  */
 class ResetPenilaianController extends Controller
 {
@@ -72,9 +73,9 @@ class ResetPenilaianController extends Controller
                 return 0;
             }
 
-            PenilaianDetailSki::whereIn('penilaian_ski_id', $idPenilaianList)->delete();
+            PenilaianDetailSoftComp::whereIn('penilaian_soft_comp_id', $idPenilaianList)->delete();
 
-            HasilPenilaianSki::where('periode', $validated['periode'])
+            HasilPenilaianSoftComp::where('periode', $validated['periode'])
                 ->when($filterPegawaiAktif, fn ($q) => $q->whereIn('nik', $nikList))
                 ->delete();
 
@@ -95,7 +96,7 @@ class ResetPenilaianController extends Controller
      */
     private function queryPenilaian(array $validated): Builder
     {
-        return PenilaianSki::where('periode', $validated['periode'])
+        return PenilaianSoftComp::where('periode', $validated['periode'])
             ->when(
                 $this->filterPegawaiAktif($validated),
                 fn ($q) => $q->whereIn('nik', $this->nikList($validated))

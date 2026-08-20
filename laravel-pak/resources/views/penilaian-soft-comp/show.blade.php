@@ -1,20 +1,27 @@
 @extends('layouts.app')
 
-@section('title', 'Isi Penilaian Soft Competency - PAK Laravel')
+@section('title', 'Isi Penilaian Soft Comp - PAK Laravel')
 
 @section('content')
 <div class="card">
     <div class="card-header flex items-center justify-between">
-        <span>Isi Penilaian Soft Competency (KKJ)</span>
+        <span>Isi Penilaian Soft Comp</span>
         <a href="{{ route('soft-comp.penilaian.index') }}" class="btn-secondary btn-sm">Kembali ke Daftar Tugas</a>
     </div>
     <div class="card-body">
         <div id="pesanHalaman" class="mb-3"></div>
-        <ul class="flex gap-1 border-b border-slate-200" id="navTipe" role="tablist"></ul>
-        <div class="tab-content mt-4" id="tabContentTipe"></div>
-        <hr class="my-5 border-slate-200">
-        <button type="button" class="btn-success" onclick="submitFinal();">Simpan Penilaian (Final)</button>
-        <span class="text-muted text-sm ml-2">Semua soal wajib dijawab sebelum bisa disimpan final.</span>
+
+        {{-- Header wizard: progress bar + "Soal N dari Total" + badge kategori aktif --}}
+        <div id="wizardHeader" class="mb-6"></div>
+
+        {{-- 1 soal per layar --}}
+        <div id="wizardSoal"></div>
+
+        {{-- Layar review (daftar semua jawaban terpilih, sebelum submit final) --}}
+        <div id="wizardReview" style="display:none"></div>
+
+        {{-- Navigasi Kembali / Lanjut --}}
+        <div id="wizardNav" class="flex items-center justify-between mt-6 pt-5 border-t border-slate-200"></div>
     </div>
 </div>
 @endsection
@@ -22,7 +29,6 @@
 @section('scripts')
 <script>
 const CSRF_TOKEN = '{{ csrf_token() }}';
-const IDPENILAIAN = {{ $penilaian->idpenilaian }};
 const ROUTE = {
     soal: "{{ route('soft-comp.penilaian.soal', $penilaian->idpenilaian) }}",
     jawabanStore: "{{ route('soft-comp.penilaian.jawaban.store', $penilaian->idpenilaian) }}",
@@ -36,16 +42,12 @@ function escapeHtml(text){
     return div.innerHTML;
 }
 
-function slugTipe(tipe){
-    return tipe.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-}
-
-function aktifkanTabPenilaian(slug, linkEl){
-    document.querySelectorAll('#navTipe .nav-tab-link').forEach(function(el){ el.classList.remove('active'); });
-    document.querySelectorAll('#tabContentTipe .tab-pane-js').forEach(function(el){ el.classList.remove('active'); });
-    linkEl.classList.add('active');
-    document.getElementById('tab-'+slug).classList.add('active');
-}
+// Daftar soal DIRATAKAN jadi 1 list linear (dari data grouped-by-kategori yang dikirim
+// backend) supaya wizard punya satu urutan maju/mundur yang konsisten -- kategori tetap
+// ditampilkan sbg badge per soal, bukan tab terpisah spt versi tabel lama.
+var daftarSoal = [];
+var langkahAktif = 0; // index di daftarSoal, atau daftarSoal.length = layar review
+var sudahFinal = false;
 
 function loadSoal(){
     fetch(ROUTE.soal, { headers: { 'Accept': 'application/json' } })
@@ -53,60 +55,152 @@ function loadSoal(){
         .then(res => {
             if(res.pesan !== 'berhasil') return;
 
-            var nav = document.getElementById('navTipe');
-            var content = document.getElementById('tabContentTipe');
-            nav.innerHTML = '';
-            content.innerHTML = '';
-
-            var tipeList = Object.keys(res.data);
-            tipeList.forEach(function(tipe, i){
-                var slug = slugTipe(tipe);
-                var navItem = document.createElement('li');
-                navItem.className = 'nav-item';
-                var link = document.createElement('a');
-                link.className = 'nav-tab-link' + (i===0 ? ' active' : '');
-                link.textContent = tipe;
-                link.href = '#';
-                link.onclick = function(e){ e.preventDefault(); aktifkanTabPenilaian(slug, this); };
-                navItem.appendChild(link);
-                nav.appendChild(navItem);
-
-                var pane = document.createElement('div');
-                pane.className = 'tab-pane-js' + (i===0 ? ' active' : '');
-                pane.id = 'tab-'+slug;
-
-                res.data[tipe].forEach(function(soal){
-                    var soalDiv = document.createElement('div');
-                    soalDiv.className = 'mb-4 p-4 border border-slate-200 rounded-lg space-y-2.5';
-                    var html = '<p class="font-semibold text-slate-900 mb-1">'+escapeHtml(soal.kompetensi)+'</p>';
-                    if(soal.deskripsi){
-                        html += '<p class="text-sm text-slate-500 mb-2">'+escapeHtml(soal.deskripsi)+'</p>';
-                    }
-                    soal.opsi.forEach(function(o){
-                        var checked = (soal.jawaban_terpilih && soal.jawaban_terpilih === o.id) ? 'checked' : '';
-                        html += '<div class="flex items-center gap-2.5">' +
-                            '<input class="h-4 w-4 accent-teal-600" type="radio" name="soal_'+soal.soal_soft_comp_id+'" ' +
-                            'id="opsi_'+o.id+'" value="'+o.id+'" '+checked+' ' +
-                            (res.tersimpan === 'y' ? 'disabled' : '') +
-                            ' onchange="simpanJawaban('+soal.soal_soft_comp_id+','+o.id+')">' +
-                            '<label class="text-sm text-slate-700" for="opsi_'+o.id+'">'+escapeHtml(o.jawaban)+' (bobot '+o.bobot+')</label>' +
-                            '</div>';
-                    });
-                    soalDiv.innerHTML = html;
-                    pane.appendChild(soalDiv);
+            sudahFinal = res.tersimpan === 'y';
+            daftarSoal = [];
+            Object.keys(res.data).forEach(function(kategori){
+                res.data[kategori].forEach(function(soal){
+                    soal.kategori = kategori;
+                    daftarSoal.push(soal);
                 });
-
-                content.appendChild(pane);
             });
 
-            if(res.tersimpan === 'y'){
+            // Mulai dari soal pertama yang belum dijawab (kalau lanjut sesi lama), atau soal 1.
+            var belumDijawab = daftarSoal.findIndex(function(s){ return !s.jawaban_terpilih; });
+            langkahAktif = belumDijawab === -1 ? 0 : belumDijawab;
+
+            render();
+
+            if(sudahFinal){
                 tampilkanSukses('pesanHalaman', 'Penilaian ini sudah final dan tidak dapat diedit lagi.');
             }
         });
 }
 
-function simpanJawaban(soalId, jawabanId){
+function jumlahTerjawab(){
+    return daftarSoal.filter(function(s){ return s.jawaban_terpilih; }).length;
+}
+
+function render(){
+    renderHeader();
+    if(langkahAktif >= daftarSoal.length){
+        document.getElementById('wizardSoal').style.display = 'none';
+        document.getElementById('wizardReview').style.display = '';
+        renderReview();
+    } else {
+        document.getElementById('wizardSoal').style.display = '';
+        document.getElementById('wizardReview').style.display = 'none';
+        renderSoal();
+    }
+    renderNav();
+}
+
+function renderHeader(){
+    var total = daftarSoal.length;
+    var terjawab = jumlahTerjawab();
+    var persen = total > 0 ? Math.round((terjawab / total) * 100) : 0;
+    var diReview = langkahAktif >= total;
+    var soalSekarang = diReview ? null : daftarSoal[langkahAktif];
+
+    var dots = daftarSoal.map(function(s, i){
+        var kelas = 'wizard-step-dot';
+        if(!diReview && i === langkahAktif) kelas += ' aktif';
+        else if(s.jawaban_terpilih) kelas += ' terjawab';
+        return '<span class="' + kelas + '" title="Soal ' + (i+1) + '" onclick="lompatKe(' + i + ')"></span>';
+    }).join('');
+
+    document.getElementById('wizardHeader').innerHTML =
+        '<div class="flex items-center justify-between mb-2">' +
+            '<span class="text-sm font-medium text-slate-700">' +
+                (diReview ? 'Review Jawaban' : 'Soal ' + (langkahAktif + 1) + ' dari ' + total) +
+            '</span>' +
+            (soalSekarang ? '<span class="badge-info">' + escapeHtml(soalSekarang.kategori) + '</span>' : '') +
+        '</div>' +
+        '<div class="wizard-progress-track mb-3"><div class="wizard-progress-fill" style="width:' + persen + '%"></div></div>' +
+        '<div class="flex flex-wrap gap-1.5">' + dots + '</div>' +
+        '<p class="text-xs text-slate-500 mt-2">' + terjawab + ' dari ' + total + ' soal terjawab</p>';
+}
+
+function renderSoal(){
+    var soal = daftarSoal[langkahAktif];
+    var html = '<div class="py-2">' +
+        '<p class="font-semibold text-lg text-slate-900 mb-2">' + escapeHtml(soal.kompetensi) + '</p>';
+    if(soal.deskripsi){
+        html += '<p class="text-sm text-slate-500 mb-5">' + escapeHtml(soal.deskripsi) + '</p>';
+    }
+    html += '<div class="space-y-2.5">';
+    soal.opsi.forEach(function(o){
+        var terpilih = soal.jawaban_terpilih === o.id;
+        html += '<button type="button" class="wizard-opsi' + (terpilih ? ' terpilih' : '') + '"' +
+            (sudahFinal ? ' disabled' : '') +
+            ' onclick="pilihJawaban(' + soal.soal_soft_comp_id + ',' + o.id + ')">' +
+            '<span class="wizard-opsi-bobot">' + o.bobot + '</span>' +
+            '<span class="text-sm text-slate-700">' + escapeHtml(o.jawaban) + '</span>' +
+        '</button>';
+    });
+    html += '</div></div>';
+    document.getElementById('wizardSoal').innerHTML = html;
+}
+
+function renderReview(){
+    var html = '<div class="space-y-2">';
+    daftarSoal.forEach(function(s, i){
+        var opsi = s.jawaban_terpilih ? s.opsi.find(function(o){ return o.id === s.jawaban_terpilih; }) : null;
+        html += '<button type="button" onclick="lompatKe(' + i + ')" ' +
+            'class="w-full text-left flex items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 hover:border-teal-300 hover:bg-teal-50/40">' +
+            '<span class="min-w-0">' +
+                '<span class="text-xs text-slate-400">Soal ' + (i+1) + ' &middot; ' + escapeHtml(s.kategori) + '</span>' +
+                '<span class="block text-sm font-medium text-slate-800 truncate">' + escapeHtml(s.kompetensi) + '</span>' +
+            '</span>' +
+            (opsi
+                ? '<span class="badge-success shrink-0">Bobot ' + opsi.bobot + '</span>'
+                : '<span class="badge-warning shrink-0">Belum dijawab</span>') +
+        '</button>';
+    });
+    html += '</div>';
+    document.getElementById('wizardReview').innerHTML = html;
+}
+
+function renderNav(){
+    var total = daftarSoal.length;
+    var diReview = langkahAktif >= total;
+    var soalSekarang = diReview ? null : daftarSoal[langkahAktif];
+    var sudahDijawab = soalSekarang && !!soalSekarang.jawaban_terpilih;
+
+    var html = '<button type="button" class="btn-secondary" onclick="mundur()"' +
+        (langkahAktif === 0 ? ' disabled' : '') + '>' +
+        pakIcon(LucideIcons.ChevronLeft) + ' Kembali</button>';
+
+    if(sudahFinal){
+        html += '<span class="text-muted text-sm">Penilaian sudah final, tidak bisa diedit.</span>';
+    } else if(diReview){
+        html += '<button type="button" class="btn-success" onclick="submitFinal();">' +
+            pakIcon(LucideIcons.CircleCheck) + ' Simpan Penilaian (Final)</button>';
+    } else {
+        html += '<button type="button" class="btn-primary" onclick="maju();"' +
+            (sudahDijawab ? '' : ' disabled') + '>' +
+            (langkahAktif === total - 1 ? 'Review Jawaban' : 'Lanjut') + ' ' + pakIcon(LucideIcons.ChevronRight) +
+        '</button>';
+    }
+
+    document.getElementById('wizardNav').innerHTML = html;
+}
+
+function mundur(){
+    if(langkahAktif > 0){ langkahAktif--; render(); }
+}
+function maju(){
+    if(langkahAktif < daftarSoal.length){ langkahAktif++; render(); }
+}
+function lompatKe(i){
+    langkahAktif = i;
+    render();
+}
+
+function pilihJawaban(soalId, jawabanId){
     kosongkanPesan('pesanHalaman');
+    var soal = daftarSoal.find(function(s){ return s.soal_soft_comp_id === soalId; });
+    if(soal) soal.jawaban_terpilih = jawabanId; // optimistic, biar klik terasa instan
+
     var body = new URLSearchParams();
     body.append('soal_soft_comp_id', soalId);
     body.append('jawaban_soft_comp_id', jawabanId);
@@ -118,9 +212,7 @@ function simpanJawaban(soalId, jawabanId){
             body: body
         }),
         'pesanHalaman',
-        function(res){
-            tampilkanSukses('pesanHalaman', 'Jawaban tersimpan.');
-        }
+        function(res){ render(); }
     );
 }
 

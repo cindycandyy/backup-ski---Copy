@@ -125,6 +125,10 @@ class StandarSoftCompController extends Controller
      * Simpan massal: kombinasi (jabatan terpilih x soal terpilih). Baris yang sudah ada
      * DILEWATI, bukan ditimpa -- meniru dedupe guard di standard_kkj_add.php:43, supaya
      * std yang sudah disesuaikan manual oleh SDM tidak tertimpa usulan otomatis.
+     *
+     * Dedupe-check + insert dilakukan sekaligus (bukan loop create() per pasangan) supaya
+     * bulk-add ratusan jabatan x puluhan soal tidak timeout -- lihat TODO-CODING-LARAVEL.md
+     * Irisan D, request awal 3.549 baris via loop create() kena timeout 30 detik.
      */
     public function store(Request $request): JsonResponse
     {
@@ -138,36 +142,42 @@ class StandarSoftCompController extends Controller
             'soal_id.required' => 'Pilih minimal satu soal.',
         ]);
 
-        $jabatanList = Jabatan::whereIn('id', $validated['jabatan_id'])->get();
+        $jabatanList = Jabatan::whereIn('id', $validated['jabatan_id'])->get(['id', 'urutan']);
+        $soalIdList = $validated['soal_id'];
 
-        $ditambah = 0;
-        $dilewati = 0;
+        $sudahAda = StandarSoftComp::whereIn('jabatan_id', $jabatanList->pluck('id'))
+            ->whereIn('soal_soft_comp_id', $soalIdList)
+            ->get(['jabatan_id', 'soal_soft_comp_id'])
+            ->map(fn (StandarSoftComp $s) => $s->jabatan_id.'-'.$s->soal_soft_comp_id)
+            ->flip();
+
+        $sekarang = now();
+        $baris = [];
 
         foreach ($jabatanList as $jabatan) {
-            foreach ($validated['soal_id'] as $soalId) {
-                $sudahAda = StandarSoftComp::where('soal_soft_comp_id', $soalId)
-                    ->where('jabatan_id', $jabatan->id)
-                    ->exists();
-
-                if ($sudahAda) {
-                    $dilewati++;
-
+            foreach ($soalIdList as $soalId) {
+                if (isset($sudahAda[$jabatan->id.'-'.$soalId])) {
                     continue;
                 }
 
-                StandarSoftComp::create([
+                $baris[] = [
                     'soal_soft_comp_id' => $soalId,
                     'jabatan_id' => $jabatan->id,
                     'std' => StandarSoftComp::usulanStd($jabatan->urutan),
-                ]);
-                $ditambah++;
+                    'created_at' => $sekarang,
+                    'updated_at' => $sekarang,
+                ];
             }
+        }
+
+        foreach (array_chunk($baris, 500) as $chunk) {
+            StandarSoftComp::insert($chunk);
         }
 
         return response()->json([
             'pesan' => 'berhasil',
-            'ditambah' => $ditambah,
-            'dilewati' => $dilewati,
+            'ditambah' => count($baris),
+            'dilewati' => $sudahAda->count(),
         ]);
     }
 
