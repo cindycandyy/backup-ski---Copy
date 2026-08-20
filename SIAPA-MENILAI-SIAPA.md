@@ -101,9 +101,18 @@ aturan eligibility: kandidat lintas-direktorat tetap harus 1 direktorat dan teta
 `kenal_karyawan`, tidak ada jalan pintas keluar dari batas itu.
 
 Contoh nyata di data 234 pegawai: cuma 6 orang yang punya baris `atasan_karyawan` (kebanyakan
-karyawan belum ada assignment atasan), dan 0 baris `kenal_karyawan` tercatat sampai saat ini —
-jadi mayoritas jatah kelompok gabungan otomatis terisi dari Rekan Departemen saja, dan kelompok
-Lintas Direktorat kosong sampai admin mulai mencatat relasi kenal.
+karyawan belum ada assignment atasan) — jadi mayoritas jatah kelompok "Atasan+Dept" otomatis
+terisi dari Rekan Departemen saja.
+
+**Data awal `kenal_karyawan`**: karena tabel ini sempat 0 baris (semua kelompok Lintas Direktorat
+kosong, teralihkan ke Atasan+Dept — terlihat nyata saat admin cek 1 karyawan lewat panel "Cek:
+Siapa Bisa Menilai Siapa", 8/8 slotnya semua dari departemen sendiri), dibuat command sekali-jalan
+`php artisan kenal:generate-selevel` yang mengisi `kenal_karyawan` otomatis: 2 karyawan beda
+departemen tapi 1 direktorat dianggap "kenal" kalau level jabatannya sama/berdekatan (selisih
+`jabatan.urutan` ≤1, opsional via `--selisih=N`). Dijalankan sekali menghasilkan 3.942 pasangan.
+`KenalKaryawan::kenal()` sendiri **tidak diubah** — command ini cuma mengisi data seperti admin
+isi manual lewat UI, baris hasilnya tetap terlihat & bisa dihapus satu-satu di halaman Relasi
+Kenal Karyawan kalau ada yang dianggap tidak tepat.
 
 ### Aturan Bersama (berlaku di semua 3 jalur)
 
@@ -135,11 +144,36 @@ Kembali ke kasus staf penjualan di Kalimantan yang cuma kenal beberapa orang di 
 
 **Alur kerja yang disarankan di dunia nyata:**
 
-1. SDM identifikasi siapa kenal siapa untuk kasus-kasus khusus semacam ini.
+1. SDM identifikasi siapa kenal siapa untuk kasus-kasus khusus semacam ini (di luar pola
+   "selevel + 1 direktorat" yang sudah otomatis ter-generate oleh `kenal:generate-selevel`).
 2. Catat pasangan tersebut lewat `/master-data/kenal-karyawan` (form tambah, pilih 2 karyawan).
 3. Jalankan `softcomp:generate-penilai`, atau kalau assignment sudah kadung dibuat sebelumnya,
    edit manual slot penilainya lewat halaman Assignment Penilai — dropdown-nya otomatis hanya
    menampilkan kandidat yang eligible berdasarkan aturan di atas.
+
+## Data Awal `kenal_karyawan` (`php artisan kenal:generate-selevel`)
+
+Command sekali-jalan untuk mengisi data awal relasi "kenal" lintas departemen, dibuat setelah
+ditemukan bahwa tabel `kenal_karyawan` kosong (0 baris) membuat kelompok Lintas Direktorat di
+`softcomp:generate-penilai` selalu kosong dan teralihkan semua ke Rekan Departemen — jauh dari
+komposisi 5+3 yang diharapkan.
+
+**Aturan**: 2 karyawan beda departemen tapi **1 direktorat yang sama**, dengan level jabatan
+**sama atau berdekatan** (selisih `jabatan.urutan` ≤1, bisa diubah lewat `--selisih=N`) dianggap
+otomatis kenal — meniru pola pertemuan lintas departemen yang wajar terjadi di level jabatan
+serupa (mis. sesama Staf Muda beda departemen 1 direktorat sering ketemu rapat/koordinasi).
+
+**Yang TIDAK diubah**: `KenalKaryawan::kenal()` tetap membaca dari tabel seperti biasa — command
+ini murni mengisi data, bukan mengubah logika eligibility. Baris yang dihasilkan tetap terlihat
+dan bisa dihapus satu per satu di halaman Relasi Kenal Karyawan kalau ternyata ada pasangan yang
+dianggap tidak tepat oleh admin/SDM.
+
+**Hasil dijalankan di data 235 karyawan**: 3.942 pasangan baru. Setelah itu 231 assignment
+`PenilaiSoftComp` periode 2026 yang belum punya sesi penilaian sungguhan di-generate ulang
+(dihapus lalu `softcomp:generate-penilai` dijalankan lagi) supaya komposisinya mencerminkan
+data kenal yang baru — 4 assignment yang sudah terkait sesi `PenilaianSoftComp` (termasuk 3 yang
+sudah `tersimpan='y'`, alias sudah selesai dinilai) sengaja **dikecualikan**, tidak ikut dihapus,
+supaya tidak memutus acuan sesi yang sudah berjalan/selesai.
 
 ## Referensi File
 
@@ -150,4 +184,5 @@ Kembali ke kasus staf penjualan di Kalimantan yang cuma kenal beberapa orang di 
 | Admin UI Relasi Kenal | `app/Http/Controllers/Admin/KenalKaryawanController.php`, `resources/views/master-data/kenal-karyawan/index.blade.php` |
 | Cap 10 | `app/Http/Requests/SimpanPenilaiSoftCompRequest.php` |
 | Auto-generate | `app/Console/Commands/GeneratePenilaiSoftComp.php` |
+| Data awal kenal_karyawan (selevel + 1 direktorat) | `app/Console/Commands/GenerateKenalSelevel.php` |
 | Assignment manual (edit per slot) | `app/Http/Controllers/PenilaiSoftCompController.php`, `resources/views/master-data/penilai-soft-comp.blade.php` |

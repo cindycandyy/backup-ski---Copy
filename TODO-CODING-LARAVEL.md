@@ -1,8 +1,13 @@
 # Todo List Fase Coding — Migrasi Laravel (Sistem PAK)
 
-> **Bingung harus mulai dari mana?** Baca [LANGKAH-SELANJUTNYA.md](LANGKAH-SELANJUTNYA.md) dulu —
-> isinya ringkasan posisi saat ini + langkah konkret berikutnya. Dokumen ini (TODO) adalah
-> checklist detail per fase; dokumen itu adalah panduan urutan kerjanya.
+> Satu-satunya dokumen kerja untuk migrasi ini — dulu terpecah jadi 3 file
+> (`LANGKAH-SELANJUTNYA.md`, `ASUMSI-SKEMA-PRODUKSI.md`), digabung ke sini supaya tidak ada
+> sumber ganda yang bisa saling bertentangan. Isi lama kedua file itu ada di bagian
+> ["Panduan Kerja & Riwayat Keputusan"](#panduan-kerja--riwayat-keputusan-arsip) dan
+> ["Lampiran: Asumsi Skema Database Produksi"](#lampiran-asumsi-skema-database-produksi-belum-terverifikasi)
+> di bawah. Dokumen terpisah [SIAPA-MENILAI-SIAPA.md](SIAPA-MENILAI-SIAPA.md) tetap berdiri
+> sendiri — isinya penjelasan 1 fitur spesifik (eligibility penilai Soft Comp) untuk audiens
+> non-teknis, bukan checklist fase.
 
 Turunan konkret dari dokumen desain arsitektur: `C:\Users\User-AP\.claude\plans\tambahkan-prompt-integrasi-reactive-lynx.md`
 
@@ -86,7 +91,7 @@ Referensi kode lama: `ski_karyawan.php`, `fungsiKpiIndividu.php`, `getKpiIndivid
 
 Referensi kode lama: `soal_ski_create.php`, `master_soal_ski.php`, `standard_ski.php`, `standard_ski_edit.php`, `upload_ski.php`, `upload_kewajiban*.php`, `hasilNilai_ski.php`, `raportus.php`/`raportAdmin.php`, `detailNilai_ski.php`, `verifikasi_ski.php`, `app_ski.php`/`app_ski_sdm.php`.
 
-- [x] Audit skema SKI — **didummy-kan** via `ASUMSI-SKEMA-PRODUKSI.md` (tidak ada akses produksi), asumsi `soal_ski2`/`standarpeg_ski2`/`jawaban_ski2` "menang" dipakai sebagai basis konsolidasi
+- [x] Audit skema SKI — **didummy-kan** via lampiran ["Asumsi Skema Database Produksi"](#lampiran-asumsi-skema-database-produksi-belum-terverifikasi) di bawah (tidak ada akses produksi), asumsi `soal_ski2`/`standarpeg_ski2`/`jawaban_ski2` "menang" dipakai sebagai basis konsolidasi
 - [x] **Irisan 1 (selesai + teruji)**: Migration skema konsolidasi `tipe_ski`, `soal_ski`, `jawaban_ski`, `standarpeg_ski` (nama singular bersih, FK antar tabel, tanpa suffix `2`/legacy)
 - [x] Model: `TipeSki`, `SoalSki`, `JawabanSki`, `StandarPegSki` dengan relasi `hasMany`/`belongsTo` + scope
 - [x] Seeder dummy: `SkiMasterDummySeeder` (1 soal Target Kinerja + 4 opsi jawaban skala 1-4 + 1 standar assignment)
@@ -100,7 +105,7 @@ Referensi kode lama: `soal_ski_create.php`, `master_soal_ski.php`, `standard_ski
 - [x] `MenilaiSkiController`: index, data (JOIN nama dari `users`), `getOpsiPenilai` (penyederhanaan: filter departemen saja, bukan jabatan struktural berjenjang — keterbatasan skema `users` saat ini), store, update, destroy — guard role admin
 - [x] View Blade + seeder dummy (1 assignment: user biasa dinilai admin)
 - [x] Tes end-to-end via curl, 7 skenario dari plan **semua lolos**: data dummy tampil, penilai duplikat ditolak (422), self-assign ditolak (422), assignment ganda di periode sama ditolak (422), user non-admin diblok (403), create→update→delete berhasil
-- [ ] **Fitur "Generate Penilai" otomatis** (`lib_generate_penilai.php`, `generate_penilai.php`, `generate_penilai_bulk.php`, `generate_penilai_bulk_dry.php`) — **sengaja ditunda**, di luar scope Irisan 2, jadi irisan terpisah jika dibutuhkan
+- [x] ~~Fitur "Generate Penilai" otomatis (SKI)~~ — **tidak relevan lagi**: modul SKI sudah dihapus total, digantikan KPI Individu (lihat Irisan F). Padanannya utk Soft Comp sudah dibangun di Irisan E/G (`softcomp:generate-penilai`).
 - [x] **Irisan 3 (selesai + teruji)**: Migration `ski_evidence` (konsolidasi `jawab_ski_pegawai`+`jawab_ski_kewajiban` lama, kolom `nik` nullable membedakan Target Kinerja per-orang vs Target Wajib shared) + kolom `penjelasan` baru di `standarpeg_ski` (konsolidasi dari `jawab_ski_pegawai2` lama)
 - [x] `UploadEvidenceSkiRequest` — validasi mimes pdf/xls/xlsx sesuai validasi nyata kode lama (bukan daftar `$allowTypes` yang ternyata tak dipakai penuh), max 33MB
 - [x] `SkiEvidenceController`: dataSoal (list soal+status+jumlah evidence), evidenceList, store (guard: upload Target Kinerja hanya boleh kalau `StandarPegSki.app='y'`), destroy (guard kepemilikan NIK utk Target Kinerja, role admin utk Target Wajib shared), simpanPenjelasan — route `role:user,admin` (BUKAN admin-only, ini modul karyawan)
@@ -364,6 +369,59 @@ ada kalau suatu saat dibutuhkan audit/komplain karyawan), hanya kode/route/UI ya
   nama class SKI yang sudah tidak ada dibiarkan — itu docblock historis, tidak dieksekusi,
   tidak menyebabkan error.
 
+### Irisan G (selesai + teruji) — Komposisi Penilai 5+3, Aturan Atasan/Komersial, Data Awal Kenal
+
+Dikonfirmasi user: komposisi 8 slot penilai `softcomp:generate-penilai` diubah dari jatah kaku
+2/3/3 jadi lebih fleksibel, plus 2 aturan khusus baru. Lihat `SIAPA-MENILAI-SIAPA.md` untuk
+penjelasan lengkap ke pengguna non-teknis.
+
+- [x] **3 jalur pemilihan penilai** di `GeneratePenilaiSoftComp.php`, dicek berurutan:
+  1. Posisi atasan/manajerial (`jabatan.urutan <= 3`): 8 penilai **acak** dari seluruh karyawan
+     aktif, tanpa cek eligibility "kenal". Dites: 2 pemanggilan `pilihPenilaiRandom()` berturut
+     utk target sama menghasilkan susunan beda, membuktikan memang acak.
+  2. Departemen Komersial dgn bawahan tercatat di `atasan_karyawan` (dibalik arah): penilai
+     HANYA dari bawahan langsung, TIDAK dialihkan kalau <8 — meniru struktur berjenjang
+     penjualan. **Prasyarat data belum terpenuhi**: `atasan_karyawan` utk struktur Komersial
+     (VP Wilayah → Area Manager → Asisten Area Manager) belum diisi admin/SDM (sengaja tidak
+     di-parse dari teks jabatan yg tidak terstruktur) — jalur ini baru aktif begitu data itu
+     ada, sementara fallback ke jalur 3. Dites pakai data sintetis dlm transaction yg
+     di-rollback (tidak menyentuh data nyata): hasil persis N bawahan, tidak dialihkan.
+  3. Aturan umum (selain 1 & 2): 5 slot gabungan Atasan+Rekan Departemen (atasan diprioritaskan
+     isi duluan) + 3 slot Lintas Departemen 1 Direktorat, dgn pengalihan sisa jatah antar 2
+     kelompok kalau salah satu kekurangan kandidat (mekanisme sama seperti versi 2/3/3
+     sebelumnya, cuma jadi 2 kelompok bukan 3).
+- [x] **Bug ditemukan+diperbaiki**: `kenal_karyawan` sempat 0 baris sama sekali di seluruh
+  sistem (belum pernah diisi admin) — akibatnya kelompok Lintas Direktorat SELALU kosong dan
+  teralihkan total ke Rekan Departemen, jauh dari komposisi 5+3 yg diharapkan. Ditemukan lewat
+  screenshot user: 1 karyawan (Bagus Yulianto) dapat 8/8 penilai tapi semuanya dari departemen
+  sendiri, 0 dari lintas direktorat.
+- [x] **Fix**: command baru `php artisan kenal:generate-selevel` (`GenerateKenalSelevel.php`)
+  mengisi data awal `kenal_karyawan` sekali-jalan — 2 karyawan beda departemen tapi 1 direktorat
+  dianggap otomatis kenal kalau level jabatan sama/berdekatan (selisih `jabatan.urutan` ≤1,
+  bisa diubah `--selisih=N`). `KenalKaryawan::kenal()` TIDAK diubah -- murni isi data spt admin
+  isi manual, baris hasilnya tetap terlihat/bisa dihapus di UI Relasi Kenal Karyawan. Dijalankan
+  1x di data 235 karyawan: 3.942 pasangan baru.
+- [x] Setelah data kenal terisi, 231 dari 235 assignment `PenilaiSoftComp` periode 2026
+  di-generate ulang (dihapus lalu `softcomp:generate-penilai` dijalankan lagi) supaya
+  komposisinya mencerminkan data kenal yang baru. **4 assignment dikecualikan** (tidak ikut
+  dihapus) krn sudah terkait sesi `PenilaianSoftComp` sungguhan, 3 di antaranya sudah selesai
+  dinilai (`tersimpan='y'`) — menghapusnya akan memutus acuan sesi yang sudah berjalan/selesai.
+- [x] Verifikasi: kasus Bagus Yulianto (screenshot user) di-generate ulang, hasil baru tepat
+  5 Atasan+Dept + 3 Lintas Direktorat = 8/8, sesuai komposisi yang diminta. Performa tetap
+  terjaga (~1.4 detik utk 231-232 karyawan, baik `generate-penilai` maupun
+  `kenal:generate-selevel`). `php artisan test`: 35 passed, 3 failed pre-existing tidak terkait.
+- [x] **Bug ditemukan+diperbaiki (lanjutan)**: `atasan_karyawan` cuma py 6 baris dari 235
+  karyawan (kelompok "Atasan" di komposisi 5+3 nyaris selalu kosong), dan 5 dari 6 baris itu
+  nyasar ke NIK `T2115300` (Erfan lama, sudah dihapus jauh sebelumnya — sama kasusnya dgn
+  `ATASAN2-SPI` yg sempat diperbaiki, ternyata masih ada sisa 5 baris lain yg belum ikut
+  diperbaiki). Diperbaiki: `T2115300` → `2115300` di 5 baris tsb (dicek dulu tidak ada
+  duplikat sebelum update). Hasil akhir 6 baris `atasan_karyawan` semuanya valid & masuk akal
+  sesuai diagram: Erfan (SVP SPI) jadi atasan 5 staf SPI, "Staf Utama Direktorat Utama" jadi
+  atasan Erfan. **Belum dikerjakan** (di luar scope, keputusan desain terpisah): mengisi
+  `atasan_karyawan` utk 229 karyawan sisanya yg belum py atasan tercatat sama sekali — desain
+  awal tabel ini sengaja dipisah dari struktur organisasi (lihat komentar migrasi), jadi tidak
+  di-generate otomatis dari jenjang jabatan tanpa keputusan eksplisit lebih dulu.
+
 ---
 
 ## Fase 5 — Retire Aplikasi Lama
@@ -384,3 +442,145 @@ ada kalau suatu saat dibutuhkan audit/komplain karyawan), hanya kode/route/UI ya
 - Setiap fase: tulis unit test minimal untuk Service class kalkulasi nilai (bukan wajib 100% coverage, tapi kalkulasi bisnis kritis harus tertest).
 - Setiap migration yang menyentuh tabel yang masih dipakai PHP lama: pastikan backward-compatible (kolom baru nullable, jangan rename/drop kolom yang masih dipakai) sampai modul itu di-retire.
 - Update dokumen desain (`tambahkan-prompt-integrasi-reactive-lynx.md`) kalau ada keputusan arsitektur yang berubah di tengah jalan — jangan biarkan dokumen basi.
+
+---
+
+## Panduan Kerja & Riwayat Keputusan (Arsip)
+
+> Dipindahkan dari `LANGKAH-SELANJUTNYA.md` (dihapus, digabung ke sini). **Tabel status per-fase
+> di file itu SUDAH BASI** (ditulis jauh sebelum Irisan D-G di atas) dan sengaja tidak dibawa —
+> untuk status terkini, rujuk checklist per fase di atas, bukan bagian ini. Yang dipertahankan
+> di sini cuma keputusan & fakta yang masih berlaku, sebagai riwayat kenapa sesuatu dibangun
+> seperti sekarang.
+
+### Rumus Outlier Soft Comp — Keputusan Terkonfirmasi
+
+Di `filterOutlier.php` (kode lama) ada fungsi buang nilai ekstrem sebelum dirata-rata. Kalau
+semua penilai memberi nilai **sama persis**, kode lama memakai batas fallback `±2` — tanpa
+penjelasan kenapa angkanya 2. Karena skala nilai di sistem ini cuma **1-4**
+(`jawaban_soft_comp.bobot`), batas `±2` lebih lebar dari skala itu sendiri, jadi aturan
+buang-outlier **tidak pernah aktif** di kode lama — bug tersembunyi yang tidak disadari.
+
+**Keputusan pemilik produk (2026-08-10)**: batas fallback diganti dari `±2` menjadi **`±0.5`**.
+Pada skala 1-4, artinya "kalau penilai sudah bulat sepakat, nilai berapa pun yang menyimpang
+dibuang" — `[3,3,3,3,4]` menghasilkan 3.0 (nilai 4 dibuang), bukan 3.2 seperti kode lama.
+Pengali `1.5×IQR` untuk kasus penilai tidak sepakat tidak berubah. Implementasi:
+`app/Services/OutlierCalculator.php` (const `TOLERANSI_SAAT_SERAGAM`) +
+`tests/Unit/OutlierCalculatorTest.php`. Kalau penilai kurang dari 4 orang, sistem tidak membuang
+apa pun (dipertahankan dari kode lama, disengaja). Nilai 0 dianggap "tidak menilai" dan
+diabaikan (dipertahankan, dikonfirmasi disengaja).
+
+**Masih terbuka**: konfirmasi tertulis dari SDM soal asal-usul aturan "buang nilai ekstrem" ini
+sendiri (kenapa ada aturan ini sama sekali, bukan cuma soal angkanya) — belum ada jawaban.
+
+### Bug & Jebakan di Sistem PHP Lama (Jangan Ditiru)
+
+- **Jebakan nama "SoftComp"** (historis, sudah tidak relevan lagi setelah SKI dihapus — lihat
+  Irisan F): modul SKI di kode lama sempat di-rename di tampilan jadi "KPI SoftComp", padahal
+  bukan modul Soft Competency (KKJ) yang sebenarnya. Sumber kebingungan besar waktu itu; sudah
+  tidak jadi masalah karena SKI sudah dihapus total dari Laravel.
+- Urutan penilai ditentukan `GROUP_CONCAT` tanpa urutan pasti → siapa jadi "penilai1" bisa
+  berubah-ubah tiap kali diproses ulang.
+- `penilai9`/`penilai10` ditulis tapi tidak pernah dibaca saat menghitung nilai — nilainya
+  hilang diam-diam. Ini salah satu alasan skema Laravel yang baru (`penilai_1..8`, lalu
+  ditambah cap 10x-jadi-penilai di Irisan E) sengaja **tidak** meniru kolom melebar
+  `penilai1..10` — satu baris per penilai, bukan satu kolom per penilai, supaya menambah
+  penilai baru tidak perlu ubah struktur tabel.
+- Satu halaman menghitung 8 penilai, halaman lain menghitung 10 → status "sudah lengkap" bisa
+  tidak konsisten antar halaman.
+- Laporan "Sukses: N / Gagal: M" di proses penilaian salah hitung.
+- `hap.php` menghapus dari tabel `prosespenilaian2`, tapi file lain memakai `proses_penilaian2`
+  — salah satu pasti tidak berfungsi (lihat juga lampiran asumsi skema di bawah).
+- Keamanan: hampir semua query di PHP lama menyisipkan input user langsung ke SQL (rentan SQL
+  injection), server-nya publik — risiko nyata yang terpisah dari pekerjaan migrasi, sebaiknya
+  disampaikan ke pemilik server kalau belum.
+
+### Aturan yang Disepakati untuk Versi Laravel (berlaku sepanjang proyek)
+
+- Nama tabel bersih tanpa akhiran `2` (beda dari skema produksi lama yang punya duplikat
+  `tabel`/`tabel2`).
+- Nilai standar (Std) diisi otomatis dari jenjang jabatan (`jabatan.urutan`), **bukan**
+  menebak dari teks nama jabatan seperti sistem lama — lihat `StandarSoftComp::usulanStd()`.
+- Jangan hapus kode PHP lama sampai Fase 5 — itu jalur rollback cepat kalau ada masalah.
+- Model Eloquent dibuat **just-in-time** per fase, jangan bikin banyak model sekaligus di depan.
+
+---
+
+## Lampiran: Asumsi Skema Database Produksi (Belum Terverifikasi)
+
+> Dipindahkan dari `ASUMSI-SKEMA-PRODUKSI.md` (dihapus, digabung ke sini). **Status masih sama
+> seperti sebelumnya: TIDAK ADA akses ke database produksi** — semua asumsi di bawah disimpulkan
+> murni dari membaca query SQL di kode PHP lama, bukan dari data produksi asli. Ini pengganti
+> sementara untuk item "Audit database produksi" di Fase 0 di atas, supaya coding struktur/skema
+> bisa jalan tanpa menunggu akses produksi — **bukan** dasar untuk migrasi data sungguhan.
+
+**Aturan penetapan asumsi** (urut prioritas, dipakai karena tidak ada data untuk dicek langsung):
+1. Tabel yang dipakai di alur login (`confirm_login.php`) dan file paling aktif dianggap
+   "menang" — paling mustahil dead code karena dipakai tiap kali user login.
+2. Kalau ada 2 varian nama tabel dan salah satu dipakai jauh lebih banyak file, yang lebih
+   banyak dipakai dianggap aktif.
+3. Kalau ragu, tabel bersuffix `2` menang atas versi legacy singular (pola konsisten di seluruh
+   eksplorasi: `pegawai2` dipakai login, `pegawai` tidak).
+
+**Tabel yang diasumsikan aktif** (dipakai sebagai basis migration Laravel):
+
+| Domain | Tabel diasumsikan aktif | Alasan | Diasumsikan dead/legacy |
+|---|---|---|---|
+| Pegawai | `pegawai2` | Dipakai `confirm_login.php` | `pegawai` |
+| Jabatan | `jabatan2` | Dipakai `confirm_login.php` | `jabatan`, `jabatan1` |
+| Departemen | `departemen2` | Dipakai `confirm_login.php` | `departemen` |
+| Setting | `setting2` | Dipakai `confirm_login.php` (periode/kuartal aktif) | `t_setting_nilai` |
+| Soal SKI | `soal_ski2` | Dipakai `master_soal_ski.php`, `getDataTargetSKI.php` | `soal_ski` |
+| Jawaban SKI | `jawaban_ski2` | Dipakai bersamaan `soal_ski2` | `jawaban_ski` |
+| Standar SKI | `standarpeg_ski2` | Dipakai `getDataTargetSKI.php`, `t_standar_ski.php` | `standarpeg_ski` |
+| Evidence SKI | `jawab_ski_pegawai` | Satu-satunya nama ditemukan | — |
+| Evidence Kewajiban | `jawab_ski_kewajiban` | Sama seperti di atas | — |
+| Assignment penilai SKI | `menilai_ski` | Dipakai `app_ski.php`, `verifikasi_ski.php` | — |
+| Proses penilaian SKI | `proses_penilaian_ski2` | Dipakai `verifikasi_nilai_ski.php` | — |
+| View hasil SKI | `vw_hasilnilai_ski` | Dipakai `detailNilai_ski.php`, export | — |
+| **Hard Competency** | **`penilaian_hard`** (DUGAAN) | Konvensi snake_case konsisten — **risiko tertinggi di seluruh lampiran ini, tidak bisa dipastikan dari kode saja** | `penilaianHard`, `penilaianhard` |
+| View hasil Hard | `vw_hasilnilaiHard` | Nama persis ditemukan di export | — |
+| **Soft/KKJ proses** | `proses_penilaian2` (DUGAAN) | Pola suffix `2` konsisten | `prosespenilaian2` |
+| View hasil Soft | `vw_hasilnilai` | Dipakai `fungsiNilai.php` (`hitungSoftKKJ`) | — |
+
+**Paling tidak pasti** (perhatian ekstra saat audit produksi nanti):
+1. `penilaian_hard` vs `penilaianHard` vs `penilaianhard` — 3 varian ejaan/casing di 14 file
+   berbeda. MySQL case-insensitive di Windows tapi case-sensitive di Linux — kalau server
+   produksi Linux, salah pilih casing = error langsung.
+2. `proses_penilaian2` vs `prosespenilaian2` — sama, tidak bisa dibedakan dari kode saja.
+3. `soal_ski_wajib` — muncul di `upload_kewajiban_data.php` dengan indikasi bug (hasil query
+   di-print salah kolom saat eksplorasi awal), kemungkinan tabel setengah jadi. Diasumsikan
+   **tidak dipakai** sbg sumber kebenaran boundary indicator (modul KPI Individu pakai skema
+   `boundary_indicator` sendiri, independen dari tabel ini).
+
+**Implikasi untuk migration Laravel**: migration modul SKI (Fase 2, sekarang sudah dihapus lagi
+di Irisan F) dibuat mengikuti asumsi di atas — risiko rendah karena `soal_ski2`/dst konsisten di
+banyak file aktif. Migration Hard Competency (Fase 3, belum dimulai) dan Soft/KKJ (Fase 4) kalau
+menyentuh nama tabel legacy harus pakai nama kerja sementara + ditandai eksplisit sbg dugaan,
+**bukan** nama final — jangan pernah migrasi data sungguhan berdasarkan lampiran ini saja.
+
+**Cara verifikasi begitu akses produksi didapat**:
+```sql
+-- 1. Tabel mana yang benar-benar dipakai (kosong = kemungkinan mati)
+SELECT table_name, table_rows FROM information_schema.tables
+WHERE table_schema = DATABASE() ORDER BY table_rows DESC;
+
+-- 2. PALING PENTING: definisi view yang dipakai kalkulasi nilai, tapi TIDAK ADA di kode PHP
+SHOW CREATE VIEW vw_hasilnilai;        -- Soft Competency
+SHOW CREATE VIEW vw_hasilnilai_ski;    -- SKI
+SHOW CREATE VIEW vw_hasilnilaiHard;    -- Hard Competency
+
+-- 3. Ejaan tabel Soft Comp yang benar (kode lama pakai 2 ejaan berbeda)
+SHOW TABLES LIKE '%penilaian2%';
+
+-- 4. Varian nama tabel Hard (kode lama pakai 3 ejaan berbeda)
+SHOW TABLES LIKE '%hard%';
+
+-- 5. Cocokkan hitungan baris tiap pasangan legacy/2
+SELECT COUNT(*) FROM pegawai;  -- bandingkan dengan
+SELECT COUNT(*) FROM pegawai2; -- ulangi utk tiap pasangan di tabel asumsi di atas
+```
+Setelah dapat hasilnya: update tabel asumsi di atas dengan hasil sebenarnya, cari-ganti nama
+tabel dugaan di migration Laravel yang relevan, lalu tandai lampiran ini sebagai
+"Terverifikasi" atau hapus kalau semua baris sudah tervalidasi dan tidak berguna lagi sbg
+riwayat.

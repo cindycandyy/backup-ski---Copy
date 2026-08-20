@@ -6,7 +6,8 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    // Konsolidasi dari soal_ski2 (skema lama, "menang" atas soal_ski legacy -- lihat ASUMSI-SKEMA-PRODUKSI.md).
+    // Konsolidasi dari soal_ski2 (skema lama, "menang" atas soal_ski legacy -- lihat lampiran
+    // "Asumsi Skema Database Produksi" di TODO-CODING-LARAVEL.md).
     // 1 baris = 1 soal/target milik 1 pegawai pada 1 periode.
     public function up(): void
     {
