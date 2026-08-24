@@ -15,6 +15,8 @@ $menu = [
     ['route' => 'hard-comp.jadwal.index', 'title' => 'Jadwal Ujian', 'desc' => 'Atur tanggal dan jam pengerjaan ujian oleh karyawan.', 'icon' => '🗓️'],
     ['route' => 'hard-comp.status.index', 'title' => 'Status Pengerjaan', 'desc' => 'Pantau siapa yang sudah, sedang, dan belum mengerjakan ujian.', 'icon' => '📊'],
     ['route' => 'hard-comp.hasil.index', 'title' => 'Hasil Penilaian', 'desc' => 'Rekap nilai per pegawai, bisa diunduh sebagai PDF atau Excel.', 'icon' => '📈'],
+    ['route' => 'hard-comp.kerjakan.index', 'title' => 'Pengerjaan Ujian', 'desc' => 'Layar karyawan mengerjakan soal dengan timer dan simpan otomatis.', 'icon' => '⏱️'],
+    ['route' => 'hard-comp.permintaan-waktu.index', 'title' => 'Permintaan Waktu Khusus', 'desc' => 'Approve/tolak pengajuan karyawan yang ingin ujian di luar jadwal normal.', 'icon' => '🕒'],
 ];
 @endphp
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -25,16 +27,5 @@ $menu = [
         <p class="text-sm text-slate-500 mt-1">{{ $m['desc'] }}</p>
     </a>
     @endforeach
-
-    {{-- Ditampilkan nonaktif, bukan disembunyikan: supaya jelas layar pengerjaan ujian
-         memang belum dibangun, bukan hilang atau terlewat. --}}
-    <div class="card p-5 opacity-60 cursor-not-allowed" title="Layar pengerjaan ujian oleh karyawan belum dibangun">
-        <div class="flex items-center justify-between">
-            <span class="text-2xl">⏱️</span>
-            <span class="badge-secondary">Segera Hadir</span>
-        </div>
-        <h3 class="mt-3 font-semibold text-slate-900">Pengerjaan Ujian</h3>
-        <p class="text-sm text-slate-500 mt-1">Layar karyawan mengerjakan soal dengan timer 15 menit dan simpan otomatis. Belum dibangun.</p>
-    </div>
 </div>
 @endsection

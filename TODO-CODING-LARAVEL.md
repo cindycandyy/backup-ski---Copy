@@ -183,14 +183,224 @@ Kolom wide `penilai1..penilaiN` hanya ada di subsistem B, jadi normalisasinya **
 
 - **Verifikasi end-to-end**: `php artisan migrate`+`db:seed` sukses, `npm run build` sukses, Playwright headless (CRUD soal & set soal, modal Edit tidak menggandakan baris jawaban, jadwal tersimpan & panel status berubah, drill-down hasil, 5 export terunduh sebagai file asli — PDF `%PDF` & XLSX ZIP, bukan HTML palsu, filter langsung terpakai tanpa klik Cari, 768px tanpa overflow, non-admin 403 berbahasa Indonesia, tanpa error console).
 
+### Layar Pengerjaan Ujian oleh Karyawan (selesai + teruji) — Irisan H
+
+- [x] **`SesiUjianHardController`** (`app/Http/Controllers/SesiUjianHardController.php`) — port
+  `hardc.php`+`kerja_hard.php`. Endpoint: `index` (daftar set soal + status), `dataTugas` (JSON,
+  1 baris per `TipeHardComp` + status sesi karyawan login), `mulai` (firstOrCreate sesi, guard
+  jadwal tertutup + soal kosong), `show`, `dataSoal` (JSON soal+opsi+jawaban tersimpan, guard
+  kepemilikan `nik = auth()->nik`), `simpanJawaban` (upsert per soal, guard sesi final + waktu
+  habis + jawaban-soal cocok), `submitFinal` (guard sudah final, TIDAK mewajibkan semua terjawab
+  krn ada batas waktu keras — beda dari Soft Comp). Pola guard & upsert sama persis
+  `PenilaianSoftCompController` (dijadikan cetakan, bukan didesain dari nol).
+- [x] **Timer & jadwal**: `SesiUjianHard::jadwal()`/`sedangTerbuka()`/`alasanTertutup()`
+  diekstrak dari `JadwalUjianHardController` (sebelumnya `private`, duplikasi logika kalau
+  ditulis ulang) jadi method statis di model — dipakai bersama controller admin (atur jadwal)
+  dan controller karyawan (cek boleh mulai/lanjut ujian). `waktu_akhir` dihitung SEKALI saat
+  sesi dibuat (`waktu_mulai + 15 menit`), tidak reset saat reload — timer sisi client
+  (`setInterval` hitung mundur dari `waktu_akhir`) auto-submit begitu 0, tapi validasi waktu
+  juga dijaga di server (`simpanJawaban` menolak kalau `now() > waktu_akhir`), bukan cuma client.
+- [x] **Acak urutan jawaban** dilakukan di JS sisi client (Fisher-Yates sekali saat data soal
+  dimuat, bukan di server) — aman krn `nilai` disimpan sbg snapshot per `jawaban_hard_comp_id`
+  yang dipilih, bukan bergantung urutan tampil.
+- [x] View: `resources/views/hard-comp/kerjakan/index.blade.php` (daftar set soal + status:
+  belum/proses/selesai, gerbang jadwal tertutup) dan `.../kerjakan/show.blade.php` (wizard 1
+  soal per layar, meniru skeleton `penilaian-soft-comp/show.blade.php` persis — progress bar,
+  step dot, layar review sebelum submit final — ditambah timer countdown di header card yang
+  tidak ada di versi Soft Comp).
+- [x] Dashboard: card ringkasan "HardComp — Tugas Ujian" & menu individu "HardComp" diaktifkan
+  (sebelumnya tile mati "Segera Hadir").
+- [x] Route baru `role:user,admin` prefix `ujian-hard-comp`, nama `hard-comp.kerjakan.*` (pola
+  sama `soft-comp.penilaian.*`: path di luar prefix admin-only `hard-comp`, nama route tetap
+  1 keluarga supaya konsisten dgn sub-modul lain).
+- [x] Verifikasi: test end-to-end (`RefreshDatabase`) — mulai sesi 2x tidak duplikat, guard
+  403 user lain, upsert jawaban (row count tetap), jawaban tidak sesuai soal ditolak (422),
+  submit final tervalidasi skor benar (`HasilHardCompQuery` — 2 soal benar dari 5 poin/soal =
+  nilai_kkj 0.4, sesuai formula), submit 2x & edit-setelah-final ditolak (422), ujian tertutup
+  menolak mulai sesi baru. **Verifikasi visual** via Playwright browser nyata (login user
+  `TP03196`, data seed asli 2 tipe/8 soal): index (gerbang tertutup & kandidat terbuka),
+  wizard soal (timer berjalan mundur, opsi teracak beda tiap load, progress bar & step dot
+  akurat), review, submit final (pesan sukses + redirect), status card berubah jadi "Selesai".
+  Data sesi/jadwal hasil verifikasi visual dibersihkan lagi setelahnya (tidak nyampur data dev).
+  `php artisan test`: 35 passed, 3 failed pre-existing tidak terkait — tidak ada regresi.
+
+### Permintaan Jam Ujian Khusus + Durasi Default Bisa Diatur (selesai + teruji) — Irisan I
+
+Ditambahkan 2 fitur atas permintaan user: (1) karyawan yang tidak bisa ujian di jam normal
+08:00-16:00 bisa mengajukan tanggal+jam yang diinginkan, admin approve/tolak; (2) durasi
+per set soal (sebelumnya hardcoded 15 menit) sekarang bisa diatur admin, berlaku global.
+
+- [x] **Durasi bisa diatur**: `SesiUjianHard::DURASI_MENIT` (constant) diganti method
+  `durasiMenit()` yang baca `Setting::get('hard_durasi_menit', '15')` — pola persis
+  `jadwal()` yang sudah ada. Field baru "Durasi per Set Soal (menit)" di halaman Jadwal
+  Ujian (`hard-comp/jadwal/index.blade.php`), disimpan lewat `JadwalUjianHardController::
+  simpan()`. Semua 5 tempat yang sebelumnya baca constant lama (controller, dashboard,
+  panel status jadwal, card & dialog konfirmasi di layar karyawan) diperbarui baca method
+  baru. Dites: ubah durasi TIDAK mempengaruhi sesi yang sudah berjalan (waktu_akhir sudah
+  snapshot saat sesi dibuat), cuma berlaku ke sesi baru.
+- [x] **Tabel baru `permintaan_waktu_hard`** (model `PermintaanWaktuHard`) — 1 baris = 1
+  pengajuan (nik, tanggal tunggal, jam_mulai/jam_selesai sbg string `H:i` bukan kolom time
+  MySQL, konsisten dgn `jam_awal`/`jam_akhir` di `Setting`, alasan, status
+  menunggu/disetujui/ditolak, catatan_admin, diproses_oleh). Unique `(nik, tanggal)` — 1
+  karyawan cuma 1 pengajuan aktif per tanggal.
+- [x] Method kunci `PermintaanWaktuHard::approvedUntukSekarang($nik)` — query at-request-time
+  (bukan flag yang disimpan), otomatis "expired" begitu jam berlalu tanpa perlu job/cron
+  pembersih, sesuai keputusan user.
+- [x] `SesiUjianHard::sedangTerbuka()`/`alasanTertutup()` di-widen terima optional `$nik` —
+  kalau diisi dan `approvedUntukSekarang($nik)` true, jendela jam normal dilewati KHUSUS
+  utk karyawan itu. 3 call site diaudit: `SesiUjianHardController::index()`/`mulai()` (pakai
+  `$request->user()->nik`), `JadwalUjianHardController::index()` (tetap global, admin
+  bukan personal).
+- [x] Controller baru `PermintaanWaktuHardController` (sisi karyawan: `ajukan`, `punyaKu`)
+  dan `Admin\PermintaanWaktuHardAdminController` (sisi admin: `index`, `data`, `approve`,
+  `reject` — approve/reject cuma bisa 1x, 422 kalau sudah diproses; reject wajib catatan,
+  approve opsional, pola sama `KpiApprovalController::reject()`).
+- [x] View: form pengajuan + daftar status pengajuan sendiri ditambahkan ke `hard-comp/
+  kerjakan/index.blade.php` (modal + list, `$terbuka` sekarang PER-USER bukan global lagi);
+  halaman admin baru `hard-comp/permintaan-waktu/index.blade.php` (tabel `pakTabel()` +
+  tombol Setujui/Tolak, modal catatan wajib saat tolak).
+- [x] Badge dashboard admin: `TugasPendingCalculator::menungguApprovalPermintaanWaktuHard()`
+  (guard `hasRole('admin')`) masuk ke `totalPending()` — card ringkasan baru di dashboard +
+  otomatis ikut badge lonceng notifikasi global (`layouts/app.blade.php`), pola sama
+  "Menunggu Approval KPI".
+- [x] Verifikasi: test end-to-end (`RefreshDatabase`, `Carbon::setTestNow()`) — ajukan+approve
+  lalu terbuka KHUSUS nik itu (karyawan lain tidak ikut), di luar jendela jam yang disetujui
+  otomatis kembali tertutup, ajukan 2x tanggal sama ditolak (422), approve/reject 2x ditolak
+  (422), reject tanpa catatan ditolak (422), durasi diubah tidak mempengaruhi sesi lama tapi
+  berlaku sesi baru — 3/3 skenario lolos (26 assertions). **Verifikasi visual** via Playwright
+  browser nyata (2 browser context terpisah utk karyawan & admin): form pengajuan terisi &
+  terkirim, daftar "punya saya" langsung tampil status Menunggu, dashboard admin & badge
+  lonceng menghitung 1, halaman approval tampil lengkap dgn tombol Setujui/Tolak, approve
+  mengubah status jadi Disetujui, reject dgn catatan mengubah status jadi Ditolak + catatan
+  tampil. Data hasil verifikasi dibersihkan lagi setelahnya. `php artisan test`: 35 passed,
+  3 failed pre-existing tidak terkait — tidak ada regresi.
+
+### Tutup Celah IDOR Riwayat KPI (selesai + teruji) — Irisan J
+
+Ditemukan lewat audit sistem menyeluruh (rating 1-10 tiap modul, lihat artifact laporan
+"Audit Sistem PAK"), prioritas #1 dari daftar temuan — celah paling gampang dieksploitasi.
+
+- [x] **Temuan**: `KpiRiwayatController::targetKpi()`/`capaian()` menerima ID mentah dari URL
+  (`{kpiIndividuId}`/`{kpiCapaianKuartalId}`) tanpa pengecekan kepemilikan sama sekali —
+  atasan mana pun yang login (role `atasan`) bisa membaca riwayat approval karyawan di luar
+  timnya sendiri cukup dengan menebak/mengganti angka ID di URL.
+- [x] **Perbaikan**: tambah method `bolehLihat(Request $request, string $karyawanNik, int
+  $periode): bool` — admin selalu boleh (bypass), atasan HANYA boleh kalau
+  `AtasanKaryawan::where('atasan_nik', ...)->where('karyawan_nik', ...)->where('periode', ...)
+  ->exists()` — pola sama persis `PenilaianCapaianController::bolehDiproses()`/`diAssignKe()`
+  yang sudah ada, dicontek bukan didesain dari nol. Dipanggil dari kedua endpoint sebelum data
+  riwayat dikembalikan; gagal guard → 404 (bukan 403, supaya tidak mengonfirmasi ID itu ada).
+  `capaian()` mengambil `karyawan_id`/`periode` lewat relasi `kpiCapaianKuartal->kpiIndividu`
+  krn `KpiCapaianKuartal` tidak punya kolom itu langsung.
+- [x] Verifikasi: test end-to-end (`RefreshDatabase`) — atasan yang BUKAN timnya kena 404 di
+  `target-kpi/{id}` maupun `capaian/{id}`; atasan yang di-assign lewat `AtasanKaryawan` dapat
+  200 + data riwayat lengkap; admin selalu dapat 200 tanpa perlu assignment; ID yang tidak
+  ada sama sekali tetap 404 (bukan 500) — 2/2 skenario lolos. `php artisan test` (full suite):
+  37 passed, 3 failed pre-existing tidak terkait (`KpiIndividuValidasiTest`, field `frekuensi`)
+  — tidak ada regresi baru dari fix ini.
+
+---
+
+## Audit Sistem Menyeluruh (24 Agustus 2026) — Rating & Prioritas Perbaikan
+
+Hasil audit lintas modul (KPI Individu, Soft Comp, Hard Comp) fokus keamanan/otorisasi,
+integritas data, dan konsistensi logika bisnis. Rating keseluruhan **7.6/10** — fondasi
+arsitektur konsisten, guard kepemilikan mayoritas benar, tapi ada beberapa temuan yang perlu
+ditutup.
+
+**Sub-skor**: Keamanan & Otorisasi 7/10 · Integritas Data 8/10 · Konsistensi Antar Modul 7/10 ·
+Performa Query 8/10.
+
+### Prioritas Tinggi
+
+1. [x] **Tutup celah IDOR riwayat KPI** — `KpiRiwayatController.php` — **SELESAI, lihat Irisan J
+   di atas**. Atasan mana pun bisa membaca riwayat approval karyawan di luar timnya lewat ID
+   mentah di URL. Kenapa duluan: bisa dieksploitasi langsung oleh siapa pun beraskes atasan.
+   Estimasi: kecil (1 method dicontek dari controller lain).
+2. [ ] **Fallback KPI tanpa atasan ke antrian admin** — `KpiIndividuController.php:190` +
+   `Admin/KpiApprovalController` — KPI karyawan yang submit otomatis berstatus
+   `menunggu_atasan`, tanpa mengecek apakah karyawan itu punya baris `atasan_karyawan` aktif
+   untuk periode itu. Sistem ini punya 229/235 karyawan tanpa atasan tercatat (keputusan yang
+   sudah diketahui — populasinya sengaja di-skip dulu atas instruksi eksplisit sebelumnya).
+   Dampak: dashboard atasan hanya menampilkan KPI yang match `atasan_karyawan`, dashboard admin
+   cuma menampilkan status `menunggu_admin` (bukan `menunggu_atasan`), badge notifikasi juga
+   sama — KPI itu tidak pernah muncul di layar siapa pun, macet permanen tanpa terlihat.
+   **Perbaikan**: tambahkan fallback di antrian admin — KPI berstatus `menunggu_atasan` yang
+   karyawannya tidak punya baris `atasan_karyawan` aktif untuk periode itu, ikut ditampilkan ke
+   admin sebagai "butuh assignment atasan dulu". Estimasi: sedang (1 query tambahan + 1 bagian
+   UI admin).
+
+### Prioritas Menengah
+
+3. [ ] **Samakan Hard Comp ke `periode_aktif`** — `SesiUjianHardController.php:42,78` +
+   `StatusUjianHardController.php` + `HasilHardCompController.php` — KPI Individu & Soft Comp
+   semua baca `Setting::get('periode_aktif')`, tapi Hard Comp menghitung `periode` langsung dari
+   `now()->year`. Kalau admin memajukan `periode_aktif` (mis. mulai siklus lebih awal), KPI &
+   Soft Comp ikut periode baru tapi sesi ujian Hard Comp tetap tercatat periode lama sampai
+   kalender sungguhan berganti tahun — data ujian jadi tidak sinkron dengan modul lain untuk
+   siklus review yang sama. **Perbaikan**: ganti 3 pemanggilan `now()->year` jadi
+   `Setting::get('periode_aktif', now()->year)`, sama seperti KPI Individu. Estimasi: kecil.
+4. [ ] **Bungkus transaksi di `PenilaianCapaianController`** — `nilai()` & `kembalikan()`
+   (baris 111-169) — melakukan `update()` lalu `KpiRiwayatApproval::create()` tanpa
+   `DB::transaction()`, padahal 4 controller approval lain di modul yang sama
+   (`AtasanKpiController`, `Admin/KpiApprovalController`, dst) semua membungkus pola identik ini
+   dalam transaksi. Kalau proses mati di antara dua langkah (fatal error, koneksi DB putus),
+   status KPI berubah tapi jejak audit-nya hilang — riwayat approval jadi tidak lengkap secara
+   permanen. **Perbaikan**: bungkus kedua method dengan `DB::transaction()`. Estimasi: kecil.
+5. [ ] **Tambah validasi `exists:users,nik`** — `SimpanAtasanKaryawanRequest.php`,
+   `SimpanKenalKaryawanRequest.php`, `SimpanPenilaiSoftCompRequest.php` — ketiga Form Request ini
+   menerima NIK (atasan, karyawan, penilai) tanpa aturan `exists:users,nik`. NIK salah ketik
+   tersimpan begitu saja, membuat baris assignment yang menunjuk ke orang yang tidak ada — UI
+   menampilkan "-" tanpa error yang memberi tahu admin assignment-nya rusak. Karyawan dengan
+   atasan salah ketik NIK-nya tidak akan pernah punya siapa pun yang bisa approve KPI-nya.
+   **Perbaikan**: tambahkan `Rule::exists('users', 'nik')` ke tiap field NIK, sama seperti yang
+   sudah dipakai di `SimpanPegawaiRequest`. Estimasi: kecil (1 baris aturan per field).
+
+### Prioritas Rendah
+
+6. [ ] **Batch query di laporan KPI & tabel admin** —
+   `app/Services/KpiScoreCalculator.php:183-204` (`rekapSemuaKaryawan()` query
+   `User::firstWhere()` + hitung ulang KPI di dalam `->map()` per karyawan — dipakai laporan
+   admin & export PDF/Excel) + pola serupa di `PenilaiSoftCompController`,
+   `Admin/AtasanKaryawanController`, `Admin/KenalKaryawanController` (endpoint "data" load semua
+   baris company-wide + 1-2 query `User::firstWhere` per baris, tanpa paginasi server-side).
+   Aman untuk <50-100 karyawan/baris; makin lambat linear seiring headcount/riwayat assignment
+   bertambah. **Perbaikan**: ambil semua `User` sekali lewat `whereIn`+`keyBy('nik')` di luar
+   loop, bukan query per baris. Estimasi: sedang (refactor pola loop di beberapa file).
+7. [ ] **Departemen tanpa direktorat senyap dari eligibility lintas-direktorat** —
+   `app/Console/Commands/GenerateKenalSelevel.php:37` — kalau ada `Departemen` dibuat tanpa
+   `direktorat_id` (migrasi mengizinkan null), seluruh karyawan di departemen itu otomatis
+   dikecualikan dari `kenal:generate-selevel` tanpa peringatan. **Perbaikan**: tambahkan warning
+   di output command kalau ada departemen tanpa direktorat yang dilewati. Estimasi: kecil.
+8. [ ] **Jendela permintaan waktu ujian tidak bisa lewat tengah malam** —
+   `PermintaanWaktuHardController.php:20` + `PermintaanWaktuHard.php:40-48` — validasi
+   `jam_selesai after jam_mulai` membuat karyawan tidak bisa mengajukan jendela seperti
+   23:00-01:00; kalau baris seperti itu pernah masuk lewat cara lain, `approvedUntukSekarang()`
+   juga tidak akan pernah true untuk kombinasi itu (gagal senyap). **Perbaikan**: tidak perlu
+   diperbaiki kecuali shift malam memang jadi kebutuhan nyata. Estimasi: n/a, ditunda sampai
+   relevan.
+
+### Sudah diverifikasi bersih (tidak perlu dicek ulang)
+
+- Tidak ada sisa referensi aktif ke modul SKI yang sudah dihapus (sisa "Ski" cuma komentar
+  dokumentasi historis).
+- Tidak ada jalur di `GeneratePenilaiSoftComp` yang bisa membuat karyawan jadi penilai untuk
+  dirinya sendiri.
+- Semua route POST/PUT/DELETE ada di dalam grup middleware `auth`, dan `role:admin` vs
+  `role:user,admin` konsisten dengan audiens masing-masing di semua modul.
+- Tidak ada kredensial/secret ter-commit; `Hash::make()`/`password_migrated` dipakai konsisten.
+- Semua key di `Setting` ditulis dan dibaca di suatu tempat — tidak ada konfigurasi mati/bentrok
+  nama.
+
+---
+
 ### Sisa Fase 3 (BELUM)
 
-- [ ] **Layar pengerjaan ujian oleh karyawan** — timer 15 menit, simpan otomatis, acak urutan jawaban, lanjutkan sesi yang tertunda (port `hardc.php` + `kerja_hard.php`). Tabel `sesi_ujian_hard` & `jawaban_sesi_hard` sudah siap menampung hasilnya.
 - [ ] Dokumentasikan keputusan dead table subsistem B (tabel mana yang di-drop) dengan bukti verifikasi produksi
 - [ ] Deploy staging, uji 1 siklus penuh
 - [ ] Rollout, **nonaktifkan versi PHP lama modul Hard**
 
-**Kriteria selesai Fase 3**: sama seperti Fase 2 + dokumentasi keputusan dead table. **Progres saat ini**: seluruh sisi admin selesai & teruji; tinggal layar pengerjaan ujian oleh karyawan.
+**Kriteria selesai Fase 3**: sama seperti Fase 2 + dokumentasi keputusan dead table. **Progres saat ini**: seluruh sisi admin DAN layar pengerjaan ujian karyawan selesai & teruji end-to-end (termasuk verifikasi visual browser). Sisa: dokumentasi dead table subsistem B, deploy staging, disable PHP lama — semua butuh akses produksi/staging yang belum tersedia.
 
 ---
 

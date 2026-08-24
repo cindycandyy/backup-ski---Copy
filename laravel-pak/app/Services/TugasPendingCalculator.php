@@ -6,6 +6,7 @@ use App\Models\AtasanKaryawan;
 use App\Models\KpiIndividu;
 use App\Models\PenilaiSoftComp;
 use App\Models\PenilaianSoftComp;
+use App\Models\PermintaanWaktuHard;
 use App\Models\User;
 
 /**
@@ -54,10 +55,21 @@ class TugasPendingCalculator
             ->count();
     }
 
+    /** Jumlah pengajuan jam ujian Hard Comp yang menunggu approval admin. */
+    public function menungguApprovalPermintaanWaktuHard(User $user): int
+    {
+        if (! $user->hasRole('admin')) {
+            return 0;
+        }
+
+        return PermintaanWaktuHard::where('status', 'menunggu')->count();
+    }
+
     /** Total gabungan semua tugas pending -- dipakai badge notifikasi global di layout. */
     public function totalPending(User $user, int $periode): int
     {
         return $this->tugasPenilaianSoftCompBelumSelesai($user, $periode)
-            + $this->menungguApprovalKpi($user, $periode);
+            + $this->menungguApprovalKpi($user, $periode)
+            + $this->menungguApprovalPermintaanWaktuHard($user);
     }
 }

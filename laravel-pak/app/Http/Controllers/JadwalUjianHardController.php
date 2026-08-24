@@ -6,7 +6,6 @@ use App\Models\SesiUjianHard;
 use App\Models\Setting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
@@ -18,7 +17,9 @@ use Illuminate\View\View;
  *
  * Ujian terbuka kalau tanggal hari ini ada di rentang tanggal DAN jam sekarang ada di
  * rentang jam harian -- persis aturan hardc.php:41-42 (dua pengecekan terpisah, jadi
- * ujian buka tiap hari pada jam tertentu selama rentang tanggalnya).
+ * ujian buka tiap hari pada jam tertentu selama rentang tanggalnya). Logika jadwal
+ * (bukan hanya key setting-nya) dipindahkan ke SesiUjianHard::jadwal()/alasanTertutup()
+ * supaya dipakai bersama controller karyawan (SesiUjianHardController) tanpa duplikasi.
  */
 class JadwalUjianHardController extends Controller
 {
@@ -30,14 +31,15 @@ class JadwalUjianHardController extends Controller
 
     private const KEY_JAM_AKHIR = 'hard_jam_akhir';
 
+    private const KEY_DURASI_MENIT = 'hard_durasi_menit';
+
     public function index(): View
     {
-        $jadwal = $this->jadwal();
-
         return view('hard-comp.jadwal.index', [
-            'jadwal' => $jadwal,
-            'terbuka' => $this->sedangTerbuka($jadwal),
-            'alasan' => $this->alasanTertutup($jadwal),
+            'jadwal' => SesiUjianHard::jadwal(),
+            'durasiMenit' => SesiUjianHard::durasiMenit(),
+            'terbuka' => SesiUjianHard::sedangTerbuka(),
+            'alasan' => SesiUjianHard::alasanTertutup(),
             'jumlahSesiAktif' => SesiUjianHard::where('status', 'proses')->count(),
         ]);
     }
@@ -49,6 +51,7 @@ class JadwalUjianHardController extends Controller
             'tgl_berakhir' => ['required', 'date', 'after_or_equal:tgl_mulai'],
             'jam_awal' => ['required', 'date_format:H:i'],
             'jam_akhir' => ['required', 'date_format:H:i', 'after:jam_awal'],
+            'durasi_menit' => ['required', 'integer', 'min:1', 'max:180'],
         ], [
             'tgl_mulai.required' => 'Tanggal mulai wajib diisi.',
             'tgl_berakhir.required' => 'Tanggal berakhir wajib diisi.',
@@ -56,67 +59,22 @@ class JadwalUjianHardController extends Controller
             'jam_awal.required' => 'Jam buka wajib diisi.',
             'jam_akhir.required' => 'Jam tutup wajib diisi.',
             'jam_akhir.after' => 'Jam tutup harus lebih malam dari jam buka.',
+            'durasi_menit.required' => 'Durasi per set soal wajib diisi.',
+            'durasi_menit.min' => 'Durasi minimal 1 menit.',
+            'durasi_menit.max' => 'Durasi maksimal 180 menit.',
         ]);
 
         Setting::set(self::KEY_TGL_MULAI, $validated['tgl_mulai']);
         Setting::set(self::KEY_TGL_BERAKHIR, $validated['tgl_berakhir']);
         Setting::set(self::KEY_JAM_AWAL, $validated['jam_awal']);
         Setting::set(self::KEY_JAM_AKHIR, $validated['jam_akhir']);
-
-        $jadwal = $this->jadwal();
+        Setting::set(self::KEY_DURASI_MENIT, (string) $validated['durasi_menit']);
 
         return response()->json([
             'pesan' => 'berhasil',
-            'terbuka' => $this->sedangTerbuka($jadwal),
-            'alasan' => $this->alasanTertutup($jadwal),
+            'terbuka' => SesiUjianHard::sedangTerbuka(),
+            'alasan' => SesiUjianHard::alasanTertutup(),
+            'durasiMenit' => SesiUjianHard::durasiMenit(),
         ]);
-    }
-
-    /**
-     * @return array{tgl_mulai: string, tgl_berakhir: string, jam_awal: string, jam_akhir: string}
-     */
-    private function jadwal(): array
-    {
-        return [
-            'tgl_mulai' => Setting::get(self::KEY_TGL_MULAI, now()->toDateString()),
-            'tgl_berakhir' => Setting::get(self::KEY_TGL_BERAKHIR, now()->toDateString()),
-            'jam_awal' => Setting::get(self::KEY_JAM_AWAL, '08:00'),
-            'jam_akhir' => Setting::get(self::KEY_JAM_AKHIR, '16:00'),
-        ];
-    }
-
-    /**
-     * @param  array{tgl_mulai: string, tgl_berakhir: string, jam_awal: string, jam_akhir: string}  $jadwal
-     */
-    private function sedangTerbuka(array $jadwal): bool
-    {
-        return $this->alasanTertutup($jadwal) === null;
-    }
-
-    /**
-     * Alasan ujian tertutup, atau null kalau sedang terbuka. Dipisah dari sedangTerbuka()
-     * supaya halaman bisa menjelaskan KENAPA tertutup, bukan cuma buka/tutup.
-     *
-     * @param  array{tgl_mulai: string, tgl_berakhir: string, jam_awal: string, jam_akhir: string}  $jadwal
-     */
-    private function alasanTertutup(array $jadwal): ?string
-    {
-        $hariIni = now()->toDateString();
-
-        if ($hariIni < $jadwal['tgl_mulai']) {
-            return 'Belum masuk tanggal mulai ('.Carbon::parse($jadwal['tgl_mulai'])->translatedFormat('d F Y').').';
-        }
-
-        if ($hariIni > $jadwal['tgl_berakhir']) {
-            return 'Sudah lewat tanggal berakhir ('.Carbon::parse($jadwal['tgl_berakhir'])->translatedFormat('d F Y').').';
-        }
-
-        $jamSekarang = now()->format('H:i');
-
-        if ($jamSekarang < $jadwal['jam_awal'] || $jamSekarang > $jadwal['jam_akhir']) {
-            return 'Di luar jam pengerjaan ('.$jadwal['jam_awal'].' - '.$jadwal['jam_akhir'].').';
-        }
-
-        return null;
     }
 }

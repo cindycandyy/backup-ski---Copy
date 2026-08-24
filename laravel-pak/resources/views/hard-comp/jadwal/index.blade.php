@@ -44,6 +44,15 @@
                     bukan sekali jalan dari tanggal mulai sampai tanggal berakhir.
                 </p>
 
+                <div>
+                    <label class="form-label">Durasi per Set Soal (menit)</label>
+                    <input class="form-input" id="f_durasi_menit" type="number" min="1" max="180" value="{{ $durasiMenit }}" required>
+                    <p class="text-xs text-slate-500 mt-1">
+                        Berlaku sama rata ke semua karyawan. Perubahan cuma berlaku utk sesi ujian yang BARU
+                        dimulai setelah disimpan &mdash; sesi yang sedang berjalan tidak ikut berubah.
+                    </p>
+                </div>
+
                 <div class="flex justify-end pt-2">
                     <button type="submit" class="btn-success" id="btnSimpanJadwal">Simpan Jadwal</button>
                 </div>
@@ -76,7 +85,7 @@
                 </div>
                 <div class="flex justify-between">
                     <span>Durasi per set soal</span>
-                    <span class="font-medium text-slate-900">{{ \App\Models\SesiUjianHard::DURASI_MENIT }} menit</span>
+                    <span class="font-medium text-slate-900" id="statusDurasiMenit">{{ $durasiMenit }} menit</span>
                 </div>
                 <div class="flex justify-between">
                     <span>Sesi sedang berjalan</span>
@@ -85,8 +94,9 @@
             </div>
 
             <p class="text-xs text-slate-500 border-t border-slate-200 pt-3">
-                Layar pengerjaan ujian oleh karyawan belum dibangun, jadi jadwal ini belum berpengaruh
-                pada siapa pun. Pengaturannya sudah tersimpan dan akan langsung dipakai begitu layar itu ada.
+                Karyawan yang mengajukan jam khusus dan sudah disetujui admin bisa mengerjakan
+                ujian di luar jadwal ini, khusus utk jendela tanggal+jam yang disetujui. Lihat
+                <a href="{{ route('hard-comp.permintaan-waktu.index') }}" class="link">Permintaan Waktu Khusus</a>.
             </p>
         </div>
     </div>
@@ -111,6 +121,7 @@ function simpanJadwal(){
     body.append('tgl_berakhir', document.getElementById('f_tgl_berakhir').value);
     body.append('jam_awal', document.getElementById('f_jam_awal').value);
     body.append('jam_akhir', document.getElementById('f_jam_akhir').value);
+    body.append('durasi_menit', document.getElementById('f_durasi_menit').value);
 
     tanganiResponse(
         fetch(ROUTE_SIMPAN, {
@@ -122,6 +133,7 @@ function simpanJadwal(){
         function(res){
             tampilkanSukses('pesanHalaman', 'Jadwal ujian tersimpan.');
             perbaruiPanelStatus(res.terbuka, res.alasan);
+            document.getElementById('statusDurasiMenit').textContent = res.durasiMenit + ' menit';
         }
     );
 }

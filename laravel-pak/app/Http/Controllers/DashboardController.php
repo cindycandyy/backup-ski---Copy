@@ -40,6 +40,7 @@ class DashboardController extends Controller
             'hariTersisaTahunIni' => $hariTersisaTahunIni,
             'isAtasan' => $user->hasRole('atasan'),
             'menungguApprovalSaya' => $this->tugasPending->menungguApprovalKpi($user, $periode),
+            'menungguApprovalPermintaanWaktuHard' => $this->tugasPending->menungguApprovalPermintaanWaktuHard($user),
         ]);
     }
 }

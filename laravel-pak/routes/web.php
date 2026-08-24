@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\KenalKaryawanController;
 use App\Http\Controllers\Admin\KpiApprovalController;
 use App\Http\Controllers\Admin\KpiIndividuAdminController;
 use App\Http\Controllers\Admin\PenilaianCapaianApprovalController;
+use App\Http\Controllers\Admin\PermintaanWaktuHardAdminController;
 use App\Http\Controllers\AtasanKpiApprovalController;
 use App\Http\Controllers\AtasanKpiController;
 use App\Http\Controllers\Auth\LoginController;
@@ -20,8 +21,10 @@ use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenilaianCapaianController;
 use App\Http\Controllers\PenilaianSoftCompController;
 use App\Http\Controllers\PenilaiSoftCompController;
+use App\Http\Controllers\PermintaanWaktuHardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResetPenilaianController;
+use App\Http\Controllers\SesiUjianHardController;
 use App\Http\Controllers\SettingController;
 use App\Http\Controllers\SoalHardCompController;
 use App\Http\Controllers\SoalSoftCompController;
@@ -122,10 +125,30 @@ Route::middleware('auth')->group(function () {
         Route::post('/{penilaian:idpenilaian}/submit', [PenilaianSoftCompController::class, 'submitFinal'])->name('submit');
     });
 
+    // Alur karyawan mengerjakan ujian Hard Competency (role:user,admin -- pegawai biasa
+    // mengerjakan ujian), timer 15 menit + auto-simpan per soal. URL path di luar prefix
+    // admin-only hard-comp di bawah, tapi nama route disamakan pola hard-comp.* spy
+    // konsisten dgn sub-modul lain (mengikuti pola soft-comp.penilaian.*).
+    Route::middleware('role:user,admin')->prefix('ujian-hard-comp')->name('hard-comp.kerjakan.')->group(function () {
+        Route::get('/', [SesiUjianHardController::class, 'index'])->name('index');
+        Route::get('/data', [SesiUjianHardController::class, 'dataTugas'])->name('data');
+        Route::post('/mulai', [SesiUjianHardController::class, 'mulai'])->name('mulai');
+        Route::get('/{sesi}', [SesiUjianHardController::class, 'show'])->name('show');
+        Route::get('/{sesi}/soal', [SesiUjianHardController::class, 'dataSoal'])->name('soal');
+        Route::post('/{sesi}/jawaban', [SesiUjianHardController::class, 'simpanJawaban'])->name('jawaban.store');
+        Route::post('/{sesi}/submit', [SesiUjianHardController::class, 'submitFinal'])->name('submit');
+
+        // Pengajuan jam ujian di luar jadwal normal (sisi karyawan: ajukan + lihat punya sendiri).
+        Route::prefix('permintaan-waktu')->name('permintaan-waktu.')->group(function () {
+            Route::post('/', [PermintaanWaktuHardController::class, 'ajukan'])->name('ajukan');
+            Route::get('/punya-saya', [PermintaanWaktuHardController::class, 'punyaKu'])->name('punya-saya');
+        });
+    });
+
     /*
      * Modul Hard Competency (Ujian) -- SISI ADMIN saja.
-     * Layar pengerjaan ujian oleh karyawan (timer 15 menit + auto-simpan) BELUM dibangun;
-     * tabel sesi_ujian_hard & jawaban_sesi_hard sudah siap menampung hasilnya.
+     * Layar pengerjaan ujian oleh karyawan ada di grup route.kerjakan di atas (timer 15
+     * menit + auto-simpan) -- tabel sesi_ujian_hard & jawaban_sesi_hard menampung hasilnya.
      *
      * Catatan: di sistem lama ada DUA subsistem "hard" yang tidak nyambung -- ujian
      * (penilaian_hard) dan penilaian-oleh-rekan (penilaianHard, rusak & tidak dipakai).
@@ -167,6 +190,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/detail', [HasilHardCompController::class, 'detail'])->name('detail');
             Route::get('/export/pdf', [HasilHardCompController::class, 'exportPdf'])->name('export.pdf');
             Route::get('/export/excel', [HasilHardCompController::class, 'exportExcel'])->name('export.excel');
+        });
+
+        // Approval admin utk pengajuan jam ujian karyawan di luar jadwal normal.
+        Route::prefix('permintaan-waktu')->name('permintaan-waktu.')->group(function () {
+            Route::get('/', [PermintaanWaktuHardAdminController::class, 'index'])->name('index');
+            Route::get('/data', [PermintaanWaktuHardAdminController::class, 'data'])->name('data');
+            Route::post('/{permintaan}/approve', [PermintaanWaktuHardAdminController::class, 'approve'])->name('approve');
+            Route::post('/{permintaan}/reject', [PermintaanWaktuHardAdminController::class, 'reject'])->name('reject');
         });
     });
 

@@ -33,13 +33,16 @@
             </div>
         </div>
 
-        <div class="card p-5 opacity-60 cursor-not-allowed" title="Layar pengerjaan ujian Hard Comp oleh karyawan belum dibangun">
-            <div class="flex items-center justify-between">
-                <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Hard Comp &mdash; Tugas Ujian</div>
-                <span class="badge-secondary">Segera Hadir</span>
-            </div>
-            <div class="mt-2 text-2xl font-bold text-slate-300">&mdash;</div>
-            <p class="text-sm text-slate-500 mt-1">Layar pengerjaan ujian belum tersedia.</p>
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 100)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Hard Comp &mdash; Tugas Ujian</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ \App\Models\SesiUjianHard::durasiMenit() }} menit</div>
+            <p class="text-sm text-slate-500 mt-1">per set soal, kerjakan sebelum jadwal ujian ditutup</p>
+            <a href="{{ route('hard-comp.kerjakan.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Tugas</a>
         </div>
 
         <div class="card p-5"
@@ -71,6 +74,22 @@
             <a href="{{ route('atasan.kpi.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Dashboard Atasan</a>
         </div>
         @endif
+
+        @if(auth()->user()->hasRole('admin'))
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 170)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Permintaan Waktu Ujian</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $menungguApprovalPermintaanWaktuHard }}</div>
+            <p class="text-sm text-slate-500 mt-1">
+                {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'pengajuan jam ujian khusus menunggu persetujuan Anda' : 'Tidak ada pengajuan yang menunggu persetujuan' }}
+            </p>
+            <a href="{{ route('hard-comp.permintaan-waktu.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Permintaan</a>
+        </div>
+        @endif
     </div>
 </section>
 
@@ -86,7 +105,7 @@
 $menuIndividu = [
     ['route' => 'kpi.index', 'title' => 'KPI Karyawan', 'desc' => 'Isi dan pantau capaian KPI individu per kuartal.', 'icon' => '📊'],
     ['route' => 'soft-comp.penilaian.index', 'title' => 'Soft Comp', 'desc' => 'Beri penilaian kompetensi ke rekan kerja yang ditugaskan kepada Anda.', 'icon' => '✍️'],
-    ['title' => 'HardComp', 'desc' => 'Kerjakan soal penilaian dalam batas waktu yang ditentukan.', 'icon' => '📝', 'disabled' => true],
+    ['route' => 'hard-comp.kerjakan.index', 'title' => 'HardComp', 'desc' => 'Kerjakan soal penilaian dalam batas waktu yang ditentukan.', 'icon' => '📝'],
 ];
 $menuUtamaAdmin = [
     ['route' => 'laporan.kpi.index', 'title' => 'KPI', 'desc' => 'Rekap, approve, atur target, dan pantau progres KPI Individu tiap karyawan.', 'icon' => '📊'],
