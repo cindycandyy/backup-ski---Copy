@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\HasilHardCompQuery;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +24,7 @@ class StatusUjianHardController extends Controller
     public function index(): View
     {
         return view('hard-comp.status.index', [
-            'periodeAktif' => (int) now()->year,
+            'periodeAktif' => (int) Setting::get('periode_aktif', (string) now()->year),
             'opsiDepartemen' => $this->opsiDepartemen(),
         ]);
     }

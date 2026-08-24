@@ -19,8 +19,8 @@ class SimpanAtasanKaryawanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'atasan_nik' => ['required', 'string', 'max:20'],
-            'karyawan_nik' => ['required', 'string', 'max:20'],
+            'atasan_nik' => ['required', 'string', 'max:20', 'exists:users,nik'],
+            'karyawan_nik' => ['required', 'string', 'max:20', 'exists:users,nik'],
             'periode' => ['required', 'digits:4'],
         ];
     }

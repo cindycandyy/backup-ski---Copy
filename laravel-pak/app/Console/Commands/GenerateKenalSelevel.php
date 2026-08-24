@@ -31,9 +31,20 @@ class GenerateKenalSelevel extends Command
     {
         $selisihMax = (int) $this->option('selisih');
 
-        $karyawan = User::where('aktif', true)->where('akses', '!=', 'admin')
-            ->with('jabatanRef:id,urutan', 'departemenRef:id,direktorat_id')
-            ->get(['nik', 'nama', 'departemen_id', 'jabatan_id'])
+        $semuaKaryawan = User::where('aktif', true)->where('akses', '!=', 'admin')
+            ->with('jabatanRef:id,urutan', 'departemenRef:id,nama,direktorat_id')
+            ->get(['nik', 'nama', 'departemen_id', 'jabatan_id']);
+
+        $departemenTanpaDirektorat = $semuaKaryawan
+            ->filter(fn (User $u) => $u->departemenRef && $u->departemenRef->direktorat_id === null)
+            ->pluck('departemenRef.nama')
+            ->unique();
+
+        if ($departemenTanpaDirektorat->isNotEmpty()) {
+            $this->warn('Departemen tanpa direktorat (dilewati, karyawannya tidak dapat kandidat lintas-direktorat): '.$departemenTanpaDirektorat->implode(', '));
+        }
+
+        $karyawan = $semuaKaryawan
             ->filter(fn (User $u) => $u->jabatanRef && $u->departemenRef && $u->departemenRef->direktorat_id !== null)
             ->values();
 

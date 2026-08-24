@@ -332,46 +332,33 @@ Performa Query 8/10.
 
 ### Prioritas Menengah
 
-3. [ ] **Samakan Hard Comp ke `periode_aktif`** — `SesiUjianHardController.php:42,78` +
-   `StatusUjianHardController.php` + `HasilHardCompController.php` — KPI Individu & Soft Comp
-   semua baca `Setting::get('periode_aktif')`, tapi Hard Comp menghitung `periode` langsung dari
-   `now()->year`. Kalau admin memajukan `periode_aktif` (mis. mulai siklus lebih awal), KPI &
-   Soft Comp ikut periode baru tapi sesi ujian Hard Comp tetap tercatat periode lama sampai
-   kalender sungguhan berganti tahun — data ujian jadi tidak sinkron dengan modul lain untuk
-   siklus review yang sama. **Perbaikan**: ganti 3 pemanggilan `now()->year` jadi
-   `Setting::get('periode_aktif', now()->year)`, sama seperti KPI Individu. Estimasi: kecil.
-4. [ ] **Bungkus transaksi di `PenilaianCapaianController`** — `nilai()` & `kembalikan()`
-   (baris 111-169) — melakukan `update()` lalu `KpiRiwayatApproval::create()` tanpa
-   `DB::transaction()`, padahal 4 controller approval lain di modul yang sama
-   (`AtasanKpiController`, `Admin/KpiApprovalController`, dst) semua membungkus pola identik ini
-   dalam transaksi. Kalau proses mati di antara dua langkah (fatal error, koneksi DB putus),
-   status KPI berubah tapi jejak audit-nya hilang — riwayat approval jadi tidak lengkap secara
-   permanen. **Perbaikan**: bungkus kedua method dengan `DB::transaction()`. Estimasi: kecil.
-5. [ ] **Tambah validasi `exists:users,nik`** — `SimpanAtasanKaryawanRequest.php`,
-   `SimpanKenalKaryawanRequest.php`, `SimpanPenilaiSoftCompRequest.php` — ketiga Form Request ini
-   menerima NIK (atasan, karyawan, penilai) tanpa aturan `exists:users,nik`. NIK salah ketik
-   tersimpan begitu saja, membuat baris assignment yang menunjuk ke orang yang tidak ada — UI
-   menampilkan "-" tanpa error yang memberi tahu admin assignment-nya rusak. Karyawan dengan
-   atasan salah ketik NIK-nya tidak akan pernah punya siapa pun yang bisa approve KPI-nya.
-   **Perbaikan**: tambahkan `Rule::exists('users', 'nik')` ke tiap field NIK, sama seperti yang
-   sudah dipakai di `SimpanPegawaiRequest`. Estimasi: kecil (1 baris aturan per field).
+3. [x] **Samakan Hard Comp ke `periode_aktif`** — **SELESAI**. `SesiUjianHardController::
+   dataTugas()`/`mulai()` (2 titik), `HasilHardCompController::index()`, dan
+   `StatusUjianHardController::index()` sekarang baca `Setting::get('periode_aktif', (string)
+   now()->year)` menggantikan `now()->year` langsung — pola sama persis `KpiIndividuController`.
+   (Titik lain yang tadinya juga memakai `now()->year`, mis. `rekap()`/`ambilFilter()` di kedua
+   controller Hard Comp, dibiarkan — itu default filter query param yang memang boleh
+   di-override user, pola sama seperti hampir semua controller laporan lain, bukan bug.)
+4. [x] **Bungkus transaksi di `PenilaianCapaianController`** — **SELESAI**. `nilai()` dan
+   `kembalikan()` sekarang membungkus `update()`+`KpiRiwayatApproval::create()` dalam
+   `DB::transaction()`, menyamakan dengan pola yang sudah dipakai `AtasanKpiController::approve()`/
+   `reject()`.
+5. [x] **Tambah validasi `exists:users,nik`** — **SELESAI**. Ditambahkan ke `atasan_nik`/
+   `karyawan_nik` (`SimpanAtasanKaryawanRequest`), `nik_a`/`nik_b` (`SimpanKenalKaryawanRequest`),
+   dan `nik`+`penilai_1..8` (`SimpanPenilaiSoftCompRequest`, tetap `nullable` utk slot kosong).
 
 ### Prioritas Rendah
 
-6. [ ] **Batch query di laporan KPI & tabel admin** —
-   `app/Services/KpiScoreCalculator.php:183-204` (`rekapSemuaKaryawan()` query
-   `User::firstWhere()` + hitung ulang KPI di dalam `->map()` per karyawan — dipakai laporan
-   admin & export PDF/Excel) + pola serupa di `PenilaiSoftCompController`,
-   `Admin/AtasanKaryawanController`, `Admin/KenalKaryawanController` (endpoint "data" load semua
-   baris company-wide + 1-2 query `User::firstWhere` per baris, tanpa paginasi server-side).
-   Aman untuk <50-100 karyawan/baris; makin lambat linear seiring headcount/riwayat assignment
-   bertambah. **Perbaikan**: ambil semua `User` sekali lewat `whereIn`+`keyBy('nik')` di luar
-   loop, bukan query per baris. Estimasi: sedang (refactor pola loop di beberapa file).
-7. [ ] **Departemen tanpa direktorat senyap dari eligibility lintas-direktorat** —
-   `app/Console/Commands/GenerateKenalSelevel.php:37` — kalau ada `Departemen` dibuat tanpa
-   `direktorat_id` (migrasi mengizinkan null), seluruh karyawan di departemen itu otomatis
-   dikecualikan dari `kenal:generate-selevel` tanpa peringatan. **Perbaikan**: tambahkan warning
-   di output command kalau ada departemen tanpa direktorat yang dilewati. Estimasi: kecil.
+6. [x] **Batch query di laporan KPI & tabel admin** — **SELESAI**. `KpiScoreCalculator::
+   rekapSemuaKaryawan()`, `PenilaiSoftCompController::data()`,
+   `Admin/AtasanKaryawanController::data()`, `Admin/KenalKaryawanController::data()` — semua
+   diubah dari `User::firstWhere()`/`User::where()->first()` di dalam loop/`.map()` jadi 1x
+   `User::whereIn('nik', $nikList)->get()->keyBy('nik')` sebelum loop, lookup di memori lewat
+   `$pegawaiByNik->get($nik)`.
+7. [x] **Departemen tanpa direktorat senyap dari eligibility lintas-direktorat** — **SELESAI**.
+   `GenerateKenalSelevel::handle()` sekarang cek dulu departemen mana yang `direktorat_id`-nya
+   null sebelum filter, lalu `$this->warn()` daftar nama departemen yang dilewati (kalau ada)
+   sebelum lanjut proses seperti biasa.
 8. [ ] **Jendela permintaan waktu ujian tidak bisa lewat tengah malam** —
    `PermintaanWaktuHardController.php:20` + `PermintaanWaktuHard.php:40-48` — validasi
    `jam_selesai after jam_mulai` membuat karyawan tidak bisa mengajukan jendela seperti

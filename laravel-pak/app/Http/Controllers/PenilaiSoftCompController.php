@@ -23,8 +23,11 @@ class PenilaiSoftCompController extends Controller
 
     public function data(): JsonResponse
     {
-        $data = PenilaiSoftComp::orderByDesc('periode')->orderBy('id')->get()->map(function (PenilaiSoftComp $p) {
-            $dinilai = User::firstWhere('nik', $p->nik);
+        $penilaiList = PenilaiSoftComp::orderByDesc('periode')->orderBy('id')->get();
+        $pegawaiByNik = User::whereIn('nik', $penilaiList->pluck('nik'))->get()->keyBy('nik');
+
+        $data = $penilaiList->map(function (PenilaiSoftComp $p) use ($pegawaiByNik) {
+            $dinilai = $pegawaiByNik->get($p->nik);
 
             return [
                 'id' => $p->id,

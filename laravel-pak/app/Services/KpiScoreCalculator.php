@@ -183,10 +183,11 @@ class KpiScoreCalculator
     public function rekapSemuaKaryawan(int $periode, ?string $departemen = null): Collection
     {
         $nikList = KpiIndividu::where('periode', $periode)->aktif()->distinct()->pluck('karyawan_id');
+        $pegawaiByNik = User::whereIn('nik', $nikList)->get()->keyBy('nik');
 
         return $nikList
-            ->map(function (string $nik) use ($periode) {
-                $pegawai = User::firstWhere('nik', $nik);
+            ->map(function (string $nik) use ($periode, $pegawaiByNik) {
+                $pegawai = $pegawaiByNik->get($nik);
                 $hasil = $this->hitungTotalKaryawan($nik, $periode);
 
                 return [

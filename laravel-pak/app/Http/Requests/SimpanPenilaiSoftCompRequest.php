@@ -22,16 +22,16 @@ class SimpanPenilaiSoftCompRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nik' => ['required', 'string', 'max:20'],
+            'nik' => ['required', 'string', 'max:20', 'exists:users,nik'],
             'periode' => ['required', 'digits:4'],
-            'penilai_1' => ['nullable', 'string', 'max:20'],
-            'penilai_2' => ['nullable', 'string', 'max:20'],
-            'penilai_3' => ['nullable', 'string', 'max:20'],
-            'penilai_4' => ['nullable', 'string', 'max:20'],
-            'penilai_5' => ['nullable', 'string', 'max:20'],
-            'penilai_6' => ['nullable', 'string', 'max:20'],
-            'penilai_7' => ['nullable', 'string', 'max:20'],
-            'penilai_8' => ['nullable', 'string', 'max:20'],
+            'penilai_1' => ['nullable', 'string', 'max:20', 'exists:users,nik'],
+            'penilai_2' => ['nullable', 'string', 'max:20', 'exists:users,nik'],
+            'penilai_3' => ['nullable', 'string', 'max:20', 'exists:users,nik'],
+            'penilai_4' => ['nullable', 'string', 'max:20', 'exists:users,nik'],
+            'penilai_5' => ['nullable', 'string', 'max:20', 'exists:users,nik'],
+            'penilai_6' => ['nullable', 'string', 'max:20', 'exists:users,nik'],
+            'penilai_7' => ['nullable', 'string', 'max:20', 'exists:users,nik'],
+            'penilai_8' => ['nullable', 'string', 'max:20', 'exists:users,nik'],
         ];
     }
 

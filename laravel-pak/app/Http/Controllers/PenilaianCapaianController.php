@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\KpiScoreCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Atasan langsung (B) menilai capaian kuartal karyawan (A): cek evidence vs klaim skor
@@ -118,23 +119,25 @@ class PenilaianCapaianController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau bukan anggota tim Anda'], 404);
         }
 
-        $capaian->update([
-            'status_penilaian' => 'menunggu_atasan_2',
-            'skor_final' => $validated['skor_final'],
-            'dinilai_oleh' => $request->user()->nik,
-            'catatan_pengembalian' => null,
-            'dikembalikan_oleh' => null,
-        ]);
+        DB::transaction(function () use ($capaian, $request, $validated) {
+            $capaian->update([
+                'status_penilaian' => 'menunggu_atasan_2',
+                'skor_final' => $validated['skor_final'],
+                'dinilai_oleh' => $request->user()->nik,
+                'catatan_pengembalian' => null,
+                'dikembalikan_oleh' => null,
+            ]);
 
-        KpiRiwayatApproval::create([
-            'kpi_capaian_kuartal_id' => $capaian->id,
-            'fase' => 'capaian',
-            'aksi' => 'approve',
-            'tingkat' => 'atasan_1',
-            'oleh' => $request->user()->nik,
-            'catatan' => 'Skor final: '.$validated['skor_final'].' / 4',
-            'created_at' => now(),
-        ]);
+            KpiRiwayatApproval::create([
+                'kpi_capaian_kuartal_id' => $capaian->id,
+                'fase' => 'capaian',
+                'aksi' => 'approve',
+                'tingkat' => 'atasan_1',
+                'oleh' => $request->user()->nik,
+                'catatan' => 'Skor final: '.$validated['skor_final'].' / 4',
+                'created_at' => now(),
+            ]);
+        });
 
         return response()->json(['pesan' => 'berhasil']);
     }
@@ -149,21 +152,23 @@ class PenilaianCapaianController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau bukan anggota tim Anda'], 404);
         }
 
-        $capaian->update([
-            'status_penilaian' => 'dikembalikan',
-            'catatan_pengembalian' => $validated['catatan_pengembalian'],
-            'dikembalikan_oleh' => $request->user()->nik,
-        ]);
+        DB::transaction(function () use ($capaian, $request, $validated) {
+            $capaian->update([
+                'status_penilaian' => 'dikembalikan',
+                'catatan_pengembalian' => $validated['catatan_pengembalian'],
+                'dikembalikan_oleh' => $request->user()->nik,
+            ]);
 
-        KpiRiwayatApproval::create([
-            'kpi_capaian_kuartal_id' => $capaian->id,
-            'fase' => 'capaian',
-            'aksi' => 'kembalikan',
-            'tingkat' => 'atasan_1',
-            'oleh' => $request->user()->nik,
-            'catatan' => $validated['catatan_pengembalian'],
-            'created_at' => now(),
-        ]);
+            KpiRiwayatApproval::create([
+                'kpi_capaian_kuartal_id' => $capaian->id,
+                'fase' => 'capaian',
+                'aksi' => 'kembalikan',
+                'tingkat' => 'atasan_1',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan_pengembalian'],
+                'created_at' => now(),
+            ]);
+        });
 
         return response()->json(['pesan' => 'berhasil']);
     }

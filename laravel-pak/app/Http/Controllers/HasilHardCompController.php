@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\HasilHardCompExport;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\HasilHardCompQuery;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -24,7 +25,7 @@ class HasilHardCompController extends Controller
     public function index(): View
     {
         return view('hard-comp.hasil.index', [
-            'periodeAktif' => (int) now()->year,
+            'periodeAktif' => (int) Setting::get('periode_aktif', (string) now()->year),
             'opsiDepartemen' => $this->opsiDepartemen(),
         ]);
     }

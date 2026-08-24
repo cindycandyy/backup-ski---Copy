@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JawabanHardComp;
 use App\Models\JawabanSesiHard;
+use App\Models\Setting;
 use App\Models\SesiUjianHard;
 use App\Models\TipeHardComp;
 use Illuminate\Http\JsonResponse;
@@ -39,7 +40,7 @@ class SesiUjianHardController extends Controller
     public function dataTugas(Request $request): JsonResponse
     {
         $nik = $request->user()->nik;
-        $periode = (int) now()->year;
+        $periode = (int) Setting::get('periode_aktif', (string) now()->year);
 
         $tipeList = TipeHardComp::orderBy('urutan')
             ->withCount(['soal' => fn ($q) => $q->where('aktif', true)])
@@ -75,7 +76,7 @@ class SesiUjianHardController extends Controller
         $validated = $request->validate([
             'tipe_hard_comp_id' => ['required', 'integer', 'exists:tipe_hard_comp,id'],
         ]);
-        $periode = (int) now()->year;
+        $periode = (int) Setting::get('periode_aktif', (string) now()->year);
 
         $adaSoal = JawabanHardComp::whereHas('soal', fn ($q) => $q->where('tipe_hard_comp_id', $validated['tipe_hard_comp_id'])->where('aktif', true))->exists();
 

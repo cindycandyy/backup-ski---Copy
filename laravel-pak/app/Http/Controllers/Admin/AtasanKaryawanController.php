@@ -20,9 +20,13 @@ class AtasanKaryawanController extends Controller
 
     public function data(): JsonResponse
     {
-        $data = AtasanKaryawan::orderByDesc('periode')->orderBy('id')->get()->map(function (AtasanKaryawan $a) {
-            $atasan = User::firstWhere('nik', $a->atasan_nik);
-            $karyawan = User::firstWhere('nik', $a->karyawan_nik);
+        $assignmentList = AtasanKaryawan::orderByDesc('periode')->orderBy('id')->get();
+        $nikList = $assignmentList->pluck('atasan_nik')->merge($assignmentList->pluck('karyawan_nik'));
+        $pegawaiByNik = User::whereIn('nik', $nikList)->get()->keyBy('nik');
+
+        $data = $assignmentList->map(function (AtasanKaryawan $a) use ($pegawaiByNik) {
+            $atasan = $pegawaiByNik->get($a->atasan_nik);
+            $karyawan = $pegawaiByNik->get($a->karyawan_nik);
 
             return [
                 'id' => $a->id,

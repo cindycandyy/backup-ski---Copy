@@ -19,8 +19,8 @@ class SimpanKenalKaryawanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nik_a' => ['required', 'string', 'max:20'],
-            'nik_b' => ['required', 'string', 'max:20'],
+            'nik_a' => ['required', 'string', 'max:20', 'exists:users,nik'],
+            'nik_b' => ['required', 'string', 'max:20', 'exists:users,nik'],
         ];
     }
 

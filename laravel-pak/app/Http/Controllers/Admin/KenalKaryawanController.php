@@ -26,9 +26,13 @@ class KenalKaryawanController extends Controller
 
     public function data(): JsonResponse
     {
-        $data = KenalKaryawan::orderByDesc('id')->get()->map(function (KenalKaryawan $k) {
-            $a = User::firstWhere('nik', $k->nik_a);
-            $b = User::firstWhere('nik', $k->nik_b);
+        $kenalList = KenalKaryawan::orderByDesc('id')->get();
+        $nikList = $kenalList->pluck('nik_a')->merge($kenalList->pluck('nik_b'));
+        $pegawaiByNik = User::whereIn('nik', $nikList)->get()->keyBy('nik');
+
+        $data = $kenalList->map(function (KenalKaryawan $k) use ($pegawaiByNik) {
+            $a = $pegawaiByNik->get($k->nik_a);
+            $b = $pegawaiByNik->get($k->nik_b);
 
             return [
                 'id' => $k->id,
