@@ -11,6 +11,7 @@ use App\Services\KpiScoreCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Atasan langsung (B) menilai capaian kuartal karyawan (A): cek evidence vs klaim skor
@@ -139,6 +140,8 @@ class PenilaianCapaianController extends Controller
             ]);
         });
 
+        Log::info('Capaian KPI dinilai atasan', ['capaian_id' => $capaian->id, 'skor' => $validated['skor_final'], 'oleh' => $request->user()->nik]);
+
         return response()->json(['pesan' => 'berhasil']);
     }
 
@@ -169,6 +172,8 @@ class PenilaianCapaianController extends Controller
                 'created_at' => now(),
             ]);
         });
+
+        Log::info('Capaian KPI dikembalikan atasan', ['capaian_id' => $capaian->id, 'oleh' => $request->user()->nik]);
 
         return response()->json(['pesan' => 'berhasil']);
     }

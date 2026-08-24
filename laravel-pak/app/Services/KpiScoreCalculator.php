@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\User;
+use App\Support\PegawaiLookup;
 use Illuminate\Support\Collection;
 
 /**
@@ -183,7 +184,7 @@ class KpiScoreCalculator
     public function rekapSemuaKaryawan(int $periode, ?string $departemen = null): Collection
     {
         $nikList = KpiIndividu::where('periode', $periode)->aktif()->distinct()->pluck('karyawan_id');
-        $pegawaiByNik = User::whereIn('nik', $nikList)->get()->keyBy('nik');
+        $pegawaiByNik = PegawaiLookup::byNik($nikList);
 
         return $nikList
             ->map(function (string $nik) use ($periode, $pegawaiByNik) {

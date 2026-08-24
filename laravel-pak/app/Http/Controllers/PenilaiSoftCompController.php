@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanPenilaiSoftCompRequest;
 use App\Models\PenilaiSoftComp;
-use App\Models\User;
+use App\Support\PegawaiLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
@@ -24,7 +24,7 @@ class PenilaiSoftCompController extends Controller
     public function data(): JsonResponse
     {
         $penilaiList = PenilaiSoftComp::orderByDesc('periode')->orderBy('id')->get();
-        $pegawaiByNik = User::whereIn('nik', $penilaiList->pluck('nik'))->get()->keyBy('nik');
+        $pegawaiByNik = PegawaiLookup::byNik($penilaiList->pluck('nik'));
 
         $data = $penilaiList->map(function (PenilaiSoftComp $p) use ($pegawaiByNik) {
             $dinilai = $pegawaiByNik->get($p->nik);

@@ -174,7 +174,7 @@ function muatOpsiDinilai(){
     return fetch(ROUTE.karyawan, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            if(res.status !== 'ok') return;
+            if(res.pesan !== 'berhasil') return;
             isiSelectKaryawan('f_nik', res.karyawan, '-- Pilih Pegawai --');
         });
 }
@@ -191,7 +191,7 @@ function onGantiNikDinilai(nik){
     fetch(ROUTE.eligibleBase + '/' + encodeURIComponent(nik), { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            if(res.status !== 'ok') return;
+            if(res.pesan !== 'berhasil') return;
             for(var s = 1; s <= 8; s++){
                 isiSelectKaryawan('f_penilai_'+s, res.eligible, '-- Pilih Penilai '+s+' --');
             }

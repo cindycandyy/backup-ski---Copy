@@ -147,7 +147,7 @@ function muatOpsi(){
     return fetch(ROUTE.opsi, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            if(res.status !== 'ok') return;
+            if(res.pesan !== 'berhasil') return;
             var isiSelect = function(id, list, placeholder){
                 var select = document.getElementById(id);
                 select.innerHTML = '<option value="">'+placeholder+'</option>';
@@ -211,7 +211,7 @@ function muatOpsiCek(){
     return fetch(ROUTE.opsi, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            if(res.status !== 'ok') return;
+            if(res.pesan !== 'berhasil') return;
             var select = document.getElementById('f_cek_nik');
             select.innerHTML = '<option value="">-- Pilih Pegawai --</option>';
             res.karyawan.forEach(function(o){
@@ -256,7 +256,7 @@ function cekEligible(nik){
     fetch(ROUTE.ringkasanBase + '/' + encodeURIComponent(nik), { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            if(res.status !== 'ok'){ hasil.innerHTML = '<p class="text-sm text-red-600">Pegawai tidak ditemukan.</p>'; return; }
+            if(res.pesan !== 'berhasil'){ hasil.innerHTML = '<p class="text-sm text-red-600">'+(res.error || 'Pegawai tidak ditemukan.')+'</p>'; return; }
 
             var semua = res.atasan.concat(res.satu_departemen, res.lintas_departemen);
             var ditugaskan = semua.filter(function(o){ return o.sudah_diassign; });

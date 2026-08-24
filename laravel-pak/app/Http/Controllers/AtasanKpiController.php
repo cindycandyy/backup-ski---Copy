@@ -12,6 +12,7 @@ use App\Services\KpiScoreCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 /** Dashboard atasan: approve/reject usulan KPI karyawan bawahan (murni approve/tolak, tanpa skor -- skor 1-4 khusus penilaian capaian di Fase 2), rekap, riwayat. */
@@ -101,6 +102,8 @@ class AtasanKpiController extends Controller
             ]);
         });
 
+        Log::info('KPI target di-approve atasan', ['kpi_id' => $kpi->id, 'karyawan' => $kpi->karyawan_id, 'oleh' => $request->user()->nik]);
+
         return response()->json(['pesan' => 'berhasil']);
     }
 
@@ -135,6 +138,8 @@ class AtasanKpiController extends Controller
                 'created_at' => now(),
             ]);
         });
+
+        Log::info('KPI target ditolak atasan', ['kpi_id' => $kpi->id, 'karyawan' => $kpi->karyawan_id, 'oleh' => $request->user()->nik]);
 
         return response()->json(['pesan' => 'berhasil']);
     }

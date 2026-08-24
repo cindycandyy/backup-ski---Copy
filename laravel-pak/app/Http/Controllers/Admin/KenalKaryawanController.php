@@ -9,6 +9,7 @@ use App\Models\KenalKaryawan;
 use App\Models\PenilaiSoftComp;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\PegawaiLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\View\View;
 
@@ -28,7 +29,7 @@ class KenalKaryawanController extends Controller
     {
         $kenalList = KenalKaryawan::orderByDesc('id')->get();
         $nikList = $kenalList->pluck('nik_a')->merge($kenalList->pluck('nik_b'));
-        $pegawaiByNik = User::whereIn('nik', $nikList)->get()->keyBy('nik');
+        $pegawaiByNik = PegawaiLookup::byNik($nikList);
 
         $data = $kenalList->map(function (KenalKaryawan $k) use ($pegawaiByNik) {
             $a = $pegawaiByNik->get($k->nik_a);
@@ -52,7 +53,7 @@ class KenalKaryawanController extends Controller
     {
         $karyawan = User::where('aktif', true)->orderBy('nama')->get(['nik', 'nama']);
 
-        return response()->json(['status' => 'ok', 'karyawan' => $karyawan]);
+        return response()->json(['pesan' => 'berhasil', 'karyawan' => $karyawan]);
     }
 
     /**
@@ -64,7 +65,7 @@ class KenalKaryawanController extends Controller
         $target = User::where('nik', $nik)->first(['nik', 'nama']);
 
         if (! $target) {
-            return response()->json(['status' => 'not_found'], 404);
+            return response()->json(['pesan' => 'gagal', 'error' => 'Pegawai tidak ditemukan'], 404);
         }
 
         $eligible = User::where('aktif', true)
@@ -75,7 +76,7 @@ class KenalKaryawanController extends Controller
             ->values();
 
         return response()->json([
-            'status' => 'ok',
+            'pesan' => 'berhasil',
             'nik' => $target->nik,
             'nama' => $target->nama,
             'eligible' => $eligible,
@@ -92,7 +93,7 @@ class KenalKaryawanController extends Controller
         $target = User::with('departemenRef.direktorat')->where('nik', $nik)->first();
 
         if (! $target) {
-            return response()->json(['status' => 'not_found'], 404);
+            return response()->json(['pesan' => 'gagal', 'error' => 'Pegawai tidak ditemukan'], 404);
         }
 
         $periode = (int) Setting::get('periode_aktif', (string) now()->year);
@@ -137,7 +138,7 @@ class KenalKaryawanController extends Controller
         }
 
         return response()->json([
-            'status' => 'ok',
+            'pesan' => 'berhasil',
             'nik' => $target->nik,
             'nama' => $target->nama,
             'departemen' => $target->departemen,

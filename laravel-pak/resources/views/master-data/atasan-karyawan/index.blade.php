@@ -130,7 +130,7 @@ function muatOpsi(){
     return fetch(ROUTE.opsi, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            if(res.status !== 'ok') return;
+            if(res.pesan !== 'berhasil') return;
             var isiSelect = function(id, list, placeholder){
                 var select = document.getElementById(id);
                 select.innerHTML = '<option value="">'+placeholder+'</option>';

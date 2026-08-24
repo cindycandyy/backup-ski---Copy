@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SimpanAtasanKaryawanRequest;
 use App\Models\AtasanKaryawan;
 use App\Models\User;
+use App\Support\PegawaiLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,7 +23,7 @@ class AtasanKaryawanController extends Controller
     {
         $assignmentList = AtasanKaryawan::orderByDesc('periode')->orderBy('id')->get();
         $nikList = $assignmentList->pluck('atasan_nik')->merge($assignmentList->pluck('karyawan_nik'));
-        $pegawaiByNik = User::whereIn('nik', $nikList)->get()->keyBy('nik');
+        $pegawaiByNik = PegawaiLookup::byNik($nikList);
 
         $data = $assignmentList->map(function (AtasanKaryawan $a) use ($pegawaiByNik) {
             $atasan = $pegawaiByNik->get($a->atasan_nik);
@@ -48,7 +49,7 @@ class AtasanKaryawanController extends Controller
         $karyawan = User::where('akses', 'user')->where('aktif', true)->orderBy('nama')->get(['nik', 'nama']);
 
         return response()->json([
-            'status' => 'ok',
+            'pesan' => 'berhasil',
             'atasan' => $atasan,
             'karyawan' => $karyawan,
         ]);

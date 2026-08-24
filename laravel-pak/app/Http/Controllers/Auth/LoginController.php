@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class LoginController extends Controller
@@ -27,6 +28,8 @@ class LoginController extends Controller
         $user = User::where('nik', $credentials['nik'])->where('aktif', true)->first();
 
         if (! $user) {
+            $this->logGagal($request, $credentials['nik'], 'NIK tidak ditemukan/nonaktif');
+
             return back()->withErrors(['nik' => 'NIK atau password salah.'])->onlyInput('nik');
         }
 
@@ -35,6 +38,8 @@ class LoginController extends Controller
         // Saat login pertama di Laravel, cocokkan dengan md5(), lalu re-hash ke bcrypt.
         if (! $user->password_migrated) {
             if (md5($credentials['password']) !== $user->password) {
+                $this->logGagal($request, $credentials['nik'], 'password salah (md5 lama)');
+
                 return back()->withErrors(['nik' => 'NIK atau password salah.'])->onlyInput('nik');
             }
 
@@ -43,11 +48,15 @@ class LoginController extends Controller
                 'password_migrated' => true,
             ])->save();
         } elseif (! Hash::check($credentials['password'], $user->password)) {
+            $this->logGagal($request, $credentials['nik'], 'password salah (bcrypt)');
+
             return back()->withErrors(['nik' => 'NIK atau password salah.'])->onlyInput('nik');
         }
 
         $request->session()->regenerate();
         Auth::login($user, $request->boolean('remember'));
+
+        Log::info('Login berhasil', ['nik' => $user->nik, 'ip' => $request->ip()]);
 
         return redirect()->intended(route('dashboard'));
     }
@@ -59,5 +68,10 @@ class LoginController extends Controller
         $request->session()->regenerateToken();
 
         return redirect()->route('login');
+    }
+
+    private function logGagal(Request $request, string $nik, string $alasan): void
+    {
+        Log::warning('Login gagal', ['nik' => $nik, 'ip' => $request->ip(), 'alasan' => $alasan]);
     }
 }

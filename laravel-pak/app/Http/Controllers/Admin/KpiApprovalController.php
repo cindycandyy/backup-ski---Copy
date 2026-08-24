@@ -10,6 +10,7 @@ use App\Services\JadwalApprovalKpi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Admin: gate akhir approval KPI Individu (setelah disetujui atasan 1 & 2). Approve/tolak
@@ -93,6 +94,8 @@ class KpiApprovalController extends Controller
             ])->all());
         });
 
+        Log::info('KPI target di-approve admin', ['karyawan' => $nik, 'jumlah_kpi' => $kpiIds->count(), 'oleh' => $request->user()->nik]);
+
         return response()->json(['pesan' => 'berhasil']);
     }
 
@@ -135,6 +138,8 @@ class KpiApprovalController extends Controller
                 'created_at' => $now,
             ])->all());
         });
+
+        Log::info('KPI target ditolak admin', ['karyawan' => $nik, 'jumlah_kpi' => $kpiIds->count(), 'oleh' => $request->user()->nik]);
 
         return response()->json(['pesan' => 'berhasil']);
     }
