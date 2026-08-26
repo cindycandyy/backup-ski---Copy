@@ -299,6 +299,48 @@ Ditemukan lewat audit sistem menyeluruh (rating 1-10 tiap modul, lihat artifact 
   37 passed, 3 failed pre-existing tidak terkait (`KpiIndividuValidasiTest`, field `frekuensi`)
   — tidak ada regresi baru dari fix ini.
 
+### Populasi Atasan Karyawan Sesuai Struktur Organisasi (selesai + teruji) — Irisan K
+
+Sebelumnya cuma 6/235 karyawan yang punya baris `atasan_karyawan` (5 di antaranya krn
+orphan NIK lama, sudah diperbaiki jauh sebelumnya) — item ini sempat ditunda ("skip dulu
+deh yang atasan") krn belum ada sumber kebenaran soal siapa atasan siapa. User kirim foto SK
+Struktur Organisasi PT Petrosida Gresik dan mengonfirmasi aturan berjenjang persis dari bagan
+itu (bukan tebakan otomatis dari urutan jabatan semata seperti disangka sebelumnya).
+
+- [x] **Aturan yang dikonfirmasi user** (BOD → Direktur → SVP → VP → Staf, per bagan SK):
+  - urutan 1 (Direktur Utama/Direktur) → tidak punya atasan (puncak).
+  - urutan 2 (SVP) → atasan = Direktur di direktorat yang sama (Direktorat Utama → langsung
+    Direktur Utama, krn tidak ada Direktur khusus di situ).
+  - urutan 3 (VP/AVP) → atasan = SVP di departemen yang sama.
+  - urutan 4 (Staf Utama Direktorat, per-direktorat bukan per-departemen) → atasan = Direktur
+    di direktorat yang sama.
+  - urutan 5-9 (Staf Madya/Muda/Pemula, Pelaksana) → atasan = SVP di departemen yang sama —
+    **bukan** dicocokkan ke VP per-seksi (dikonfirmasi user: terlalu rawan salah krn nama
+    jabatan tidak selalu cocok persis nama seksi VP, simpel & konsisten lebih diutamakan).
+  - Departemen tanpa SVP sama sekali (mis. "SPM Penagihan Piutang Macet", "Diperbantukan PT
+    Yasida Makmur Abadi") → atasan1 langsung lompat ke Direktur/Direktur Utama direktoratnya,
+    sesuai instruksi eksplisit "kalau gaada atasan 1, langsung ke atasan atasnya gpp".
+  - "Atasan 2" (istilah proses approval) BUKAN kolom terpisah — tabel `atasan_karyawan` tetap
+    flat 1 atasan langsung per baris; rantai 2-tingkat (Atasan 1 → Atasan 2) terbentuk krn
+    atasan dari atasan juga punya barisnya sendiri (mis. VP → atasan1=SVP, dan SVP sendiri
+    punya baris terpisah → atasan1=Direktur) — dibaca berjenjang oleh proses approval, bukan
+    2 kolom di 1 baris.
+- [x] Command baru `atasan:generate-struktur` (`--dry-run` utk pratinjau tanpa simpan) —
+  kelompokkan karyawan per departemen/direktorat, terapkan aturan di atas, skip NIK yang
+  sudah punya assignment periode aktif (tidak menimpa data manual yang sudah ada).
+- [x] Verifikasi sample persis skenario yang dicontohkan user sebelum dijalankan sungguhan:
+  SVP Administrasi Keuangan → Direktur Keuangan ✓, VP Evaluasi Strategik & Big Data → SVP
+  Administrasi Keuangan ✓, SPM Penagihan Piutang Macet (tanpa SVP) → langsung Direktur Operasi
+  ✓, Staf Utama DPB PT Yasida Makmur Abadi → Direktur Utama ✓.
+- [x] Dijalankan: 226 baris baru tersimpan (periode 2026). Cakupan naik dari 6/235 → 232/235
+  karyawan punya atasan tercatat — sisa 3 (Direktur Utama + 2 Direktur) memang wajar tidak
+  punya atasan krn itu puncak organisasi.
+- [x] `php artisan test` (full suite): 41 passed, 3 failed pre-existing tidak terkait — tidak
+  ada regresi dari populasi data ini.
+- [x] Dampak langsung: mengecilkan skala temuan audit Prioritas Tinggi #2 ("Fallback KPI
+  tanpa atasan ke antrian admin") dari 229/235 karyawan berisiko macet jadi cuma 3/235 — item
+  itu masih tercatat sbg pengaman jangka panjang tapi urgensinya jauh berkurang.
+
 ---
 
 ## Audit Sistem Menyeluruh (24 Agustus 2026) — Rating & Prioritas Perbaikan
@@ -320,15 +362,15 @@ Performa Query 8/10.
 2. [ ] **Fallback KPI tanpa atasan ke antrian admin** — `KpiIndividuController.php:190` +
    `Admin/KpiApprovalController` — KPI karyawan yang submit otomatis berstatus
    `menunggu_atasan`, tanpa mengecek apakah karyawan itu punya baris `atasan_karyawan` aktif
-   untuk periode itu. Sistem ini punya 229/235 karyawan tanpa atasan tercatat (keputusan yang
-   sudah diketahui — populasinya sengaja di-skip dulu atas instruksi eksplisit sebelumnya).
-   Dampak: dashboard atasan hanya menampilkan KPI yang match `atasan_karyawan`, dashboard admin
-   cuma menampilkan status `menunggu_admin` (bukan `menunggu_atasan`), badge notifikasi juga
-   sama — KPI itu tidak pernah muncul di layar siapa pun, macet permanen tanpa terlihat.
-   **Perbaikan**: tambahkan fallback di antrian admin — KPI berstatus `menunggu_atasan` yang
-   karyawannya tidak punya baris `atasan_karyawan` aktif untuk periode itu, ikut ditampilkan ke
-   admin sebagai "butuh assignment atasan dulu". Estimasi: sedang (1 query tambahan + 1 bagian
-   UI admin).
+   untuk periode itu. **Update**: root cause (229/235 karyawan tanpa atasan tercatat) sudah
+   ditutup lewat command `atasan:generate-struktur` (lihat Irisan K) — sekarang cuma 3/235
+   yang memang tidak punya atasan (Direktur Utama + 2 Direktur, puncak organisasi, wajar tidak
+   punya atasan). Item ini masih relevan sbg pengaman jangka panjang (karyawan baru yang belum
+   sempat di-assign, atau baris `atasan_karyawan` yang terhapus), tapi skala dampaknya sudah
+   jauh lebih kecil drpd temuan awal. **Perbaikan**: tambahkan fallback di antrian admin — KPI
+   berstatus `menunggu_atasan` yang karyawannya tidak punya baris `atasan_karyawan` aktif untuk
+   periode itu, ikut ditampilkan ke admin sebagai "butuh assignment atasan dulu". Estimasi:
+   sedang (1 query tambahan + 1 bagian UI admin).
 
 ### Prioritas Menengah
 
