@@ -44,7 +44,7 @@
         <div id="pesanRekap" class="mb-3"></div>
         <div id="kontrolRekap"></div>
         <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
+        <table class="table-modern">
             <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Set</th><th>Total</th><th>Nilai KKJ</th><th>PAK</th><th>Kategori</th></tr></thead>
             <tbody id="bodyRekap"></tbody>
         </table>

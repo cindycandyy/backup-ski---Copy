@@ -35,7 +35,7 @@
         <div x-show="$store.tabPegawai.aktif === 'pegawai'">
             <div id="kontrolPegawai"></div>
             <div class="overflow-x-auto">
-            <table class="table-modern" style="width:100%">
+            <table class="table-modern">
                 <thead><tr><th>No</th><th>Foto</th><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Akses</th><th class="w-24">Aksi</th></tr></thead>
                 <tbody id="bodyPegawai"></tbody>
             </table>
@@ -47,7 +47,7 @@
         <div x-show="$store.tabPegawai.aktif === 'jabatan'" x-cloak>
             <div id="kontrolJabatan"></div>
             <div class="overflow-x-auto">
-            <table class="table-modern" style="width:100%">
+            <table class="table-modern">
                 <thead><tr><th>Departemen</th><th>Kode</th><th>Jabatan</th><th>Urutan Jenjang</th><th class="w-24">Aksi</th></tr></thead>
                 <tbody id="bodyJabatan"></tbody>
             </table>

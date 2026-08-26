@@ -18,7 +18,7 @@
         <div id="pesanHalaman" class="mb-3"></div>
         <div id="kontrolPenilai"></div>
         <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
+        <table class="table-modern">
             <thead>
                 <tr>
                     <th>No</th><th>Periode</th><th>Dept.</th><th>Yang Dinilai</th>

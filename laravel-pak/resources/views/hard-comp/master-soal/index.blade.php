@@ -33,7 +33,7 @@
         <div x-show="$store.tabHardComp.aktif === 'soal'">
             <div id="kontrolSoal"></div>
             <div class="overflow-x-auto">
-            <table class="table-modern" style="width:100%">
+            <table class="table-modern">
                 <thead><tr><th>No</th><th>Set Soal</th><th>Pertanyaan</th><th>Pilihan</th><th>Status</th><th class="w-24">Aksi</th></tr></thead>
                 <tbody id="bodySoal"></tbody>
             </table>
@@ -45,7 +45,7 @@
         <div x-show="$store.tabHardComp.aktif === 'set'" x-cloak>
             <div id="kontrolTipe"></div>
             <div class="overflow-x-auto">
-            <table class="table-modern" style="width:100%">
+            <table class="table-modern">
                 <thead><tr><th>No</th><th>Set Soal</th><th>Urutan</th><th>Jumlah Soal</th><th class="w-24">Aksi</th></tr></thead>
                 <tbody id="bodyTipe"></tbody>
             </table>

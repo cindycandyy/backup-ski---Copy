@@ -44,7 +44,7 @@
 
         <div id="kontrolStatus"></div>
         <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
+        <table class="table-modern">
             <thead><tr><th>No</th><th>Pegawai</th><th>Jabatan</th><th>Departemen</th><th class="w-48">Kelengkapan Penilai</th><th>Status</th></tr></thead>
             <tbody id="bodyStatus"></tbody>
         </table>

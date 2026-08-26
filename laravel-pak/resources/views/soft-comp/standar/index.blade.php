@@ -41,7 +41,7 @@
 
         <div id="kontrolStandar"></div>
         <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
+        <table class="table-modern">
             <thead><tr><th>No</th><th>Departemen</th><th>Jabatan</th><th>Kompetensi</th><th>Kategori</th><th>Std</th><th class="w-24">Aksi</th></tr></thead>
             <tbody id="bodyStandar"></tbody>
         </table>

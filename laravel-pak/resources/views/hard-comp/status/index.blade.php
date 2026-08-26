@@ -43,7 +43,7 @@
         <div id="pesanStatus" class="mb-3"></div>
         <div id="kontrolStatus"></div>
         <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
+        <table class="table-modern">
             <thead><tr><th>NIK</th><th>Nama</th><th>Departemen</th><th>Set Soal</th><th>Status</th><th>Dijawab</th><th>Nilai</th></tr></thead>
             <tbody id="bodyStatus"></tbody>
         </table>

@@ -49,7 +49,7 @@
     <div class="card-body">
         <div id="kontrolRekap"></div>
         <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
+        <table class="table-modern">
             <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Rata-rata</th><th>Nilai Soft Comp</th><th>PAK 20%</th><th>Grade</th></tr></thead>
             <tbody id="bodyRekap"></tbody>
         </table>

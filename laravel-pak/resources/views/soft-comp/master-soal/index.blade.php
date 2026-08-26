@@ -40,7 +40,7 @@
         <div x-show="$store.tabSoftComp.aktif === 'kategori'" x-cloak>
             <div id="kontrolTipe"></div>
             <div class="overflow-x-auto">
-            <table class="table-modern" style="width:100%">
+            <table class="table-modern">
                 <thead><tr><th>No</th><th>Kategori</th><th>Urutan</th><th>Jumlah Soal</th><th class="w-24">Aksi</th></tr></thead>
                 <tbody id="bodyTipe"></tbody>
             </table>

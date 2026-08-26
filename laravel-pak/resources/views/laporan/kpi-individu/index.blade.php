@@ -64,7 +64,7 @@
         <div x-show="tabPersetujuan === 'wajib'" x-cloak>
             <div id="kontrolKpiWajib"></div>
             <div class="overflow-x-auto">
-            <table class="table-modern" style="width:100%">
+            <table class="table-modern">
                 <thead><tr><th>Karyawan</th><th>KPI Wajib</th><th>Reward/Punishment</th><th>Data Konsolidasi</th></tr></thead>
                 <tbody id="bodyKpiWajib"></tbody>
             </table>
@@ -137,7 +137,7 @@
         </div>
         <div id="kontrolRekap"></div>
         <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
+        <table class="table-modern">
             <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Total Bobot</th><th>Total Pencapaian</th></tr></thead>
             <tbody id="bodyRekap"></tbody>
         </table>

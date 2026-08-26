@@ -15,7 +15,7 @@
         <div id="pesanHalaman" class="mb-3"></div>
         <div id="kontrolAssignment"></div>
         <div class="overflow-x-auto">
-        <table class="table-modern" style="width:100%">
+        <table class="table-modern">
             <thead><tr><th>No</th><th>Periode</th><th>Dept.</th><th>Karyawan</th><th>Atasan</th><th class="w-20">Aksi</th></tr></thead>
             <tbody id="bodyAssignment"></tbody>
         </table>
