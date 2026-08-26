@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Usulan awal (draft) assignment penilai Soft Comp per periode. Bukan hasil final -- admin
- * tetap bisa edit manual lewat UI PenilaiSoftComp sesudahnya. Kandidat yang sudah kena cap 10x
+ * tetap bisa edit manual lewat UI PenilaiSoftComp sesudahnya. Kandidat yang sudah kena cap 8x
  * jadi penilai di periode ini (lihat SimpanPenilaiSoftCompRequest::MAX_JADI_PENILAI) dilewati
  * di semua jalur di bawah, dan akses='admin' selalu dikecualikan total (bukan karyawan).
  *
@@ -52,7 +52,7 @@ class GeneratePenilaiSoftComp extends Command
     /** Jabatan.urutan 1-3 = Direktur Utama/Direktur, SVP, VP/AVP -- dianggap posisi atasan/manajerial. */
     private const URUTAN_MAX_ATASAN = 3;
 
-    private const MAX_JADI_PENILAI = 10;
+    private const MAX_JADI_PENILAI = 8;
 
     private const NAMA_DEPARTEMEN_KOMERSIAL = 'Departemen Komersial';
 

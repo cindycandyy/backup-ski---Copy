@@ -3,6 +3,7 @@
 @section('title', 'Status Tugas Penilaian Soft Comp - PAK Laravel')
 
 @section('page-title', 'Soft Comp')
+@section('page-subtitle', 'Daftar rekan kerja yang harus Anda nilai untuk penilaian Soft Competency periode ini -- klik "Lakukan Penilaian" untuk mengisi atau melanjutkan.')
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection

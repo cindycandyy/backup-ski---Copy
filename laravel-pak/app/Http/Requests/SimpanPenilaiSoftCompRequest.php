@@ -9,7 +9,7 @@ use Illuminate\Foundation\Http\FormRequest;
 class SimpanPenilaiSoftCompRequest extends FormRequest
 {
     /** Maks berapa kali 1 NIK boleh muncul sbg penilai di seluruh baris pada 1 periode (beda dari 8 slot per baris). */
-    private const MAX_JADI_PENILAI = 10;
+    private const MAX_JADI_PENILAI = 8;
 
     public function authorize(): bool
     {
