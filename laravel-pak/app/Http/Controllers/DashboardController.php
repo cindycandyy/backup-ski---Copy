@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\KpiScoreCalculator;
 use App\Services\TugasPendingCalculator;
 use Illuminate\Http\Request;
@@ -19,6 +20,18 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $periode = (int) Setting::get('periode_aktif', (string) now()->year);
+        $hariTersisaTahunIni = (int) now()->diffInDays(now()->endOfYear());
+
+        if ($user->hasRole('admin')) {
+            return view('dashboard', [
+                'periode' => $periode,
+                'hariTersisaTahunIni' => $hariTersisaTahunIni,
+                'isAtasan' => false,
+                'totalKaryawanAktif' => User::where('aktif', true)->where('akses', '!=', 'admin')->count(),
+                'menungguApprovalKpiAdmin' => $this->tugasPending->menungguApprovalKpiAdmin($user, $periode),
+                'menungguApprovalPermintaanWaktuHard' => $this->tugasPending->menungguApprovalPermintaanWaktuHard($user),
+            ]);
+        }
 
         $kpiSummary = $this->calculator->hitungTotalKaryawan($user->nik, $periode);
 
@@ -29,8 +42,6 @@ class DashboardController extends Controller
 
             return [$q => ['nilai' => $rata, 'warna' => $this->calculator->warnaSegmen($rata)]];
         });
-
-        $hariTersisaTahunIni = (int) now()->diffInDays(now()->endOfYear());
 
         return view('dashboard', [
             'kpiSummary' => $kpiSummary,

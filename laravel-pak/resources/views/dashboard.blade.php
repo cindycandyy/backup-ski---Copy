@@ -10,6 +10,47 @@
 
 <section class="mb-10">
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        @if(auth()->user()->hasRole('admin'))
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 50)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Karyawan Aktif</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $totalKaryawanAktif }}</div>
+            <p class="text-sm text-slate-500 mt-1">karyawan aktif (non-admin) periode {{ $periode }}</p>
+            <a href="{{ route('master-data.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Kelola Master Data</a>
+        </div>
+
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 100)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">KPI Menunggu Approval Admin</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $menungguApprovalKpiAdmin }}</div>
+            <p class="text-sm text-slate-500 mt-1">
+                {{ $menungguApprovalKpiAdmin > 0 ? 'usulan KPI dari karyawan menunggu approval final Anda' : 'Tidak ada usulan KPI yang menunggu approval final' }}
+            </p>
+            <a href="{{ route('laporan.kpi.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat KPI</a>
+        </div>
+
+        <div class="card p-5"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 120)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Permintaan Waktu Ujian</div>
+            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $menungguApprovalPermintaanWaktuHard }}</div>
+            <p class="text-sm text-slate-500 mt-1">
+                {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'pengajuan jam ujian khusus menunggu persetujuan Anda' : 'Tidak ada pengajuan yang menunggu persetujuan' }}
+            </p>
+            <a href="{{ route('hard-comp.permintaan-waktu.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Permintaan</a>
+        </div>
+        @else
         <div class="card p-5"
              x-data="{ show: false }" x-init="setTimeout(() => show = true, 50)" x-show="show"
              x-transition:enter="transition ease-out duration-300"
@@ -58,6 +99,7 @@
             </p>
             <a href="{{ route('soft-comp.penilaian.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Tugas</a>
         </div>
+        @endif
 
         @if($isAtasan)
         <div class="card p-5"
@@ -72,22 +114,6 @@
                 {{ $menungguApprovalSaya > 0 ? 'usulan KPI dari anggota tim menunggu persetujuan Anda' : 'Tidak ada usulan KPI yang menunggu persetujuan' }}
             </p>
             <a href="{{ route('atasan.kpi.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Dashboard Atasan</a>
-        </div>
-        @endif
-
-        @if(auth()->user()->hasRole('admin'))
-        <div class="card p-5"
-             x-data="{ show: false }" x-init="setTimeout(() => show = true, 170)" x-show="show"
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="opacity-0 translate-y-2"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-cloak>
-            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500">Permintaan Waktu Ujian</div>
-            <div class="mt-2 text-2xl font-bold text-slate-900">{{ $menungguApprovalPermintaanWaktuHard }}</div>
-            <p class="text-sm text-slate-500 mt-1">
-                {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'pengajuan jam ujian khusus menunggu persetujuan Anda' : 'Tidak ada pengajuan yang menunggu persetujuan' }}
-            </p>
-            <a href="{{ route('hard-comp.permintaan-waktu.index') }}" class="btn-ghost-accent btn-sm mt-3 inline-block">Lihat Permintaan</a>
         </div>
         @endif
     </div>

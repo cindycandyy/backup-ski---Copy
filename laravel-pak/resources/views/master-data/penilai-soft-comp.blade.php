@@ -21,9 +21,8 @@
         <table class="table-modern" style="width:100%">
             <thead>
                 <tr>
-                    <th>No</th><th>Periode</th><th>Dept.</th><th>Yang Dinilai</th><th>Nama</th>
-                    <th>Penilai 1</th><th>Penilai 2</th><th>Penilai 3</th><th>Penilai 4</th>
-                    <th>Penilai 5</th><th>Penilai 6</th><th>Penilai 7</th><th>Penilai 8</th>
+                    <th>No</th><th>Periode</th><th>Dept.</th><th>Yang Dinilai</th>
+                    <th>Penilai</th>
                     <th class="w-28">Aksi</th>
                 </tr>
             </thead>
@@ -122,21 +121,22 @@ const tabelPenilai = pakTabel({
     body: 'bodyPenilai',
     kontrol: 'kontrolPenilai',
     navigasi: 'navPenilai',
-    kolom: 14,
+    kolom: 6,
     kosong: 'Belum ada assignment',
     baris: function(p, i){
         var tr = document.createElement('tr');
-        var slotCells = '';
-        for(var s = 1; s <= 8; s++){
-            slotCells += '<td>'+(p['penilai_'+s] || '-')+'</td>';
-        }
+        var jumlah = (p.penilai || []).length;
+        var badgeWarna = jumlah === 8 ? 'bg-emerald-50 text-emerald-700' : (jumlah === 0 ? 'bg-slate-100 text-slate-500' : 'bg-amber-50 text-amber-700');
+        var chips = (p.penilai || []).map(function(o){
+            return '<span class="inline-block px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs mr-1 mb-1">'+escapeHtml(o.nama)+'</span>';
+        }).join('') || '<span class="text-xs text-slate-400 italic">Belum ada penilai</span>';
+
         tr.innerHTML =
             '<td>'+(i+1)+'</td>' +
             '<td>'+p.periode+'</td>' +
             '<td>'+escapeHtml(p.departemen)+'</td>' +
-            '<td>'+escapeHtml(p.nik)+'</td>' +
-            '<td>'+escapeHtml(p.nama)+'</td>' +
-            slotCells +
+            '<td>'+escapeHtml(p.nama)+'<div class="text-xs text-slate-400">'+escapeHtml(p.nik)+'</div></td>' +
+            '<td><div class="mb-1"><span class="inline-block px-2 py-0.5 rounded-full text-xs font-semibold '+badgeWarna+'">'+jumlah+'/8 terisi</span></div><div class="max-w-md">'+chips+'</div></td>' +
             '<td></td>';
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';

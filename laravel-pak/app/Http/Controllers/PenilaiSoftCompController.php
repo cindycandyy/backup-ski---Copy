@@ -24,10 +24,21 @@ class PenilaiSoftCompController extends Controller
     public function data(): JsonResponse
     {
         $penilaiList = PenilaiSoftComp::orderByDesc('periode')->orderBy('id')->get();
-        $pegawaiByNik = PegawaiLookup::byNik($penilaiList->pluck('nik'));
+
+        $semuaNik = $penilaiList->pluck('nik');
+        foreach (PenilaiSoftComp::SLOT_KEYS as $slot) {
+            $semuaNik = $semuaNik->merge($penilaiList->pluck($slot));
+        }
+        $pegawaiByNik = PegawaiLookup::byNik($semuaNik->filter()->unique());
 
         $data = $penilaiList->map(function (PenilaiSoftComp $p) use ($pegawaiByNik) {
             $dinilai = $pegawaiByNik->get($p->nik);
+
+            $penilai = collect(PenilaiSoftComp::SLOT_KEYS)
+                ->map(fn ($slot) => $p->{$slot})
+                ->filter()
+                ->map(fn ($nik) => ['nik' => $nik, 'nama' => $pegawaiByNik->get($nik)->nama ?? $nik])
+                ->values();
 
             return [
                 'id' => $p->id,
@@ -35,6 +46,7 @@ class PenilaiSoftCompController extends Controller
                 'nik' => $p->nik,
                 'nama' => $dinilai->nama ?? '-',
                 'departemen' => $dinilai->departemen ?? '-',
+                'penilai' => $penilai,
                 'penilai_1' => $p->penilai_1,
                 'penilai_2' => $p->penilai_2,
                 'penilai_3' => $p->penilai_3,

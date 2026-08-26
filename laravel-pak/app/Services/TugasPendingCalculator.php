@@ -65,11 +65,24 @@ class TugasPendingCalculator
         return PermintaanWaktuHard::where('status', 'menunggu')->count();
     }
 
+    /** Jumlah usulan KPI Individu (lintas semua karyawan) yang menunggu approval final admin. */
+    public function menungguApprovalKpiAdmin(User $user, int $periode): int
+    {
+        if (! $user->hasRole('admin')) {
+            return 0;
+        }
+
+        return KpiIndividu::where('periode', $periode)
+            ->where('status_approval', 'menunggu_admin')
+            ->count();
+    }
+
     /** Total gabungan semua tugas pending -- dipakai badge notifikasi global di layout. */
     public function totalPending(User $user, int $periode): int
     {
         return $this->tugasPenilaianSoftCompBelumSelesai($user, $periode)
             + $this->menungguApprovalKpi($user, $periode)
-            + $this->menungguApprovalPermintaanWaktuHard($user);
+            + $this->menungguApprovalPermintaanWaktuHard($user)
+            + $this->menungguApprovalKpiAdmin($user, $periode);
     }
 }
