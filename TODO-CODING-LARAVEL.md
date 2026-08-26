@@ -516,6 +516,17 @@ tersentuh test (wajar utk tool internal, tidak darurat).
 - [ ] Dokumentasikan keputusan dead table subsistem B (tabel mana yang di-drop) dengan bukti verifikasi produksi
 - [ ] Deploy staging, uji 1 siklus penuh
 - [ ] Rollout, **nonaktifkan versi PHP lama modul Hard**
+- [ ] **Siapkan web server produksi (Nginx + PHP-FPM), bukan `php artisan serve`** — dibahas
+  26 Agustus 2026 saat user tanya "gimana ngehandle kalo traffic naik". Kode aplikasi sendiri
+  sudah siap untuk beban 235 karyawan akses bersamaan (index DB rajin di kolom hot-path, N+1
+  sudah dibersihkan lewat `PegawaiLookup::byNik()` di semua controller approval) — yang belum
+  siap adalah CARA MENJALANKANNYA: `php artisan serve` itu single-threaded, cuma cocok utk
+  dev/demo lewat tunnel, bukan produksi. Sebelum go-live: (a) Nginx + PHP-FPM (bisa proses
+  banyak request paralel, beda dari `artisan serve`), (b) cek `max_connections` MySQL cukup
+  (default 151, harusnya cukup utk 235 user krn tidak semua connect persis bersamaan), (c)
+  opsional naikkan `SESSION_DRIVER` dari `cookie` ke `database` kalau perlu bisa invalidate
+  sesi tertentu dari sisi admin. Tidak darurat sekarang (dev/tunnel saat ini cukup utk testing
+  internal), tapi wajib sebelum rollout produksi sungguhan.
 
 **Kriteria selesai Fase 3**: sama seperti Fase 2 + dokumentasi keputusan dead table. **Progres saat ini**: seluruh sisi admin DAN layar pengerjaan ujian karyawan selesai & teruji end-to-end (termasuk verifikasi visual browser). Sisa: dokumentasi dead table subsistem B, deploy staging, disable PHP lama — semua butuh akses produksi/staging yang belum tersedia.
 
