@@ -103,6 +103,29 @@ class SoftKkjScoreCalculator
     {
         $rows = HasilPenilaianSoftComp::where('nik', $nik)->where('periode', $periode)->get();
 
+        return $this->hitungDariRows($rows);
+    }
+
+    /**
+     * Sama seperti nilaiAkhir(), tapi utk BANYAK NIK sekaligus dgn 1 query -- dipakai laporan
+     * rekap semua pegawai (HasilPenilaianSoftCompController::rows()) supaya tidak query per NIK.
+     *
+     * @param  iterable<string>  $nikList
+     * @return array<string, array{rata_total: float, nilai_kkj: float, grade: string, pak_20: float}>
+     */
+    public function nilaiAkhirBatch(iterable $nikList, int $periode): array
+    {
+        $rowsByNik = HasilPenilaianSoftComp::whereIn('nik', $nikList)->where('periode', $periode)->get()->groupBy('nik');
+
+        return $rowsByNik->map(fn ($rows) => $this->hitungDariRows($rows))->filter()->all();
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, HasilPenilaianSoftComp>  $rows
+     * @return array{rata_total: float, nilai_kkj: float, grade: string, pak_20: float}|null
+     */
+    private function hitungDariRows($rows): ?array
+    {
         if ($rows->isEmpty()) {
             return null;
         }

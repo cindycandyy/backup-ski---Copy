@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\AtasanKaryawan;
 use App\Models\KpiIndividu;
 use App\Models\KpiRiwayatApproval;
-use App\Models\User;
 use App\Services\JadwalApprovalKpi;
+use App\Support\PegawaiLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,15 +31,19 @@ class AtasanKpiApprovalController extends Controller
         $periode = (int) $request->query('periode', now()->year);
         $karyawanNiks = $this->karyawanDalamRantaiSaya($request, $periode);
 
-        $data = KpiIndividu::whereIn('karyawan_id', $karyawanNiks)
+        $kpiList = KpiIndividu::whereIn('karyawan_id', $karyawanNiks)
             ->where('periode', $periode)
             ->where('status_approval', 'menunggu_atasan_2')
             ->orderBy('karyawan_id')
             ->orderBy('id')
-            ->get()
+            ->get();
+
+        $pegawaiByNik = PegawaiLookup::byNik($kpiList->pluck('karyawan_id'));
+
+        $data = $kpiList
             ->groupBy('karyawan_id')
-            ->map(function ($kpiList, $nik) {
-                $pegawai = User::firstWhere('nik', $nik);
+            ->map(function ($kpiList, $nik) use ($pegawaiByNik) {
+                $pegawai = $pegawaiByNik->get($nik);
 
                 return [
                     'karyawan_nik' => $nik,
@@ -69,16 +73,17 @@ class AtasanKpiApprovalController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
         }
 
-        $kpiIds = KpiIndividu::where('karyawan_id', $nik)
-            ->where('periode', $periode)
-            ->where('status_approval', 'menunggu_atasan_2')
-            ->pluck('id');
+        $kpiIds = DB::transaction(function () use ($nik, $periode, $request, $validated) {
+            $kpiIds = KpiIndividu::where('karyawan_id', $nik)
+                ->where('periode', $periode)
+                ->where('status_approval', 'menunggu_atasan_2')
+                ->lockForUpdate()
+                ->pluck('id');
 
-        if ($kpiIds->isEmpty()) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu persetujuan Anda utk karyawan ini'], 404);
-        }
+            if ($kpiIds->isEmpty()) {
+                return null;
+            }
 
-        DB::transaction(function () use ($kpiIds, $request, $validated) {
             KpiIndividu::whereIn('id', $kpiIds)->update([
                 'status_approval' => 'menunggu_admin',
                 'disetujui_atasan_2_oleh' => $request->user()->nik,
@@ -97,7 +102,13 @@ class AtasanKpiApprovalController extends Controller
                 'catatan' => $validated['catatan_atasan_2'],
                 'created_at' => $now,
             ])->all());
+
+            return $kpiIds;
         });
+
+        if ($kpiIds === null) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu persetujuan Anda utk karyawan ini'], 404);
+        }
 
         return response()->json(['pesan' => 'berhasil']);
     }
@@ -118,16 +129,17 @@ class AtasanKpiApprovalController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
         }
 
-        $kpiIds = KpiIndividu::where('karyawan_id', $nik)
-            ->where('periode', $periode)
-            ->where('status_approval', 'menunggu_atasan_2')
-            ->pluck('id');
+        $kpiIds = DB::transaction(function () use ($nik, $periode, $request, $validated) {
+            $kpiIds = KpiIndividu::where('karyawan_id', $nik)
+                ->where('periode', $periode)
+                ->where('status_approval', 'menunggu_atasan_2')
+                ->lockForUpdate()
+                ->pluck('id');
 
-        if ($kpiIds->isEmpty()) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu persetujuan Anda utk karyawan ini'], 404);
-        }
+            if ($kpiIds->isEmpty()) {
+                return null;
+            }
 
-        DB::transaction(function () use ($kpiIds, $request, $validated) {
             KpiIndividu::whereIn('id', $kpiIds)->update([
                 'status_approval' => 'ditolak',
                 'catatan_penolakan' => $validated['catatan_penolakan'],
@@ -144,7 +156,13 @@ class AtasanKpiApprovalController extends Controller
                 'catatan' => $validated['catatan_penolakan'],
                 'created_at' => $now,
             ])->all());
+
+            return $kpiIds;
         });
+
+        if ($kpiIds === null) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu persetujuan Anda utk karyawan ini'], 404);
+        }
 
         return response()->json(['pesan' => 'berhasil']);
     }

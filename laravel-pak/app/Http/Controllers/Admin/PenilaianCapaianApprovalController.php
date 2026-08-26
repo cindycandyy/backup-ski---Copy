@@ -7,8 +7,8 @@ use App\Models\AtasanKaryawan;
 use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\KpiRiwayatApproval;
-use App\Models\User;
 use App\Services\KpiScoreCalculator;
+use App\Support\PegawaiLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -177,14 +177,16 @@ class PenilaianCapaianApprovalController extends Controller
      */
     private function formatList($niks, int $periode, string $status)
     {
+        $pegawaiByNik = PegawaiLookup::byNik($niks);
+
         return KpiCapaianKuartal::whereHas('kpiIndividu', fn ($q) => $q->whereIn('karyawan_id', $niks)->where('periode', $periode))
             ->where('status_penilaian', $status)
             ->with(['kpiIndividu.capaianKuartal', 'dokumen'])
             ->orderBy('kpi_individu_id')
             ->get()
-            ->map(function (KpiCapaianKuartal $c) use ($periode) {
+            ->map(function (KpiCapaianKuartal $c) use ($periode, $pegawaiByNik) {
                 $kpi = $c->kpiIndividu;
-                $pegawai = User::firstWhere('nik', $kpi->karyawan_id);
+                $pegawai = $pegawaiByNik->get($kpi->karyawan_id);
                 $hasil = $this->calculator->hitungSatuKpi($kpi, $periode);
 
                 return [

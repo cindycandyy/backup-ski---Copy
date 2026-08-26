@@ -207,6 +207,12 @@ class KpiIndividuController extends Controller
             $perubahan['skor_atasan'] = null;
             $perubahan['catatan_penolakan'] = null;
             $perubahan['ditolak_oleh'] = null;
+            // Bersihkan juga jejak Atasan-2 (skor_atasan_2/catatan_atasan_2/disetujui_atasan_2_oleh)
+            // -- kalau tidak, versi baru KPI ini bisa menampilkan catatan approval Atasan-2 dari
+            // versi lama yang sudah tidak relevan, seolah versi baru sudah pernah disetujui.
+            $perubahan['skor_atasan_2'] = null;
+            $perubahan['catatan_atasan_2'] = null;
+            $perubahan['disetujui_atasan_2_oleh'] = null;
         }
 
         $kpi->update($perubahan);
@@ -214,11 +220,23 @@ class KpiIndividuController extends Controller
         return response()->json(['pesan' => 'berhasil', 'id' => $kpi->id]);
     }
 
-    /** Port hapusKpiIndividu.php. Pemilik boleh hapus KPI-nya sendiri, admin boleh hapus siapa saja. */
+    /**
+     * Port hapusKpiIndividu.php. Pemilik boleh hapus KPI-nya sendiri SELAMA belum lolos
+     * approval (masih menunggu_atasan atau sudah ditolak) -- begitu ada keputusan atasan/
+     * admin tercatat (menunggu_atasan_2/menunggu_admin/aktif), karyawan tidak boleh
+     * menghapusnya sendiri lagi supaya tidak bisa menghindari evaluasi yang sudah berjalan
+     * tanpa jejak. Admin tetap boleh hapus kapan saja.
+     */
     public function destroy(Request $request, KpiIndividu $kpi): JsonResponse
     {
-        if ($kpi->karyawan_id !== $request->user()->nik && ! $request->user()->hasRole('admin')) {
+        $isAdmin = $request->user()->hasRole('admin');
+
+        if ($kpi->karyawan_id !== $request->user()->nik && ! $isAdmin) {
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan milik Anda'], 404);
+        }
+
+        if (! $isAdmin && ! in_array($kpi->status_approval, ['menunggu_atasan', 'ditolak'], true)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini sudah diproses atasan/admin, tidak bisa dihapus sendiri.'], 422);
         }
 
         $kpi->delete();

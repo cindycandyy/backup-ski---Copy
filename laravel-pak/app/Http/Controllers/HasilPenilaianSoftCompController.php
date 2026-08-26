@@ -118,13 +118,15 @@ class HasilPenilaianSoftCompController extends Controller
             ->distinct()
             ->pluck('nik');
 
+        $nilaiByNik = $this->calculator->nilaiAkhirBatch($nikDenganHasil, $periode);
+
         return User::query()
             ->whereIn('nik', $nikDenganHasil)
             ->when($departemen, fn ($q, $dep) => $q->where('departemen', $dep))
             ->orderBy('nama')
             ->get()
-            ->map(function (User $u) use ($periode) {
-                $nilai = $this->calculator->nilaiAkhir($u->nik, $periode);
+            ->map(function (User $u) use ($nilaiByNik) {
+                $nilai = $nilaiByNik[$u->nik] ?? null;
 
                 return [
                     'nik' => $u->nik,

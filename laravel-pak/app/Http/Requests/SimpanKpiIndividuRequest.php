@@ -37,6 +37,11 @@ class SimpanKpiIndividuRequest extends FormRequest
      * Total bobot seluruh KPI milik karyawan+periode ini tidak boleh melebihi 100% --
      * di-cek di sini (bukan cuma per-KPI max:100 di rules()) supaya alokasi yang salah
      * ketahuan saat submit, bukan baru ketahuan manual saat approval.
+     *
+     * karyawan_id yg dicek HARUS ikut route param {nik} kalau ada (endpoint
+     * Admin\KpiIndividuAdminController -- admin mengelola KPI karyawan lain), bukan
+     * selalu NIK yg login -- kalau tetap pakai $this->user()->nik, cap 100% dihitung
+     * dari bobot KPI milik admin sendiri (biasanya 0) shg cap bocor total di jalur admin.
      */
     public function withValidator(Validator $validator): void
     {
@@ -45,7 +50,9 @@ class SimpanKpiIndividuRequest extends FormRequest
                 return;
             }
 
-            $existingTotal = (float) KpiIndividu::where('karyawan_id', $this->user()->nik)
+            $karyawanNik = $this->route('nik') ?? $this->user()->nik;
+
+            $existingTotal = (float) KpiIndividu::where('karyawan_id', $karyawanNik)
                 ->where('periode', $this->input('periode'))
                 ->when($this->input('id'), fn ($q, $id) => $q->where('id', '!=', $id))
                 ->sum('bobot');

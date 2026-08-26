@@ -423,6 +423,94 @@ Performa Query 8/10.
 
 ---
 
+## Audit Ulang Menyeluruh (26 Agustus 2026) — Setelah Semua Perbaikan Sesi Sebelumnya
+
+Audit ke-2 (functional + NFR paralel) setelah Irisan J/K + semua fix menengah/rendah selesai.
+Rating keseluruhan **8.8/10** (naik dari 7.6/10 di audit pertama).
+
+**Sub-skor**: Keamanan & Otorisasi 9/10 · Integritas Data 9/10 · Konsistensi Antar Modul 8/10 ·
+Performa Query 9/10 · Test Coverage 6/10.
+
+### Temuan & Perbaikan (semua langsung dikerjakan sesi ini)
+
+1. [x] **Cap 100% bobot KPI bocor total di jalur admin** — **SELESAI, paling kritis**.
+   `SimpanKpiIndividuRequest::withValidator()` menghitung total bobot existing pakai
+   `$this->user()->nik` (NIK yang login) — benar untuk endpoint karyawan (`KpiIndividuController`),
+   tapi SALAH untuk `Admin\KpiIndividuAdminController::store()` yang menerima NIK TARGET lewat
+   route param `{nik}`, bukan NIK admin. Akibat: cap dihitung dari bobot KPI milik akun admin
+   sendiri (biasanya 0), sehingga admin bisa menambah KPI karyawan manapun dengan total bobot
+   jauh melebihi 100% tanpa error — validasi bisnis inti bocor total lewat jalur resmi.
+   **Perbaikan**: `$karyawanNik = $this->route('nik') ?? $this->user()->nik` — pakai route
+   param kalau ada (endpoint admin), fallback ke user login (endpoint karyawan).
+2. [x] **`KpiIndividuController::destroy()` tanpa guard status** — **SELESAI**. Karyawan bisa
+   hapus KPI miliknya sendiri kapan pun, termasuk yang sudah `aktif` (lolos approval 3 tingkat)
+   atau sedang diproses atasan/admin — tanpa jejak (bukan soft-delete, tidak ada entry
+   `KpiRiwayatApproval` utk aksi hapus). Risiko: karyawan menghindari evaluasi kinerja yang
+   sudah berjalan dengan menghapus KPI-nya. **Perbaikan**: karyawan (bukan admin) hanya boleh
+   hapus KPI berstatus `menunggu_atasan` atau `ditolak` — begitu ada keputusan atasan/admin
+   tercatat, tidak bisa dihapus sendiri lagi. Admin tetap bebas hapus kapan saja.
+3. [x] **N+1 residual di 5 controller yang belum tersentuh helper `PegawaiLookup`** —
+   **SELESAI**. `Admin/KpiApprovalController::dataPending()`, `AtasanKpiApprovalController::
+   dataPendingAtasan2()`, `AtasanKpiController::formatKpi()` (dipanggil per-KPI di
+   `dataPending`/`dataRiwayat`), `Admin/PenilaianCapaianApprovalController::formatList()`, dan
+   `Admin/PermintaanWaktuHardAdminController::data()` (2 lookup per baris: `nik` +
+   `diproses_oleh`) — semua diubah ke batch `PegawaiLookup::byNik()` sebelum loop/`.map()`,
+   pola sama seperti fix N+1 audit pertama.
+4. [x] **N+1 tersembunyi di `SoftKkjScoreCalculator::nilaiAkhir()`** — **SELESAI**. Dipanggil
+   per-NIK di `HasilPenilaianSoftCompController::rows()` (dipakai rekap, PDF, Excel export),
+   tiap panggilan query `HasilPenilaianSoftComp` sendiri. Ditambahkan method baru
+   `nilaiAkhirBatch(iterable $nikList, int $periode)` — 1 query `whereIn`+`groupBy('nik')`,
+   method lama `nilaiAkhir()` tetap ada (dipakai lewat `hitungDariRows()` private yang dipakai
+   bersama, tidak ada duplikasi logic).
+5. [x] **Race condition check-then-act tanpa lock di gate approval per-NIK** — **SELESAI**.
+   `Admin/KpiApprovalController::approve/reject`, `AtasanKpiApprovalController::
+   approveAtasan2/rejectAtasan2`, `Admin/PermintaanWaktuHardAdminController::approve/reject`
+   — query cek status + `lockForUpdate()` sekarang di DALAM `DB::transaction()` (sebelumnya
+   cek status di luar transaksi, baru transaksi terpisah utk update). 2 admin approve+reject
+   NIK/pengajuan yang sama nyaris bersamaan sekarang: yang kedua menunggu lock lepas, baca
+   ulang status di dalam transaksi (sudah berubah), dan otomatis dapat "tidak ada yang
+   menunggu approval" alih-alih ikut memproses baris yang sama 2x.
+6. [x] **Reset status approval saat resubmit KPI tidak membersihkan jejak Atasan-2** —
+   **SELESAI**. `KpiIndividuController::store()` (edit oleh karyawan) sekarang ikut reset
+   `skor_atasan_2`/`catatan_atasan_2`/`disetujui_atasan_2_oleh` ke null saat resubmit, sejajar
+   dengan reset `skor_atasan`/`catatan_penolakan`/`ditolak_oleh` yang sudah ada — versi baru
+   KPI tidak lagi bisa menampilkan catatan approval Atasan-2 dari versi lama yang sudah tidak
+   relevan.
+7. [x] **`KpiIndividuController::uploadCapaian()` tanpa test** — **SELESAI**. Test baru
+   `KpiUploadCapaianTest.php` (3 skenario, permanen bukan smoke sekali-pakai): upload baru
+   tersimpan dgn dokumen (pakai PDF signature asli via helper `pdfPalsu()`, bukan
+   `UploadedFile::fake()` yg gagal cek `finfo`); upload ulang mengganti row dokumen lama
+   (bukan menumpuk — diverifikasi row id dokumen berubah, bukan cuma nama file, krn naming
+   deterministik bisa menghasilkan nama sama); guard kepemilikan (nik lain ditolak 404).
+8. [x] **Rasio test vs controller ~12%** — **SEBAGIAN SELESAI**. Ditambahkan test permanen
+   utk 2 controller besar yang sebelumnya nol test: `StandarSoftCompTest.php` (4 skenario:
+   bulk-insert dedupe guard yg pernah timeout di masa lalu, update, destroy, guard non-admin)
+   dan `SoalHardCompTest.php` (5 skenario: simpan soal+jawaban gabungan, edit tidak
+   menggandakan jawaban, guard hapus soal/tipe yg sudah dipakai sesi ujian, guard non-admin).
+   Controller lain yang masih nol test dibiarkan — sudah wajar utk tool internal 235 user,
+   endpoint paling kritis (approval KPI + 2 controller besar ini) sudah tercover.
+
+### Verifikasi
+
+- Test baru (`_SmokeKpiAdminGuardTest`, dihapus setelah lolos): admin coba tambah KPI karyawan
+  lain melebihi 100% bobot → 422 (sebelumnya lolos, ini bug-nya); tambah pas 100% → 200 (masih
+  boleh, guard tidak overzealous). Karyawan hapus KPI `aktif` → 422 (tidak terhapus); hapus KPI
+  `menunggu_atasan` → 200 (terhapus). Kedua skenario lolos.
+- Test baru permanen (tetap ada di `tests/Feature/`): `KpiUploadCapaianTest` (3 skenario),
+  `StandarSoftCompTest` (4 skenario), `SoalHardCompTest` (5 skenario) — total 12 test baru,
+  semua lolos.
+- `php artisan test` (full suite): 53 passed, 3 failed pre-existing tidak terkait
+  (`KpiIndividuValidasiTest`, field `frekuensi`) — tidak ada regresi baru dari semua fix ini.
+
+### Status akhir
+
+Semua 8 item dari audit ulang ini sudah dikerjakan (5 fix kode + penambahan test). Rating
+audit ulang sebelumnya 8.8/10 — dengan race condition, reset audit-trail, dan test coverage
+2 controller besar ini selesai, celah yang tersisa tinggal controller kecil lain yang belum
+tersentuh test (wajar utk tool internal, tidak darurat).
+
+---
+
 ### Sisa Fase 3 (BELUM)
 
 - [ ] Dokumentasikan keputusan dead table subsistem B (tabel mana yang di-drop) dengan bukti verifikasi produksi

@@ -9,6 +9,8 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\JadwalApprovalKpi;
 use App\Services\KpiScoreCalculator;
+use App\Support\PegawaiLookup;
+use Illuminate\Support\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +38,8 @@ class AtasanKpiController extends Controller
         $niks = $this->karyawanSaya($request, $periode);
         $karyawanNik = $request->query('karyawan');
 
+        $pegawaiByNik = PegawaiLookup::byNik($niks);
+
         $data = KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)
             ->where('status_approval', 'menunggu_atasan')
@@ -43,7 +47,7 @@ class AtasanKpiController extends Controller
             ->orderBy('karyawan_id')
             ->orderBy('id')
             ->get()
-            ->map(fn (KpiIndividu $kpi) => $this->formatKpi($kpi));
+            ->map(fn (KpiIndividu $kpi) => $this->formatKpi($kpi, $pegawaiByNik));
 
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);
     }
@@ -53,12 +57,14 @@ class AtasanKpiController extends Controller
         $periode = (int) $request->query('periode', now()->year);
         $niks = $this->karyawanSaya($request, $periode);
 
+        $pegawaiByNik = PegawaiLookup::byNik($niks);
+
         $data = KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)
             ->whereIn('status_approval', ['menunggu_atasan_2', 'menunggu_admin', 'aktif', 'ditolak'])
             ->orderByDesc('updated_at')
             ->get()
-            ->map(fn (KpiIndividu $kpi) => $this->formatKpi($kpi));
+            ->map(fn (KpiIndividu $kpi) => $this->formatKpi($kpi, $pegawaiByNik));
 
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);
     }
@@ -161,11 +167,13 @@ class AtasanKpiController extends Controller
     }
 
     /**
+     * @param  Collection<string, User>|null  $pegawaiByNik  batch lookup opsional (lihat
+     *         PegawaiLookup::byNik) -- kalau tidak dikasih, fallback query 1 NIK saja.
      * @return array<string, mixed>
      */
-    private function formatKpi(KpiIndividu $kpi): array
+    private function formatKpi(KpiIndividu $kpi, ?Collection $pegawaiByNik = null): array
     {
-        $pegawai = User::firstWhere('nik', $kpi->karyawan_id);
+        $pegawai = $pegawaiByNik?->get($kpi->karyawan_id) ?? User::firstWhere('nik', $kpi->karyawan_id);
 
         return [
             'id' => $kpi->id,

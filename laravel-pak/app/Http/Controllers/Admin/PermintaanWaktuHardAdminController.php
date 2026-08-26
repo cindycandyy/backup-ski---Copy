@@ -4,9 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PermintaanWaktuHard;
-use App\Models\User;
+use App\Support\PegawaiLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -25,13 +26,18 @@ class PermintaanWaktuHardAdminController extends Controller
 
     public function data(): JsonResponse
     {
-        $data = PermintaanWaktuHard::orderByRaw("status = 'menunggu' desc")
+        $permintaanList = PermintaanWaktuHard::orderByRaw("status = 'menunggu' desc")
             ->orderBy('tanggal')
             ->orderByDesc('id')
-            ->get()
-            ->map(function (PermintaanWaktuHard $p) {
-                $pegawai = User::firstWhere('nik', $p->nik);
-                $admin = $p->diproses_oleh ? User::firstWhere('nik', $p->diproses_oleh) : null;
+            ->get();
+
+        $nikList = $permintaanList->pluck('nik')->merge($permintaanList->pluck('diproses_oleh'))->filter();
+        $pegawaiByNik = PegawaiLookup::byNik($nikList);
+
+        $data = $permintaanList
+            ->map(function (PermintaanWaktuHard $p) use ($pegawaiByNik) {
+                $pegawai = $pegawaiByNik->get($p->nik);
+                $admin = $p->diproses_oleh ? $pegawaiByNik->get($p->diproses_oleh) : null;
 
                 return [
                     'id' => $p->id,
@@ -52,40 +58,62 @@ class PermintaanWaktuHardAdminController extends Controller
 
     public function approve(Request $request, PermintaanWaktuHard $permintaan): JsonResponse
     {
-        if ($permintaan->status !== 'menunggu') {
-            return response()->json(['pesan' => 'gagal', 'error' => 'Pengajuan ini sudah diproses sebelumnya.'], 422);
-        }
-
         $validated = $request->validate([
             'catatan_admin' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $permintaan->update([
-            'status' => 'disetujui',
-            'catatan_admin' => $validated['catatan_admin'] ?? null,
-            'diproses_oleh' => $request->user()->nik,
-        ]);
+        // lockForUpdate DI DALAM transaksi (bukan cek $permintaan yg sudah di-resolve sebelum
+        // method ini dipanggil) -- cegah 2 admin approve+reject pengajuan yg sama bersamaan.
+        $berhasil = DB::transaction(function () use ($permintaan, $request, $validated) {
+            $terkunci = PermintaanWaktuHard::whereKey($permintaan->id)->lockForUpdate()->first();
+
+            if (! $terkunci || $terkunci->status !== 'menunggu') {
+                return false;
+            }
+
+            $terkunci->update([
+                'status' => 'disetujui',
+                'catatan_admin' => $validated['catatan_admin'] ?? null,
+                'diproses_oleh' => $request->user()->nik,
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Pengajuan ini sudah diproses sebelumnya.'], 422);
+        }
 
         return response()->json(['pesan' => 'berhasil']);
     }
 
     public function reject(Request $request, PermintaanWaktuHard $permintaan): JsonResponse
     {
-        if ($permintaan->status !== 'menunggu') {
-            return response()->json(['pesan' => 'gagal', 'error' => 'Pengajuan ini sudah diproses sebelumnya.'], 422);
-        }
-
         $validated = $request->validate([
             'catatan_admin' => ['required', 'string', 'max:500'],
         ], [
             'catatan_admin.required' => 'Alasan penolakan wajib diisi.',
         ]);
 
-        $permintaan->update([
-            'status' => 'ditolak',
-            'catatan_admin' => $validated['catatan_admin'],
-            'diproses_oleh' => $request->user()->nik,
-        ]);
+        $berhasil = DB::transaction(function () use ($permintaan, $request, $validated) {
+            $terkunci = PermintaanWaktuHard::whereKey($permintaan->id)->lockForUpdate()->first();
+
+            if (! $terkunci || $terkunci->status !== 'menunggu') {
+                return false;
+            }
+
+            $terkunci->update([
+                'status' => 'ditolak',
+                'catatan_admin' => $validated['catatan_admin'],
+                'diproses_oleh' => $request->user()->nik,
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Pengajuan ini sudah diproses sebelumnya.'], 422);
+        }
 
         return response()->json(['pesan' => 'berhasil']);
     }
