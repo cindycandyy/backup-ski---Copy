@@ -12,6 +12,7 @@ use App\Support\PegawaiLookup;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Gate ke-2 & ke-3 rantai penilaian capaian: atasan dari atasan (C) approve hasil kerja
@@ -45,23 +46,39 @@ class PenilaianCapaianApprovalController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau bukan bagian tim Anda'], 404);
         }
 
-        $capaian->update([
-            'status_penilaian' => 'menunggu_admin',
-            'disetujui_oleh' => $request->user()->nik,
-            'catatan_atasan_2' => $validated['catatan_atasan_2'],
-            'catatan_pengembalian' => null,
-            'dikembalikan_oleh' => null,
-        ]);
+        $berhasil = DB::transaction(function () use ($capaian, $request, $validated) {
+            // Re-lock & re-check status DI DALAM transaksi -- cegah 2 atasan-2/admin
+            // approve+kembalikan baris capaian yang sama nyaris bersamaan.
+            $terkunci = KpiCapaianKuartal::whereKey($capaian->id)->lockForUpdate()->first();
 
-        KpiRiwayatApproval::create([
-            'kpi_capaian_kuartal_id' => $capaian->id,
-            'fase' => 'capaian',
-            'aksi' => 'approve',
-            'tingkat' => 'atasan_2',
-            'oleh' => $request->user()->nik,
-            'catatan' => $validated['catatan_atasan_2'],
-            'created_at' => now(),
-        ]);
+            if (! $terkunci || $terkunci->status_penilaian !== 'menunggu_atasan_2') {
+                return false;
+            }
+
+            $terkunci->update([
+                'status_penilaian' => 'menunggu_admin',
+                'disetujui_oleh' => $request->user()->nik,
+                'catatan_atasan_2' => $validated['catatan_atasan_2'],
+                'catatan_pengembalian' => null,
+                'dikembalikan_oleh' => null,
+            ]);
+
+            KpiRiwayatApproval::create([
+                'kpi_capaian_kuartal_id' => $capaian->id,
+                'fase' => 'capaian',
+                'aksi' => 'approve',
+                'tingkat' => 'atasan_2',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan_atasan_2'],
+                'created_at' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau sudah diproses sebelumnya'], 404);
+        }
 
         return response()->json(['pesan' => 'berhasil']);
     }
@@ -76,21 +93,35 @@ class PenilaianCapaianApprovalController extends Controller
 
         // Dikembalikan ke B (atasan langsung), bukan langsung ke A -- kesalahan ada di
         // penilaian B, bukan di evidence A. B menilai ulang, baru masuk antrian C lagi.
-        $capaian->update([
-            'status_penilaian' => 'menunggu_atasan_1',
-            'catatan_pengembalian' => $validated['catatan_pengembalian'],
-            'dikembalikan_oleh' => $request->user()->nik,
-        ]);
+        $berhasil = DB::transaction(function () use ($capaian, $request, $validated) {
+            $terkunci = KpiCapaianKuartal::whereKey($capaian->id)->lockForUpdate()->first();
 
-        KpiRiwayatApproval::create([
-            'kpi_capaian_kuartal_id' => $capaian->id,
-            'fase' => 'capaian',
-            'aksi' => 'kembalikan',
-            'tingkat' => 'atasan_2',
-            'oleh' => $request->user()->nik,
-            'catatan' => $validated['catatan_pengembalian'],
-            'created_at' => now(),
-        ]);
+            if (! $terkunci || $terkunci->status_penilaian !== 'menunggu_atasan_2') {
+                return false;
+            }
+
+            $terkunci->update([
+                'status_penilaian' => 'menunggu_atasan_1',
+                'catatan_pengembalian' => $validated['catatan_pengembalian'],
+                'dikembalikan_oleh' => $request->user()->nik,
+            ]);
+
+            KpiRiwayatApproval::create([
+                'kpi_capaian_kuartal_id' => $capaian->id,
+                'fase' => 'capaian',
+                'aksi' => 'kembalikan',
+                'tingkat' => 'atasan_2',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan_pengembalian'],
+                'created_at' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau sudah diproses sebelumnya'], 404);
+        }
 
         return response()->json(['pesan' => 'berhasil']);
     }
@@ -108,20 +139,30 @@ class PenilaianCapaianApprovalController extends Controller
 
     public function approveAdmin(Request $request, KpiCapaianKuartal $capaian): JsonResponse
     {
-        if ($capaian->status_penilaian !== 'menunggu_admin') {
+        $berhasil = DB::transaction(function () use ($capaian, $request) {
+            $terkunci = KpiCapaianKuartal::whereKey($capaian->id)->lockForUpdate()->first();
+
+            if (! $terkunci || $terkunci->status_penilaian !== 'menunggu_admin') {
+                return false;
+            }
+
+            $terkunci->update(['status_penilaian' => 'disetujui']);
+
+            KpiRiwayatApproval::create([
+                'kpi_capaian_kuartal_id' => $capaian->id,
+                'fase' => 'capaian',
+                'aksi' => 'approve',
+                'tingkat' => 'admin',
+                'oleh' => $request->user()->nik,
+                'created_at' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
             return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak dalam status menunggu admin'], 404);
         }
-
-        $capaian->update(['status_penilaian' => 'disetujui']);
-
-        KpiRiwayatApproval::create([
-            'kpi_capaian_kuartal_id' => $capaian->id,
-            'fase' => 'capaian',
-            'aksi' => 'approve',
-            'tingkat' => 'admin',
-            'oleh' => $request->user()->nik,
-            'created_at' => now(),
-        ]);
 
         return response()->json(['pesan' => 'berhasil']);
     }
@@ -130,27 +171,37 @@ class PenilaianCapaianApprovalController extends Controller
     {
         $validated = $request->validate(['catatan_pengembalian' => ['required', 'string', 'max:1000']]);
 
-        if ($capaian->status_penilaian !== 'menunggu_admin') {
-            return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak dalam status menunggu admin'], 404);
-        }
-
         // Balik ke atasan langsung (B) utk dinilai ulang -- konsisten dgn pola "kembalikan
         // ke pihak sebelumnya", bukan ke karyawan (A) langsung.
-        $capaian->update([
-            'status_penilaian' => 'menunggu_atasan_1',
-            'catatan_pengembalian' => $validated['catatan_pengembalian'],
-            'dikembalikan_oleh' => $request->user()->nik,
-        ]);
+        $berhasil = DB::transaction(function () use ($capaian, $request, $validated) {
+            $terkunci = KpiCapaianKuartal::whereKey($capaian->id)->lockForUpdate()->first();
 
-        KpiRiwayatApproval::create([
-            'kpi_capaian_kuartal_id' => $capaian->id,
-            'fase' => 'capaian',
-            'aksi' => 'kembalikan',
-            'tingkat' => 'admin',
-            'oleh' => $request->user()->nik,
-            'catatan' => $validated['catatan_pengembalian'],
-            'created_at' => now(),
-        ]);
+            if (! $terkunci || $terkunci->status_penilaian !== 'menunggu_admin') {
+                return false;
+            }
+
+            $terkunci->update([
+                'status_penilaian' => 'menunggu_atasan_1',
+                'catatan_pengembalian' => $validated['catatan_pengembalian'],
+                'dikembalikan_oleh' => $request->user()->nik,
+            ]);
+
+            KpiRiwayatApproval::create([
+                'kpi_capaian_kuartal_id' => $capaian->id,
+                'fase' => 'capaian',
+                'aksi' => 'kembalikan',
+                'tingkat' => 'admin',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan_pengembalian'],
+                'created_at' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak dalam status menunggu admin'], 404);
+        }
 
         return response()->json(['pesan' => 'berhasil']);
     }

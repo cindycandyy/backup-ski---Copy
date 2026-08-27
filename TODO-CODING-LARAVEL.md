@@ -511,6 +511,57 @@ tersentuh test (wajar utk tool internal, tidak darurat).
 
 ---
 
+## Audit Ulang Keempat (26 Agustus 2026) — Setelah Rangkaian Perbaikan Sebelumnya
+
+Audit ke-4 (functional + NFR paralel), fokus mencari temuan baru yang belum tersentuh
+audit-audit sebelumnya.
+
+### Ditemukan & langsung diperbaiki
+
+1. [x] **`Admin/PenilaianCapaianApprovalController` — 4 method tanpa transaksi/lock sama
+   sekali** — SELESAI. `approveAtasan2`, `kembalikanAtasan2`, `approveAdmin`,
+   `kembalikanAdmin` tidak punya `DB::transaction()`/`lockForUpdate()` sama sekali,
+   beda dari sibling `KpiApprovalController`/`AtasanKpiApprovalController` yang sudah
+   diperbaiki di audit sebelumnya. 2 admin/atasan-2 approve+kembalikan baris capaian yang
+   sama nyaris bersamaan bisa saling menimpa. Diperbaiki dengan pola sama:
+   `lockForUpdate()` + re-check status di dalam `DB::transaction()`.
+2. [x] **`Admin/KpiIndividuAdminController::store()` tidak reset jejak approval saat admin
+   edit KPI existing** — SELESAI. Admin mengedit bobot/target KPI yang statusnya `ditolak`
+   atau `menunggu_atasan_2` tidak mereset status/skor lama — versi baru KPI bisa membawa
+   catatan approval dari definisi lama yang sudah berubah. Diperbaiki: admin edit KPI
+   existing sekarang langsung set `status_approval = 'aktif'` + reset semua jejak approval
+   (atasan 1 & 2), konsisten dengan `KpiIndividuController::store()` versi karyawan.
+3. [x] **`LaporanKpiIndividuController::index()` tidak pakai `Setting::get('periode_aktif')`**
+   — SELESAI. Satu-satunya controller laporan yang masih pakai `now()->year` langsung,
+   sekarang disamakan dengan pola controller lain.
+4. [x] **N+1 di `HasilHardCompQuery::rekapPerPegawai()`** — SELESAI. `User::firstWhere()`
+   per-NIK di dalam `.map()`, dipakai laporan/export Hard Comp. Dibatch dengan
+   `PegawaiLookup::byNik()`.
+5. [x] **`ResetPenilaianController::reset()` (bulk-delete permanen) tanpa log** — SELESAI.
+   Ditambahkan `Log::warning()` sebelum response, mencatat siapa, periode, filter
+   departemen/nik, dan jumlah baris yang terhapus — konsisten dengan logging login/approval
+   KPI yang sudah ada.
+
+### Temuan yang ternyata SUDAH aman (false positive dari audit, diverifikasi manual)
+
+- `PenilaianSoftCompController::simpanJawaban()` — audit menyangka tidak ada cross-check
+  `jawaban_soft_comp_id` vs `soal_soft_comp_id`, tapi validasi itu sudah ada di
+  `SimpanJawabanPenilaianSoftCompRequest::withValidator()` (dibuat & ditest sesi sebelumnya).
+- `SoftKkjScoreCalculator::semuaPenilaiSudahSubmit()` pakai `first()` — audit khawatir soal
+  duplikat baris `PenilaiSoftComp` per NIK+periode, tapi tabel itu sudah punya
+  `unique(['nik', 'periode'])` di level migration, jadi duplikat tidak mungkin terjadi.
+
+### Verifikasi
+
+- Smoke test (`_SmokeCapaianAdminGuardTest`, dihapus setelah lolos): approve capaian 2x
+  berturut-turut → yang kedua 404 (tidak diproses ulang); admin edit KPI existing yang
+  tadinya `ditolak` dengan jejak Atasan-2 lengkap → status jadi `aktif`, semua jejak approval
+  (termasuk Atasan-2) null. Kedua skenario lolos.
+- `php artisan test` (full suite): 55 passed (naik dari 53), 3 failed pre-existing tidak
+  terkait (`KpiIndividuValidasiTest`, field `frekuensi`) — tidak ada regresi baru.
+
+---
+
 ### Sisa Fase 3 (BELUM)
 
 - [ ] Dokumentasikan keputusan dead table subsistem B (tabel mana yang di-drop) dengan bukti verifikasi produksi

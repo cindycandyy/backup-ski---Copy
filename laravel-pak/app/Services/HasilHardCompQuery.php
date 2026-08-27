@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\SesiUjianHard;
 use App\Models\TipeHardComp;
 use App\Models\User;
+use App\Support\PegawaiLookup;
 use Illuminate\Support\Collection;
 
 /**
@@ -75,10 +76,11 @@ class HasilHardCompQuery
     public function rekapPerPegawai(int $periode, ?string $departemen = null): Collection
     {
         $perSesi = $this->skorPerSesi($periode);
+        $pegawaiByNik = PegawaiLookup::byNik($perSesi->pluck('nik')->unique());
 
         return $perSesi->groupBy('nik')
-            ->map(function (Collection $rows, string $nik) {
-                $pegawai = User::firstWhere('nik', $nik);
+            ->map(function (Collection $rows, string $nik) use ($pegawaiByNik) {
+                $pegawai = $pegawaiByNik->get($nik);
                 $nilaiKkj = round($rows->avg('nilai_kkj'), 2);
 
                 return [

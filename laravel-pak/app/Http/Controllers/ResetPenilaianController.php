@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 /**
@@ -83,6 +84,14 @@ class ResetPenilaianController extends Controller
 
             return $jumlah;
         });
+
+        Log::warning('Reset penilaian Soft Comp', [
+            'oleh' => $request->user()->nik,
+            'periode' => $validated['periode'],
+            'departemen_id' => $validated['departemen_id'] ?? null,
+            'nik' => $validated['nik'] ?? null,
+            'jumlah_terhapus' => $jumlahTerhapus,
+        ]);
 
         return response()->json(['pesan' => 'berhasil', 'jumlah_terhapus' => $jumlahTerhapus]);
     }

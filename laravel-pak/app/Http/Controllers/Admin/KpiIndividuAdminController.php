@@ -38,7 +38,21 @@ class KpiIndividuAdminController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan'], 404);
         }
 
-        $kpi->update(collect($validated)->except(['id', 'periode'])->toArray());
+        // Admin adalah gate akhir approval -- edit definisi KPI (bobot/target/dll) oleh admin
+        // langsung dianggap aktif & bersihkan SEMUA jejak approval lama (atasan 1 & 2),
+        // supaya tidak ada skor/catatan yang nempel dari definisi versi sebelumnya yang sudah
+        // berubah. Konsisten dengan reset yang dilakukan KpiIndividuController::store() saat
+        // karyawan resubmit KPI-nya sendiri.
+        $kpi->update([
+            ...collect($validated)->except(['id', 'periode'])->toArray(),
+            'status_approval' => 'aktif',
+            'skor_atasan' => null,
+            'catatan_penolakan' => null,
+            'ditolak_oleh' => null,
+            'skor_atasan_2' => null,
+            'catatan_atasan_2' => null,
+            'disetujui_atasan_2_oleh' => null,
+        ]);
 
         return response()->json(['pesan' => 'berhasil', 'id' => $kpi->id]);
     }

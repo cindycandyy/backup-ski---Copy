@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exports\LaporanKpiIndividuExport;
 use App\Models\KpiIndividu;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\KpiScoreCalculator;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -25,7 +26,7 @@ class LaporanKpiIndividuController extends Controller
     public function index(): View
     {
         return view('laporan.kpi-individu.index', [
-            'periodeAktif' => (int) now()->year,
+            'periodeAktif' => (int) Setting::get('periode_aktif', (string) now()->year),
             'opsiDepartemen' => $this->opsiDepartemen(),
             'departemenContoh' => self::DEPARTEMEN_CONTOH,
             'opsiPeriode' => $this->opsiPeriode(),
