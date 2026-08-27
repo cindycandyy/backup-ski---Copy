@@ -148,26 +148,30 @@
         @endif
 
         @if($isAtasan)
-        <div class="stat-card {{ $menungguApprovalSaya > 0 ? 'stat-card-alert' : '' }}"
+        <div class="stat-card md:col-span-3 {{ $menungguApprovalSaya > 0 ? 'stat-card-alert' : '' }}"
              x-data="{ show: false }" x-init="setTimeout(() => show = true, 150)" x-show="show"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 translate-y-2"
              x-transition:enter-end="opacity-100 translate-y-0"
              x-cloak>
-            <div class="stat-card-head">
-                <span class="stat-icon {{ $menungguApprovalSaya > 0 ? 'stat-icon-alert' : 'stat-icon-neutral' }}" data-ikon="ShieldCheck"></span>
-                <span class="stat-label">Menunggu Approval Anda</span>
+            <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
+                <div class="flex items-center gap-3 shrink-0">
+                    <span class="stat-icon {{ $menungguApprovalSaya > 0 ? 'stat-icon-alert' : 'stat-icon-neutral' }}" data-ikon="ShieldCheck"></span>
+                    <div>
+                        <span class="stat-label block">Persetujuan KPI Rekan Kerja</span>
+                        <span class="stat-value {{ $menungguApprovalSaya > 0 ? 'text-amber-600' : '' }}">{{ $menungguApprovalSaya }}</span>
+                    </div>
+                </div>
+                <p class="stat-desc flex-1 min-w-[12rem] !mt-0">
+                    {{ $menungguApprovalSaya > 0 ? 'usulan KPI dari rekan kerja menunggu persetujuan Anda' : 'Tidak ada usulan KPI yang menunggu persetujuan' }}
+                </p>
                 @if($menungguApprovalSaya > 0)
-                <span class="badge-warning ml-auto">Perlu ditindak</span>
+                <span class="badge-warning shrink-0">Perlu ditindak</span>
                 @endif
+                <a href="{{ route('atasan.kpi.index') }}" class="stat-link !mt-0 shrink-0">
+                    Lihat Persetujuan Kinerja <span class="ikon-stat" data-ikon="ArrowRight"></span>
+                </a>
             </div>
-            <div class="stat-value {{ $menungguApprovalSaya > 0 ? 'text-amber-600' : '' }}">{{ $menungguApprovalSaya }}</div>
-            <p class="stat-desc">
-                {{ $menungguApprovalSaya > 0 ? 'usulan KPI dari anggota tim menunggu persetujuan Anda' : 'Tidak ada usulan KPI yang menunggu persetujuan' }}
-            </p>
-            <a href="{{ route('atasan.kpi.index') }}" class="stat-link">
-                Lihat Dashboard Atasan <span class="ikon-stat" data-ikon="ArrowRight"></span>
-            </a>
         </div>
         @endif
     </div>
@@ -239,19 +243,6 @@ $menuAssignment = [
 </section>
 @endunless
 
-@if(auth()->user()->hasRole('atasan'))
-<section class="mb-10">
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">Menu Atasan</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <a href="{{ route('atasan.kpi.index') }}" class="menu-card">
-            <span class="menu-icon" data-ikon="ShieldCheck"></span>
-            <h3 class="menu-title">Dashboard Atasan</h3>
-            <p class="menu-desc">Setujui atau tolak usulan KPI anggota tim, pantau progres, dan lihat riwayat.</p>
-            <span class="menu-arrow ikon-stat" data-ikon="ArrowUpRight"></span>
-        </a>
-    </div>
-</section>
-@endif
 
 @if(auth()->user()->hasRole('admin'))
 <section class="mb-10">

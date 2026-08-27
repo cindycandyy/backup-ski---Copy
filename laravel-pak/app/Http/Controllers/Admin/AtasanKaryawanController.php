@@ -58,6 +58,7 @@ class AtasanKaryawanController extends Controller
     public function store(SimpanAtasanKaryawanRequest $request): JsonResponse
     {
         $row = AtasanKaryawan::create($request->validated());
+        $this->sinkronkanAksesAtasan($row->atasan_nik);
 
         return response()->json(['pesan' => 'berhasil', 'id' => $row->id]);
     }
@@ -65,8 +66,20 @@ class AtasanKaryawanController extends Controller
     public function update(SimpanAtasanKaryawanRequest $request, AtasanKaryawan $atasanKaryawan): JsonResponse
     {
         $atasanKaryawan->update($request->validated());
+        $this->sinkronkanAksesAtasan($atasanKaryawan->atasan_nik);
 
         return response()->json(['pesan' => 'berhasil', 'id' => $atasanKaryawan->id]);
+    }
+
+    /**
+     * Siapa pun yang diassign jadi atasan_nik otomatis naik akses ke 'atasan', supaya card
+     * "Persetujuan KPI Rekan Kerja" di dashboard & akses menu approve langsung aktif tanpa
+     * admin harus ubah manual lewat Data Pegawai (lihat kasus T434800: sudah jadi atasan
+     * struktural tapi akses masih 'user', approval-nya jadi tidak kelihatan di dashboard).
+     */
+    private function sinkronkanAksesAtasan(string $atasanNik): void
+    {
+        User::where('nik', $atasanNik)->where('akses', 'user')->update(['akses' => 'atasan']);
     }
 
     public function destroy(Request $request, AtasanKaryawan $atasanKaryawan): JsonResponse

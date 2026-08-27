@@ -54,7 +54,11 @@ Route::middleware('auth')->group(function () {
     // (modul review 360 lama) sudah dihapus, digantikan sepenuhnya oleh KPI Individu ini.
     // throttle:30,1 -- batasi submit/upload berulang (double-klik, script otomatis), longgar
     // krn ini interaksi normal user (bukan API publik), bukan proteksi keamanan ketat.
-    Route::middleware('role:user,admin', 'throttle:30,1')->prefix('kpi-individu')->name('kpi.')->group(function () {
+    // role:user,atasan,admin -- akses 'atasan' cuma menambah kemampuan approve tim, bukan
+    // mencabut kemampuan isi KPI sendiri sbg karyawan (kasus Widodo Heru Sulistyo: begitu
+    // akses-nya naik ke 'atasan' krn di-assign jadi atasan orang lain, dia malah kena 403
+    // di sini kalau daftar role tidak ikut memasukkan 'atasan').
+    Route::middleware('role:user,atasan,admin', 'throttle:30,1')->prefix('kpi-individu')->name('kpi.')->group(function () {
         Route::get('/', [KpiIndividuController::class, 'index'])->name('index');
         Route::get('/data', [KpiIndividuController::class, 'data'])->name('data');
         Route::get('/{kpi}', [KpiIndividuController::class, 'show'])->name('show');
@@ -114,10 +118,12 @@ Route::middleware('auth')->group(function () {
         });
     });
 
-    // Alur penilai Soft Competency (role:user,admin -- pegawai biasa bisa jadi penilai).
+    // Alur penilai Soft Competency (role:user,atasan,admin -- pegawai biasa maupun atasan
+    // bisa jadi penilai; akses 'atasan' tidak boleh mencabut kemampuan ini, lihat catatan
+    // serupa di grup kpi-individu di atas).
     // URL path tetap /penilaian-soft-comp (di luar prefix admin-only soft-comp di atas),
     // tapi nama route disamakan pola soft-comp.* spy konsisten dgn sub-modul lain.
-    Route::middleware('role:user,admin')->prefix('penilaian-soft-comp')->name('soft-comp.penilaian.')->group(function () {
+    Route::middleware('role:user,atasan,admin')->prefix('penilaian-soft-comp')->name('soft-comp.penilaian.')->group(function () {
         Route::get('/', [PenilaianSoftCompController::class, 'index'])->name('index');
         Route::get('/data', [PenilaianSoftCompController::class, 'dataTugas'])->name('data');
         Route::post('/mulai', [PenilaianSoftCompController::class, 'mulai'])->name('mulai');
@@ -127,11 +133,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/{penilaian:idpenilaian}/submit', [PenilaianSoftCompController::class, 'submitFinal'])->name('submit');
     });
 
-    // Alur karyawan mengerjakan ujian Hard Competency (role:user,admin -- pegawai biasa
-    // mengerjakan ujian), timer 15 menit + auto-simpan per soal. URL path di luar prefix
-    // admin-only hard-comp di bawah, tapi nama route disamakan pola hard-comp.* spy
-    // konsisten dgn sub-modul lain (mengikuti pola soft-comp.penilaian.*).
-    Route::middleware('role:user,admin')->prefix('ujian-hard-comp')->name('hard-comp.kerjakan.')->group(function () {
+    // Alur karyawan mengerjakan ujian Hard Competency (role:user,atasan,admin -- pegawai
+    // biasa maupun atasan mengerjakan ujian; akses 'atasan' tidak boleh mencabut kemampuan
+    // ini, lihat catatan serupa di grup kpi-individu di atas), timer 15 menit + auto-simpan
+    // per soal. URL path di luar prefix admin-only hard-comp di bawah, tapi nama route
+    // disamakan pola hard-comp.* spy konsisten dgn sub-modul lain (mengikuti pola
+    // soft-comp.penilaian.*).
+    Route::middleware('role:user,atasan,admin')->prefix('ujian-hard-comp')->name('hard-comp.kerjakan.')->group(function () {
         Route::get('/', [SesiUjianHardController::class, 'index'])->name('index');
         Route::get('/data', [SesiUjianHardController::class, 'dataTugas'])->name('data');
         Route::post('/mulai', [SesiUjianHardController::class, 'mulai'])->name('mulai');

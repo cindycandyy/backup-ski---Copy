@@ -17,28 +17,26 @@
 @endif
 
 <!-- Kartu ringkasan identitas -- avatar besar + nama/jabatan sekilas, sblm masuk ke form detail -->
-<div class="card mb-6">
-    <div class="card-body flex items-center gap-5">
-        @if($user->foto)
-        <img src="{{ asset('storage/fotoProfil/'.$user->foto) }}" alt="Foto profil {{ $user->nama }}" class="w-20 h-20 rounded-full object-cover shrink-0 ring-4 ring-teal-50">
-        @else
-        <div class="employee-avatar-fallback !w-20 !h-20 !text-3xl ring-4 ring-teal-50">{{ strtoupper(substr($user->nama, 0, 1)) }}</div>
-        @endif
-        <div class="min-w-0">
-            <h2 class="text-xl font-bold text-slate-900 truncate">{{ $user->nama }}</h2>
-            <p class="text-sm text-slate-500 mt-0.5">{{ $user->nik }} &middot; {{ $user->jabatan ?? 'Jabatan belum diatur' }}</p>
-            <p class="text-sm text-slate-500">{{ $user->departemen ?? 'Departemen belum diatur' }}</p>
-        </div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md p-5 mb-6 flex items-center gap-5">
+    @if($user->foto)
+    <img src="{{ asset('storage/fotoProfil/'.$user->foto) }}" alt="Foto profil {{ $user->nama }}" class="w-20 h-20 rounded-full object-cover shrink-0 ring-4 ring-teal-50">
+    @else
+    <div class="employee-avatar-fallback !w-20 !h-20 !text-3xl ring-4 ring-teal-50">{{ strtoupper(substr($user->nama, 0, 1)) }}</div>
+    @endif
+    <div class="min-w-0">
+        <h2 class="text-xl font-bold text-slate-900 truncate">{{ $user->nama }}</h2>
+        <p class="text-sm text-slate-500 mt-0.5">{{ $user->nik }} &middot; {{ $user->jabatan ?? 'Jabatan belum diatur' }}</p>
+        <p class="text-sm text-slate-500">{{ $user->departemen ?? 'Departemen belum diatur' }}</p>
     </div>
 </div>
 
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-    <div class="card">
-        <div class="card-header flex items-center gap-2">
-            <svg class="w-5 h-5 text-teal-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-md">
+        <div class="flex items-center gap-2 px-5 py-4 border-b border-slate-200 font-semibold text-slate-900">
+            <span class="menu-icon !h-8 !w-8" data-ikon="User"></span>
             Informasi Akun
         </div>
-        <div class="card-body">
+        <div class="p-5">
             <form method="POST" action="{{ route('profile.update') }}" class="space-y-4" enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
@@ -73,12 +71,12 @@
     </div>
 
     <div class="flex flex-col gap-6">
-        <div class="card">
-            <div class="card-header flex items-center gap-2">
-                <svg class="w-5 h-5 text-teal-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-md">
+            <div class="flex items-center gap-2 px-5 py-4 border-b border-slate-200 font-semibold text-slate-900">
+                <span class="menu-icon !h-8 !w-8" data-ikon="Lock"></span>
                 Ganti Password
             </div>
-            <div class="card-body">
+            <div class="p-5">
                 <form method="POST" action="{{ route('profile.update') }}" class="space-y-4">
                     @csrf
                     @method('PUT')
@@ -107,12 +105,12 @@
             </div>
         </div>
 
-        <div class="card border-rose-200">
-            <div class="card-header flex items-center gap-2 !text-rose-700">
-                <svg class="w-5 h-5 text-rose-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+        <div class="bg-white rounded-2xl border border-rose-200 shadow-md">
+            <div class="flex items-center gap-2 px-5 py-4 border-b border-rose-200 font-semibold text-rose-700">
+                <span class="menu-icon !h-8 !w-8 !bg-rose-50 !text-rose-600" data-ikon="LogOut"></span>
                 Keluar dari Akun
             </div>
-            <div class="card-body">
+            <div class="p-5">
                 <p class="text-sm text-slate-500 mb-3">Anda akan keluar dari sesi saat ini di perangkat ini.</p>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
@@ -122,4 +120,16 @@
         </div>
     </div>
 </div>
+@endsection
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-ikon]').forEach(function (el) {
+        var node = LucideIcons[el.getAttribute('data-ikon')];
+        if (!node) return;
+        el.innerHTML = pakIcon(node, 16);
+    });
+});
+</script>
 @endsection

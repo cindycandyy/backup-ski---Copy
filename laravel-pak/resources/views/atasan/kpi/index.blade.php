@@ -1,16 +1,16 @@
 @extends('layouts.app')
 
-@section('title', 'Dashboard Atasan - PAK Laravel')
+@section('title', 'Persetujuan Kinerja - PAK Laravel')
 
-@section('page-title', 'Dashboard Atasan')
-@section('page-subtitle', 'Pilih anggota tim untuk approve target KPI atau menilai capaiannya.')
+@section('page-title', 'Persetujuan Kinerja')
+@section('page-subtitle', 'Pilih rekan kerja untuk menyetujui target KPI atau menilai capaiannya.')
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection
 
 @section('content')
-<div class="card">
-    <div class="card-body" x-data="{ tab: 'karyawan' }">
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md p-5">
+    <div x-data="{ tab: 'karyawan' }">
         <div class="flex flex-wrap items-end gap-3 mb-5">
             <div>
                 <label class="form-label">Periode</label>
@@ -22,7 +22,7 @@
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'karyawan'"
                    :class="tab === 'karyawan' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="flex items-center h-full px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">Tim Saya</a>
+                   class="flex items-center h-full px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">Daftar Rekan</a>
             </li>
             <li class="nav-item" id="tabPersetujuanTargetKpi" style="display:none;">
                 <a href="#" @click.prevent="tab = 'persetujuanTargetKpi'"
@@ -43,7 +43,7 @@
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'rekap'"
                    :class="tab === 'rekap' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="flex items-center h-full px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">Progress Tim</a>
+                   class="flex items-center h-full px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">Progress Rekan</a>
             </li>
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'riwayat'"
@@ -52,7 +52,7 @@
             </li>
         </ul>
 
-        <!-- Tab: Tim Saya -- pilih karyawan dulu -->
+        <!-- Tab: Daftar Rekan -- pilih karyawan dulu -->
         <div x-show="tab === 'karyawan'">
             <div id="pesanKaryawan" class="mb-3"></div>
             <div id="kontrolKaryawan"></div>
@@ -60,9 +60,9 @@
             <div id="navKaryawan"></div>
         </div>
 
-        <!-- Tab: Menunggu Persetujuan Saya (peran C -- approve hasil kerja atasan lain) -->
+        <!-- Tab: Menunggu Persetujuan Saya (peran C -- approve hasil kerja reviewer lain) -->
         <div x-show="tab === 'persetujuan'" x-cloak>
-            <p class="text-sm text-slate-500 mb-3">Penilaian capaian yang sudah dinilai atasan langsung karyawan, menunggu persetujuan Anda sebagai atasan berikutnya.</p>
+            <p class="text-sm text-slate-500 mb-3">Penilaian capaian yang sudah dinilai reviewer pertama, menunggu persetujuan Anda sebagai reviewer berikutnya.</p>
             <div id="pesanPersetujuan" class="mb-3"></div>
             <div id="kontrolPersetujuan"></div>
             <div id="isiPersetujuan"><p class="text-muted">Memuat...</p></div>
@@ -71,7 +71,7 @@
 
         <!-- Tab: Menunggu Persetujuan Target KPI Saya (peran C -- gate ke-2 approval target KPI) -->
         <div x-show="tab === 'persetujuanTargetKpi'" x-cloak>
-            <p class="text-sm text-slate-500 mb-3">Usulan target KPI yang sudah di-approve atasan langsung karyawan, menunggu persetujuan Anda sebagai atasan berikutnya.</p>
+            <p class="text-sm text-slate-500 mb-3">Usulan target KPI yang sudah disetujui reviewer pertama, menunggu persetujuan Anda sebagai reviewer berikutnya.</p>
             <div id="pesanPersetujuanTargetKpi" class="mb-3"></div>
             <div id="kontrolPersetujuanTargetKpi"></div>
             <div id="isiPersetujuanTargetKpi"><p class="text-muted">Memuat...</p></div>
@@ -103,15 +103,15 @@
 </div>
 
 <!-- Panel: KPI karyawan terpilih -- tampil sesuai tombol yg diklik dari kartu (Approve atau Menilai), tanpa tab. Tutup panel & klik tombol lain dr kartu utk ganti konteks. -->
-<div class="card mt-6" id="panelKaryawan" style="display:none;">
-    <div class="card-header flex items-center justify-between">
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md mt-6" id="panelKaryawan" style="display:none;">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
         <div>
-            <span id="judulPanelKaryawan">Detail Karyawan</span>
+            <span class="font-semibold text-slate-900" id="judulPanelKaryawan">Detail Karyawan</span>
             <span class="text-sm text-muted ml-2" id="labelKonteksPanel"></span>
         </div>
         <button type="button" class="btn-secondary btn-sm" onclick="tutupPanelKaryawan();">Tutup</button>
     </div>
-    <div class="card-body">
+    <div class="p-5">
         <div id="panelApprove">
             <div id="pesanApprovePanel" class="mb-3"></div>
             <div id="isiApprovePanel"><p class="text-muted">Memuat...</p></div>
@@ -341,8 +341,8 @@ function periodeAktif(){
 
 function badgeStatus(status){
     var peta = {
-        menunggu_atasan: ['badge-warning', 'Menunggu Atasan 1'],
-        menunggu_atasan_2: ['badge-info', 'Menunggu Atasan 2'],
+        menunggu_atasan: ['badge-warning', 'Menunggu Reviewer 1'],
+        menunggu_atasan_2: ['badge-info', 'Menunggu Reviewer 2'],
         menunggu_admin: ['badge-info', 'Menunggu Admin'],
         aktif: ['badge-success', 'Disetujui'],
         ditolak: ['badge-danger', 'Ditolak'],
@@ -355,9 +355,9 @@ function badgeStatus(status){
 function badgeStatusPenilaian(status){
     var peta = {
         belum_dinilai: ['badge-secondary', 'Belum Dinilai'],
-        menunggu_atasan_1: ['badge-warning', 'Menunggu Atasan 1'],
+        menunggu_atasan_1: ['badge-warning', 'Menunggu Reviewer 1'],
         dikembalikan: ['badge-danger', 'Dikembalikan'],
-        menunggu_atasan_2: ['badge-info', 'Menunggu Atasan 2'],
+        menunggu_atasan_2: ['badge-info', 'Menunggu Reviewer 2'],
         menunggu_admin: ['badge-info', 'Menunggu Admin'],
         disetujui: ['badge-success', 'Disetujui'],
     };
@@ -461,7 +461,7 @@ function toggleRumus(idUnik){
     if(panah){ panah.style.transform = terbuka ? '' : 'rotate(90deg)'; }
 }
 
-var LABEL_TINGKAT_RIWAYAT = { atasan_1: 'Atasan 1', atasan_2: 'Atasan 2', admin: 'Admin' };
+var LABEL_TINGKAT_RIWAYAT = { atasan_1: 'Reviewer 1', atasan_2: 'Reviewer 2', admin: 'Admin' };
 var LABEL_AKSI_RIWAYAT = { approve: 'Approve', reject: 'Tolak', kembalikan: 'Kembalikan' };
 var KELAS_AKSI_RIWAYAT = { approve: 'text-emerald-700', reject: 'text-rose-600', kembalikan: 'text-amber-600' };
 
@@ -497,11 +497,12 @@ const tabelKaryawan = pakTabel({
     body: 'isiKaryawan',
     kontrol: 'kontrolKaryawan',
     navigasi: 'navKaryawan',
-    kosong: 'Belum ada anggota tim yang di-assign ke Anda.',
+    kosong: 'Belum ada rekan kerja yang di-assign ke Anda.',
     kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
     baris: function(k){
         var kartu = document.createElement('div');
-        kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3 flex items-center justify-between gap-3';
+        var adaPending = k.jumlah_pending_approve > 0 || k.jumlah_pending_nilai > 0;
+        kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3 border-l-4 ' + (adaPending ? 'border-l-amber-400' : 'border-l-transparent') + ' flex items-center justify-between gap-3';
         var tombolApprove = k.jumlah_pending_approve > 0
             ? '<button type="button" class="btn-primary btn-sm w-28 flex items-center justify-center gap-1.5" onclick="bukaPanelKaryawan(\''+k.nik+'\', \''+escapeHtml(k.nama)+'\', \'approve\');">Approve <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-white/25 text-xs font-semibold">'+k.jumlah_pending_approve+'</span></button>'
             : '<button type="button" class="btn-secondary btn-sm w-28" disabled title="Tidak ada usulan KPI yang menunggu approval">Approve</button>';
@@ -532,7 +533,7 @@ function bukaPanelKaryawan(nik, nama, subtabAwal){
     document.getElementById('judulPanelKaryawan').textContent = nama + ' (' + nik + ')';
 
     var isApprove = subtabAwal === 'approve';
-    document.getElementById('labelKonteksPanel').textContent = isApprove ? '— Approve Target KPI' : '— Menilai Capaian';
+    document.getElementById('labelKonteksPanel').innerHTML = '&middot; ' + (isApprove ? 'Approve Target KPI' : 'Menilai Capaian');
     document.getElementById('panelApprove').style.display = isApprove ? '' : 'none';
     document.getElementById('panelNilai').style.display = isApprove ? 'none' : '';
 
@@ -714,7 +715,7 @@ function pilihSkorFinal(skor){
 
 function bukaNilai(capaianId, namaKpi, kuartal){
     document.getElementById('nilai_capaian_id').value = capaianId;
-    document.getElementById('ringkasanNilai').textContent = namaKpi + ' — ' + kuartal;
+    document.getElementById('ringkasanNilai').textContent = namaKpi + ', ' + kuartal;
     document.getElementById('pesanNilai').innerHTML = '';
     document.getElementById('skor_final').value = '';
     document.querySelectorAll('#pilihanSkorFinal button').forEach(function(btn){ btn.className = 'btn-secondary btn-sm ' + KELAS_TOMBOL_SKOR; });
@@ -804,9 +805,9 @@ const tabelPersetujuan = pakTabel({
         var kartu = document.createElement('div');
         kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
         var selisih = kelasSelisihKlaim(c.klaim_skor, c.skor_final);
-        var klaimHtml = 'Klaim karyawan: <strong>'+labelBucketProgres(c.klaim_skor)+'</strong> &middot; Skor final dari Atasan 1: <strong>'+(c.skor_final ?? '-')+' / 4</strong>';
+        var klaimHtml = 'Klaim karyawan: <strong>'+labelBucketProgres(c.klaim_skor)+'</strong> &middot; Skor final dari Reviewer 1: <strong>'+(c.skor_final ?? '-')+' / 4</strong>';
         var klaimBaris = selisih.signifikan
-            ? '<div class="text-sm mt-1 pl-5 bg-amber-50 border-l-2 border-amber-400 rounded px-2 py-1">&#9888; Selisih besar dgn klaim karyawan — '+klaimHtml+'</div>'
+            ? '<div class="text-sm mt-1 pl-5 bg-amber-50 border-l-2 border-amber-400 rounded px-2 py-1">&#9888; Selisih besar dengan klaim karyawan: '+klaimHtml+'</div>'
             : '<div class="text-sm text-slate-600 mt-1 pl-5">'+klaimHtml+'</div>';
         var dokumenHtml = '';
         if(c.dokumen && c.dokumen.length > 0){
@@ -821,7 +822,7 @@ const tabelPersetujuan = pakTabel({
                 '<div class="min-w-0 flex-1 cursor-pointer" onclick="toggleDetailCapaian('+c.id+');">' +
                     '<div class="flex items-center gap-1.5">' +
                         '<span class="text-slate-400 transition-transform inline-block" id="panah-capaian-'+c.id+'">&#9656;</span>' +
-                        '<strong class="text-slate-900">'+escapeHtml(c.kpi_nama)+'</strong> — '+c.kuartal +
+                        '<strong class="text-slate-900">'+escapeHtml(c.kpi_nama)+'</strong>, '+c.kuartal +
                     '</div>' +
                     '<div class="text-sm text-muted mt-0.5 pl-5">'+escapeHtml(c.karyawan_nama)+' ('+escapeHtml(c.karyawan_nik)+')</div>' +
                     klaimBaris +
@@ -906,7 +907,7 @@ const tabelPersetujuanTargetKpi = pakTabel({
                 '<strong class="text-slate-800">'+escapeHtml(kpi.nama)+'</strong>' +
                 '<div class="text-xs text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
                 (kpi.definisi ? '<div class="text-xs text-muted mt-0.5">Definisi : '+escapeHtml(kpi.definisi)+'</div>' : '') +
-                '<div class="text-xs text-slate-600 mt-0.5">Skor dari Atasan 1 : <strong>'+(kpi.skor_atasan ?? '-')+' / 4</strong></div>' +
+                '<div class="text-xs text-slate-600 mt-0.5">Skor dari Reviewer 1 : <strong>'+(kpi.skor_atasan ?? '-')+' / 4</strong></div>' +
                 '<div class="text-xs text-teal-700 mt-0.5 cursor-pointer hover:underline" onclick="event.stopPropagation(); bukaRiwayat(\'target-kpi\', '+kpi.id+');">Lihat riwayat keputusan</div>' +
             '</div>';
         }).join('');
@@ -1025,7 +1026,7 @@ const tabelRekap = pakTabel({
     kontrol: 'kontrolRekap',
     navigasi: 'navRekap',
     kolom: 6,
-    kosong: 'Belum ada data KPI anggota tim pada periode ini',
+    kosong: 'Belum ada data KPI rekan kerja pada periode ini',
     baris: function(r){
         var tr = document.createElement('tr');
         // Total Pencapaian dibatasi maks Total Bobot -- warna dihitung dari rasio thd bobot.
@@ -1093,7 +1094,7 @@ function sisipkanFilterRiwayat(){
         '<div class="relative" x-data="pakDropdown(\'filterRiwayatStatus\', \'Semua\')" @click.outside="open = false">' +
             '<select class="sr-only" id="filterRiwayatStatus" onchange="terapkanFilterRiwayat();">' +
                 '<option value="">Semua</option>' +
-                '<option value="menunggu_atasan_2">Menunggu Atasan 2</option>' +
+                '<option value="menunggu_atasan_2">Menunggu Reviewer 2</option>' +
                 '<option value="menunggu_admin">Menunggu Admin</option>' +
                 '<option value="aktif">Disetujui</option>' +
                 '<option value="ditolak">Ditolak</option>' +
