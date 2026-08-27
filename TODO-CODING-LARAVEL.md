@@ -127,7 +127,10 @@ Referensi kode lama: `soal_ski_create.php`, `master_soal_ski.php`, `standard_ski
 - [x] `HasilPenilaianSkiQuery`: `rekapPerPegawai()` (rekap Q1-Q4 + rata2 per pegawai, pivot di PHP bukan SQL `CASE WHEN`), `rataRataPerKuartal()` (drill-down rata2 per kuartal + rata2 tahunan utk 1 pegawai), `detailPerSoal()` (rincian nilai per soal utk 1 pegawai+periode+kuartal)
 - [x] `HasilPenilaianSkiController` (route `role:admin`, laporan rekap lintas-pegawai) + view `ski/hasil/index.blade.php` (tabel rekap + panel drill-down inline, pola sama seperti `ski/verifikasi`)
 - [x] **Penyederhanaan dari kode lama**: filter departemen pakai kolom teks `users.departemen` langsung (bukan JOIN tabel `departemen2` terpisah), konsisten dengan penyederhanaan yang sama di `MenilaiSkiController::getOpsiPenilai` (Irisan 2)
-- [x] **Di luar scope (dikonfirmasi tetap ditunda)**: `raportus.php`/`raportAdmin.php`/`hasilPAK.php` (raport PAK gabungan SKI+KKJ+Hard) baru relevan setelah Fase 3/4 ada; export PDF/Excel asli tetap Irisan 6/7 terpisah
+- [x] **Update 26 Agustus 2026**: `raportus.php`/`raportAdmin.php`/`hasilPAK.php` (raport PAK
+  gabungan) yang dulu ditunda di sini sekarang SUDAH DIBANGUN — lihat "Laporan Penilaian
+  Gabungan (PAK)" di bawah Fase 4, dibuat setelah Fase 3 & 4 selesai sesuai rencana semula.
+  Export PDF/Excel asli tetap Irisan 6/7 terpisah (di atas, khusus modul SKI/KPI Individu)
 - [x] Tes end-to-end via curl, 6 skenario dari plan **semua lolos**: rekap per pegawai menampilkan Q1 sesuai hasil verifikasi Irisan 4b (Q2-Q4 kosong/0); detail per kuartal menampilkan rata2 kuartal + rata2 tahunan; detail per soal menampilkan rincian sesuai bobot final; kuartal tanpa data mengembalikan array kosong (bukan error); user non-admin ditolak (403); filter departemen SDM vs departemen lain menghasilkan data yang konsisten (muncul vs kosong)
 - [x] **Irisan 6 (selesai + terverifikasi di kode)**: Export PDF asli (raport SKI) — `barryvdh/laravel-dompdf` terpasang di `composer.json`, `HasilPenilaianSkiController::exportPdf()` + view `ski/hasil/pdf.blade.php` sudah ada dan berfungsi, dipakai via tombol "Export PDF" di `ski/hasil/index.blade.php`. Menggantikan trik HTML lama.
 - [x] **Irisan 7 (selesai + terverifikasi di kode)**: Export Excel asli — `maatwebsite/excel` terpasang, `HasilPenilaianSkiController::exportExcel()` + `app/Exports/HasilPenilaianSkiExport.php` sudah ada dan berfungsi, dipakai via tombol "Export Excel". Menggantikan trik `Content-Type: xls` lama.
@@ -562,6 +565,38 @@ audit-audit sebelumnya.
 
 ---
 
+## Pensiunkan Akun Dummy `ATASAN2-SPI` (26 Agustus 2026)
+
+User bertanya apakah akun dummy `ATASAN2-SPI` (dibuat sebelum struktur organisasi resmi
+dipetakan, representasi sementara "Staf Utama Direktorat Utama" krn belum ada NIK real)
+sudah bisa dihapus, karena atasan-2 sekarang sudah ter-plot dari data struktur organisasi
+asli (`atasan:generate-struktur`, lihat Irisan K).
+
+- [x] **Ditemukan user real dengan jabatan sama persis**: `TP07204` (Yayang Aritonang) —
+  "Staf Utama Direktorat Utama", tapi belum jadi atasan siapa pun. `ATASAN2-SPI` masih
+  dirujuk di 3 tempat saat dicek: 1 baris `atasan_karyawan` (atasan Erfan/`2115300`), 4 baris
+  `PenilaiSoftComp` sbg penilai, 1 baris `PenilaiSoftComp` sbg yang dinilai.
+- [x] **2 konflik ditemukan sebelum migrasi data** (dicek manual dulu, tidak main hapus):
+  (a) 1 baris Soft Comp sudah punya `TP07204` DAN `ATASAN2-SPI` di slot berbeda (kalau
+  digabung → org yang sama duplikat di 2 slot); (b) 1 baris lain `TP07204` sendiri yang
+  dinilai, dgn `ATASAN2-SPI` sbg salah satu penilainya (kalau diganti `TP07204` → menilai
+  diri sendiri, dilarang sistem). **Perbaikan**: slot itu dikosongkan (tanpa pengganti),
+  bukan dipaksa diisi.
+- [x] **Migrasi data** (dalam 1 `DB::transaction()`): `atasan_karyawan.atasan_nik`
+  `ATASAN2-SPI` → `TP07204`; 2 baris `PenilaiSoftComp` yang tidak konflik diganti ke
+  `TP07204`; 2 baris konflik dikosongkan slotnya saja; akun `ATASAN2-SPI` di-set
+  `aktif = false` (bukan dihapus permanen, jaga histori).
+- [x] **1 baris sisa ditemukan saat verifikasi**: `PenilaiSoftComp` dimana `ATASAN2-SPI`
+  sendiri yang dinilai (bukan sbg penilai) — tidak bisa dipindah ke `TP07204` (bentrok
+  `unique(['nik','periode'])` krn `TP07204` sudah py baris sendiri sbg yang dinilai +
+  akan jadi menilai-diri-sendiri). Dicek dulu: 0 sesi `PenilaianSoftComp` yang sudah
+  berjalan utk baris ini (aman) → baris dihapus total, bukan diedit.
+- [x] Verifikasi akhir: 0 rujukan aktif ke `ATASAN2-SPI` di `atasan_karyawan`,
+  `PenilaiSoftComp` (semua kolom), maupun `KpiIndividu`. `php artisan test`: 56 passed,
+  3 failed pre-existing tidak terkait — tidak ada regresi dari migrasi data ini.
+
+---
+
 ### Sisa Fase 3 (BELUM)
 
 - [ ] Dokumentasikan keputusan dead table subsistem B (tabel mana yang di-drop) dengan bukti verifikasi produksi
@@ -810,6 +845,76 @@ penjelasan lengkap ke pengguna non-teknis.
   `atasan_karyawan` utk 229 karyawan sisanya yg belum py atasan tercatat sama sekali — desain
   awal tabel ini sengaja dipisah dari struktur organisasi (lihat komentar migrasi), jadi tidak
   di-generate otomatis dari jenjang jabatan tanpa keputusan eksplisit lebih dulu.
+
+---
+
+## Laporan Penilaian Gabungan (PAK) — selesai + teruji (26 Agustus 2026)
+
+Fitur yang sebelumnya ditunda ("baru relevan setelah Fase 3/4 ada", lihat Fase 2 di atas) —
+dibangun setelah Hard Comp (Fase 3) dan Soft Comp (Fase 4) sama-sama sudah production-ready.
+Port `hasilPAK.php`/`raportAdmin.php`/`raportus.php` dari sistem lama.
+
+### Klarifikasi formula (dikonfirmasi user, bukan tebakan)
+
+- **Bobot dipertahankan sama persis kode lama**: `Nilai PAK = (KPI x 0.7) + (Soft Comp x 0.2)
+  + (Hard Comp x 0.1)`, skala akhir **0-4 (seperti IPK)** — slot "SKI x 0.7" di rumus asli
+  digantikan **KPI Individu** (SKI sudah dihapus total dari sistem ini sejak Fase 2).
+- **KPI Individu diukur beda cara dari 2 komponen lain**: persentase pencapaian (0-100%),
+  BUKAN skor 1-4 langsung dari penilai manusia spt Soft/Hard Comp. Sempat ditanyakan ke user
+  apakah perlu breakpoint kategori (mis. >90%=skor4, >80%=skor3, dst mengikuti pola A/B/C/D
+  kode lama) — **user menegaskan TIDAK, persentase capaian langsung diskalakan proporsional**
+  ke 0-4 (bagi 100, kali 4), sama persis cara Hard Comp menskalakan skor mentahnya. Tidak ada
+  breakpoint kategori di tengah, murni proporsional linear.
+- **Ditemukan & diperbaiki saat implementasi (bukan permintaan user, tapi krusial)**: Soft
+  Comp `nilai_kkj` skalanya **0-5** (sejak migrasi opsi jawaban 4→6 pilihan,
+  `SoftKkjScoreCalculator::MAKS_SKALA`), bukan 0-4 spt Hard Comp. Field `pak_20` yang sudah
+  ada di `SoftKkjScoreCalculator` (`nilai_kkj x 0.2`) belum dinormalisasi — kalau dipakai apa
+  adanya, kontribusi maksimal Soft Comp jadi 1.0 (5x0.2) bukan 0.8 (4x0.2), dan Nilai PAK akhir
+  bisa lebih dari 4. **Diperbaiki**: `nilai_kkj` Soft Comp dinormalisasi dulu ke 0-4
+  (`/5 x 4`) sebelum dikali bobot — field `pak_20` lama sengaja TIDAK dipakai di sini, formula
+  dihitung ulang dari `nilai_kkj` mentah supaya skala benar-benar konsisten 0-4 di seluruh
+  komponen.
+
+### Yang dibangun
+
+- [x] `App\Services\NilaiPakCalculator` — service baru menggabungkan 3 service yang sudah
+  ada (`KpiScoreCalculator::hitungTotalKaryawan()`, `SoftKkjScoreCalculator::nilaiAkhir()`,
+  `HasilHardCompQuery::detailPerTipe()`), TIDAK ada tabel baru — Nilai PAK dihitung on-the-fly
+  dari data yang sudah tersimpan di ketiga modul, sama pola dgn `HasilHardCompQuery` yang juga
+  tidak pakai SQL view. `hitungSatuKaryawan()` (detail 1 orang) + `rekapSemuaKaryawan()`
+  (rekap semua karyawan aktif non-admin, dipakai laporan) + `kategori()` (A/B/C/D, breakpoint
+  3.6/3.2/2.8 sama persis `hasilPAK.php`, TANPA bug switch-string sistem lama yg bikin semua
+  baris jadi "A" — pakai `match(true)` konsisten dgn `HasilHardCompQuery::kategori()`).
+- [x] `App\Http\Controllers\LaporanNilaiPakController` (route `role:admin`, prefix
+  `laporan/nilai-pak`) — index, rekap (data JSON tabel), detail (drill-down 1 pegawai,
+  breakdown kontribusi tiap komponen), exportPdf, exportExcel. Pola identik
+  `HasilHardCompController` (dicontek, bukan didesain dari nol).
+- [x] `App\Exports\LaporanNilaiPakExport` + view `laporan/nilai-pak/index.blade.php` (tabel
+  rekap + panel drill-down inline) + `laporan/nilai-pak/pdf.blade.php` (pakai `layouts.pdf`
+  yang sudah ada, sama seperti export Hard Comp).
+- [x] Card "Laporan Gabungan Soft, Hard & KPI" di dashboard admin — sebelumnya "Segera Hadir"
+  (opacity 60%, tidak bisa diklik) di section terpisah, sekarang dipindah jadi item ke-4 di
+  "Modul Utama" dgn link aktif ke `laporan.nilai-pak.index`. Section "Segera Hadir" dihapus
+  total dari dashboard krn sekarang tidak ada item lain di situ.
+- [x] Karyawan yang belum punya data lengkap di ketiga komponen TETAP ditampilkan di rekap
+  (nilai komponen kosong = `null`/'-', kontribusinya 0) — supaya admin tahu siapa yang belum
+  lengkap datanya, BEDA dari `HasilHardCompQuery`/`SoftKkjScoreCalculator` yang sengaja
+  menyembunyikan baris tanpa hasil sama sekali (perilaku itu tetap dipertahankan di modul
+  masing-masing, cuma laporan gabungan ini yang beda kebutuhannya).
+
+### Verifikasi
+
+- `NilaiPakCalculatorTest.php` (3 skenario, permanen): karyawan dgn KPI 100% (bobot 100,
+  capaian Q4 100%) + Soft Comp nilai_kkj=4/5 + Hard Comp skor penuh (nilai_kkj=4/4) →
+  kpi_skala4=4.0, kontribusi 2.8 (4x0.7); soft_skala4=3.2 (4/5x4), kontribusi 0.64 (3.2x0.2);
+  hard_kontribusi=0.4 (4x0.1); **Nilai PAK = 3.84, kategori A** — dihitung manual dulu sebelum
+  nulis test, angka cocok persis. Karyawan tanpa data sama sekali → semua komponen null,
+  Nilai PAK 0, kategori D (bukan error). Halaman admin-only: admin 200, non-admin 403.
+- Verifikasi visual Playwright: halaman termuat tanpa error console, tabel/filter/tombol
+  export tampil sesuai desain (data kosong di DB dev wajar, fitur baru belum ada karyawan yang
+  lengkap 3 komponennya sekaligus di periode berjalan).
+- `php artisan test` (full suite): 56 passed (naik dari 55), 3 failed pre-existing tidak
+  terkait (`KpiIndividuValidasiTest`, field `frekuensi`) — tidak ada regresi baru.
 
 ---
 

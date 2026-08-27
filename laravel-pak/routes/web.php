@@ -17,6 +17,7 @@ use App\Http\Controllers\JadwalUjianHardController;
 use App\Http\Controllers\KpiIndividuController;
 use App\Http\Controllers\KpiRiwayatController;
 use App\Http\Controllers\LaporanKpiIndividuController;
+use App\Http\Controllers\LaporanNilaiPakController;
 use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenilaianCapaianController;
 use App\Http\Controllers\PenilaianSoftCompController;
@@ -280,6 +281,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/kpi-wajib', [LaporanKpiIndividuController::class, 'kpiWajib'])->name('kpi-wajib');
         Route::get('/export/pdf', [LaporanKpiIndividuController::class, 'exportPdf'])->name('export.pdf');
         Route::get('/export/excel', [LaporanKpiIndividuController::class, 'exportExcel'])->name('export.excel');
+    });
+
+    // Laporan Penilaian Gabungan (PAK) = KPI Individu + Soft Comp + Hard Comp, admin-only.
+    Route::middleware('role:admin')->prefix('laporan/nilai-pak')->name('laporan.nilai-pak.')->group(function () {
+        Route::get('/', [LaporanNilaiPakController::class, 'index'])->name('index');
+        Route::get('/data', [LaporanNilaiPakController::class, 'rekap'])->name('data');
+        Route::get('/detail', [LaporanNilaiPakController::class, 'detail'])->name('detail');
+        Route::get('/export/pdf', [LaporanNilaiPakController::class, 'exportPdf'])->name('export.pdf');
+        Route::get('/export/excel', [LaporanNilaiPakController::class, 'exportExcel'])->name('export.excel');
     });
 
     // Admin: gate akhir approval KPI Individu (setelah disetujui atasan). Per-orang, bukan per-KPI.
