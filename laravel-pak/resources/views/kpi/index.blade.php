@@ -9,34 +9,32 @@
 @endsection
 
 @section('content')
-<div class="card">
-    <div class="card-body">
-        <div class="flex items-center gap-4">
-            @if($user->foto)
-            <img src="{{ asset('storage/fotoProfil/'.$user->foto) }}" alt="Foto profil {{ $user->nama }}" class="w-14 h-14 rounded-full object-cover shrink-0">
-            @else
-            <div class="employee-avatar-fallback shrink-0">{{ strtoupper(substr($user->nama, 0, 1)) }}</div>
-            @endif
-            <div class="min-w-0">
-                <div class="flex items-baseline gap-2 flex-wrap">
-                    <h2 class="text-lg font-bold text-slate-900 truncate">{{ $user->nama }}</h2>
-                    <span class="text-sm text-slate-400">{{ $user->nik }}</span>
-                </div>
-                <p class="text-sm text-slate-500">{{ $user->jabatan ?? 'Belum diatur' }} &middot; {{ $user->departemen ?? 'Belum diatur' }}</p>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md p-5">
+    <div class="flex items-center gap-4">
+        @if($user->foto)
+        <img src="{{ asset('storage/fotoProfil/'.$user->foto) }}" alt="Foto profil {{ $user->nama }}" class="w-14 h-14 rounded-full object-cover shrink-0">
+        @else
+        <div class="employee-avatar-fallback shrink-0">{{ strtoupper(substr($user->nama, 0, 1)) }}</div>
+        @endif
+        <div class="min-w-0">
+            <div class="flex items-baseline gap-2 flex-wrap">
+                <h2 class="text-lg font-bold text-slate-900 truncate">{{ $user->nama }}</h2>
+                <span class="text-sm text-slate-400">{{ $user->nik }}</span>
             </div>
+            <p class="text-sm text-slate-500">{{ $user->jabatan ?? 'Belum diatur' }}, {{ $user->departemen ?? 'Belum diatur' }}</p>
         </div>
     </div>
 </div>
 
-<div class="card mt-6">
-    <div class="card-header">
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md mt-6">
+    <div class="px-5 pt-5">
         <div class="flex items-center gap-2.5">
-            <span>Detail KPI</span>
-            <span class="badge-success">APPROVED</span>
+            <span class="font-semibold text-slate-900">Detail KPI</span>
+            <span class="badge-success" id="badgeStatusKeseluruhan"></span>
         </div>
-        <p class="text-sm font-normal text-slate-500 mt-1">Pastikan setiap KPI di bawah ini sesuai dengan target yang ditetapkan unit kerja Anda</p>
+        <p class="text-sm text-slate-500 mt-1">Pastikan setiap KPI di bawah ini sesuai dengan target yang ditetapkan unit kerja Anda</p>
     </div>
-    <div class="card-body" x-data="{ tab: 'kinerja' }">
+    <div class="p-5" x-data="{ tab: 'kinerja' }">
         <ul class="flex gap-1 border-b border-slate-200 mb-4" role="tablist">
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'kinerja'"
@@ -51,9 +49,9 @@
         </ul>
         <div>
             <div x-show="tab === 'kinerja'">
-                <div class="flex gap-6 text-sm mb-3">
-                    <span>Total Bobot : <strong class="text-slate-900" id="totalBobot">0%</strong></span>
-                    <span>Total Pencapaian : <strong class="text-slate-900" id="totalPencapaian">0%</strong></span>
+                <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm mb-3">
+                    <span>Total Bobot : <strong class="text-slate-900 tabular-nums" id="totalBobot">0%</strong></span>
+                    <span>Total Pencapaian : <strong class="text-slate-900 tabular-nums" id="totalPencapaian">0%</strong></span>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <div id="kontrolKpi" class="!mb-0 flex-1 min-w-0"></div>
@@ -357,17 +355,41 @@ function renderBadgeTipeKpi(tipe){
     return '<span class="badge-secondary">'+(tipe || 'Belum diatur').toUpperCase()+'</span>';
 }
 
+const PETA_STATUS_APPROVAL = {
+    menunggu_atasan: ['badge-warning', 'Menunggu Approval'],
+    menunggu_atasan_2: ['badge-warning', 'Menunggu Approval'],
+    menunggu_admin: ['badge-info', 'Menunggu Admin'],
+    aktif: ['badge-success', 'Disetujui'],
+    ditolak: ['badge-danger', 'Ditolak'],
+    draft: ['badge-secondary', 'Draft'],
+};
+
 function renderBadgeStatusApproval(status){
-    var peta = {
-        menunggu_atasan: ['badge-warning', 'Menunggu Approval'],
-        menunggu_atasan_2: ['badge-warning', 'Menunggu Approval'],
-        menunggu_admin: ['badge-info', 'Menunggu Admin'],
-        aktif: ['badge-success', 'Disetujui'],
-        ditolak: ['badge-danger', 'Ditolak'],
-        draft: ['badge-secondary', 'Draft'],
-    };
-    var b = peta[status] || ['badge-secondary', status || '-'];
+    var b = PETA_STATUS_APPROVAL[status] || ['badge-secondary', status || '-'];
     return '<span class="'+b[0]+'">'+b[1]+'</span>';
+}
+
+/* Warna tepi kiri kartu KPI, mengikuti bahasa status yang sama dgn badge -- supaya
+   status yang butuh tindakan (ditolak/menunggu) langsung terlihat tanpa baca teks. */
+function warnaTepiKartu(status){
+    if(status === 'ditolak') return 'border-l-rose-400';
+    if(status === 'menunggu_atasan' || status === 'menunggu_atasan_2') return 'border-l-amber-400';
+    if(status === 'menunggu_admin') return 'border-l-sky-400';
+    return 'border-l-transparent';
+}
+
+/* Badge ringkasan status keseluruhan di header card -- dipilih dari status terburuk
+   yang muncul di antara semua KPI (ditolak > menunggu > disetujui), supaya karyawan
+   langsung tahu ada yang butuh tindakan tanpa scroll ke tiap kartu. */
+function renderBadgeKeseluruhan(semuaKpi){
+    var badge = document.getElementById('badgeStatusKeseluruhan');
+    if(!badge) return;
+    if(semuaKpi.length === 0){ badge.outerHTML = ''; return; }
+    var prioritas = ['ditolak', 'menunggu_atasan', 'menunggu_atasan_2', 'menunggu_admin', 'draft', 'aktif'];
+    var terburuk = prioritas.find(function(s){ return semuaKpi.some(function(k){ return k.status_approval === s; }); }) || 'aktif';
+    var b = PETA_STATUS_APPROVAL[terburuk] || ['badge-secondary', terburuk];
+    badge.className = b[0];
+    badge.textContent = b[1];
 }
 
 /* Baris label/value gaya definition-list, dipakai modal Detail KPI (bukan <table>,
@@ -432,7 +454,7 @@ function pesanBelumBisaUploadEvidence(statusApproval){
 
 function renderKartu(k){
     var kartu = document.createElement('div');
-    kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3 hover:border-slate-300 transition';
+    kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3 border-l-4 '+warnaTepiKartu(k.status_approval)+' hover:border-slate-300 transition';
     kartu.setAttribute('data-kpi-id', k.id);
 
     var statusInfo = '';
@@ -507,6 +529,7 @@ function loadKpiIndividu(){
             if(res.pesan === 'berhasil'){
                 tabelKpi.set(res.data.filter(function(k){ return k.sub !== 'KPI Wajib'; }));
                 renderKpiWajib(res.data);
+                renderBadgeKeseluruhan(res.data);
                 // Total tetap dari respons server (seluruh data), BUKAN dihitung dari
                 // baris yang tampil -- ini total capaian setahun, bukan subtotal halaman.
                 document.getElementById('totalBobot').textContent = parseFloat(res.total_bobot).toFixed(2)+'%';
