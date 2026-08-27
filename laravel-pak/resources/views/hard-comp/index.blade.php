@@ -11,21 +11,35 @@
 @section('content')
 @php
 $menu = [
-    ['route' => 'hard-comp.master-soal.index', 'title' => 'Soal & Set Soal', 'desc' => 'Kelola set soal beserta pertanyaan dan pilihan jawabannya.', 'icon' => '📝'],
-    ['route' => 'hard-comp.jadwal.index', 'title' => 'Jadwal Ujian', 'desc' => 'Atur tanggal dan jam pengerjaan ujian oleh karyawan.', 'icon' => '🗓️'],
-    ['route' => 'hard-comp.status.index', 'title' => 'Status Pengerjaan', 'desc' => 'Pantau siapa yang sudah, sedang, dan belum mengerjakan ujian.', 'icon' => '📊'],
-    ['route' => 'hard-comp.hasil.index', 'title' => 'Hasil Penilaian', 'desc' => 'Rekap nilai per pegawai, bisa diunduh sebagai PDF atau Excel.', 'icon' => '📈'],
-    ['route' => 'hard-comp.kerjakan.index', 'title' => 'Pengerjaan Ujian', 'desc' => 'Layar karyawan mengerjakan soal dengan timer dan simpan otomatis.', 'icon' => '⏱️'],
-    ['route' => 'hard-comp.permintaan-waktu.index', 'title' => 'Permintaan Waktu Khusus', 'desc' => 'Approve/tolak pengajuan karyawan yang ingin ujian di luar jadwal normal.', 'icon' => '🕒'],
+    ['route' => 'hard-comp.master-soal.index', 'title' => 'Soal & Set Soal', 'desc' => 'Kelola set soal beserta pertanyaan dan pilihan jawabannya.', 'ikon' => 'FileText'],
+    ['route' => 'hard-comp.jadwal.index', 'title' => 'Jadwal Ujian', 'desc' => 'Atur tanggal dan jam pengerjaan ujian oleh karyawan.', 'ikon' => 'Calendar'],
+    ['route' => 'hard-comp.status.index', 'title' => 'Status Pengerjaan', 'desc' => 'Pantau siapa yang sudah, sedang, dan belum mengerjakan ujian.', 'ikon' => 'ChartColumn'],
+    ['route' => 'hard-comp.hasil.index', 'title' => 'Hasil Penilaian', 'desc' => 'Rekap nilai per pegawai, bisa diunduh sebagai PDF atau Excel.', 'ikon' => 'ChartLine'],
+    ['route' => 'hard-comp.kerjakan.index', 'title' => 'Pengerjaan Ujian', 'desc' => 'Layar karyawan mengerjakan soal dengan timer dan simpan otomatis.', 'ikon' => 'Timer'],
+    ['route' => 'hard-comp.permintaan-waktu.index', 'title' => 'Permintaan Waktu Khusus', 'desc' => 'Approve/tolak pengajuan karyawan yang ingin ujian di luar jadwal normal.', 'ikon' => 'Clock'],
 ];
 @endphp
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
     @foreach($menu as $m)
-    <a href="{{ route($m['route']) }}" class="card p-5 hover:shadow-md hover:border-teal-300 transition">
-        <span class="text-2xl">{{ $m['icon'] }}</span>
-        <h3 class="mt-3 font-semibold text-slate-900">{{ $m['title'] }}</h3>
-        <p class="text-sm text-slate-500 mt-1">{{ $m['desc'] }}</p>
+    <a href="{{ route($m['route']) }}" class="menu-card">
+        <span class="menu-icon" data-ikon="{{ $m['ikon'] }}"></span>
+        <h3 class="menu-title">{{ $m['title'] }}</h3>
+        <p class="menu-desc">{{ $m['desc'] }}</p>
+        <span class="menu-arrow ikon-stat" data-ikon="ArrowUpRight"></span>
     </a>
     @endforeach
 </div>
+@endsection
+
+@section('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-ikon]').forEach(function (el) {
+        var node = LucideIcons[el.getAttribute('data-ikon')];
+        if (!node) return;
+        var ukuran = el.classList.contains('menu-icon') ? 20 : 14;
+        el.innerHTML = pakIcon(node, ukuran);
+    });
+});
+</script>
 @endsection

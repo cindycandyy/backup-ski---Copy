@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\KpiIndividu;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\KpiScoreCalculator;
 use App\Services\TugasPendingCalculator;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -23,13 +25,25 @@ class DashboardController extends Controller
         $hariTersisaTahunIni = (int) now()->diffInDays(now()->endOfYear());
 
         if ($user->hasRole('admin')) {
+            $totalKaryawanAktif = User::where('aktif', true)->where('akses', '!=', 'admin')->count();
+            $karyawanPunyaKpi = KpiIndividu::where('periode', $periode)->distinct('karyawan_id')->count('karyawan_id');
+            $softCompTotal = DB::table('penilaian_soft_comp')->where('periode', $periode)->count();
+            $softCompSelesai = DB::table('penilaian_soft_comp')->where('periode', $periode)->where('tersimpan', 'y')->count();
+            $hardCompTotal = DB::table('sesi_ujian_hard')->where('periode', $periode)->count();
+            $hardCompSelesai = DB::table('sesi_ujian_hard')->where('periode', $periode)->where('status', 'disimpan')->count();
+
             return view('dashboard', [
                 'periode' => $periode,
                 'hariTersisaTahunIni' => $hariTersisaTahunIni,
                 'isAtasan' => false,
-                'totalKaryawanAktif' => User::where('aktif', true)->where('akses', '!=', 'admin')->count(),
+                'totalKaryawanAktif' => $totalKaryawanAktif,
                 'menungguApprovalKpiAdmin' => $this->tugasPending->menungguApprovalKpiAdmin($user, $periode),
                 'menungguApprovalPermintaanWaktuHard' => $this->tugasPending->menungguApprovalPermintaanWaktuHard($user),
+                'progresPeriode' => [
+                    'kpi' => ['selesai' => $karyawanPunyaKpi, 'total' => $totalKaryawanAktif],
+                    'softComp' => ['selesai' => $softCompSelesai, 'total' => $softCompTotal],
+                    'hardComp' => ['selesai' => $hardCompSelesai, 'total' => $hardCompTotal],
+                ],
             ]);
         }
 

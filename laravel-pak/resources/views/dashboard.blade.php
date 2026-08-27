@@ -17,6 +17,42 @@
     </div>
 </div>
 
+@if(auth()->user()->hasRole('admin'))
+@php
+$barisProgres = [
+    ['label' => 'KPI Individu', 'ikon' => 'ChartColumn', 'selesai' => $progresPeriode['kpi']['selesai'], 'total' => $progresPeriode['kpi']['total'], 'satuan' => 'karyawan sudah punya target KPI'],
+    ['label' => 'Soft Comp', 'ikon' => 'ChartLine', 'selesai' => $progresPeriode['softComp']['selesai'], 'total' => $progresPeriode['softComp']['total'], 'satuan' => 'penilaian sudah selesai'],
+    ['label' => 'Hard Comp', 'ikon' => 'FilePen', 'selesai' => $progresPeriode['hardComp']['selesai'], 'total' => $progresPeriode['hardComp']['total'], 'satuan' => 'sesi ujian sudah selesai'],
+];
+@endphp
+<section class="mb-6">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-md p-5"
+         x-data="{ show: false }" x-init="setTimeout(() => show = true, 0)" x-show="show"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0 translate-y-2"
+         x-transition:enter-end="opacity-100 translate-y-0"
+         x-cloak>
+        <h2 class="font-semibold text-slate-900 mb-4">Progres Periode {{ $periode }}</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            @foreach($barisProgres as $b)
+            @php $persen = $b['total'] > 0 ? round(($b['selesai'] / $b['total']) * 100) : 0; @endphp
+            <div>
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="ikon-stat text-teal-600" data-ikon="{{ $b['ikon'] }}"></span>
+                    <span class="text-sm font-semibold text-slate-700">{{ $b['label'] }}</span>
+                </div>
+                <div class="wizard-progress-track mb-2"><div class="wizard-progress-fill" style="width:{{ $persen }}%"></div></div>
+                <p class="text-xs text-slate-500">
+                    <span class="font-semibold text-slate-700 tabular-nums">{{ $b['selesai'] }}/{{ $b['total'] }}</span>
+                    {{ $b['satuan'] }} ({{ $persen }}%)
+                </p>
+            </div>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
+
 <section class="mb-10">
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         @if(auth()->user()->hasRole('admin'))
@@ -196,7 +232,7 @@ $menuUtamaAdmin = [
     ['route' => 'laporan.nilai-pak.index', 'title' => 'Penilaian Gabungan (PAK)', 'desc' => 'Nilai akhir kinerja: KPI Individu (70%) + Soft Comp (20%) + Hard Comp (10%), skala 0-4.', 'ikon' => 'Trophy'],
 ];
 $menuAssignment = [
-    ['route' => 'master-data.index', 'title' => 'Master Data', 'desc' => 'Pegawai & Jabatan, Assignment Atasan-Karyawan, Relasi Kenal Karyawan, Assignment Soft Comp, Reset, dan Setting.', 'ikon' => 'Database'],
+    ['route' => 'master-data.index', 'title' => 'Master Data', 'desc' => 'Kelola data pegawai, penetapan atasan, relasi kenal karyawan, dan pengaturan sistem.', 'ikon' => 'Database'],
 ];
 @endphp
 
