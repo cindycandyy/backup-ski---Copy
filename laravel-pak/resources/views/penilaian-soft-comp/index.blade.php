@@ -3,28 +3,26 @@
 @section('title', 'Status Tugas Penilaian Soft Comp - PAK Laravel')
 
 @section('page-title', 'Soft Comp')
-@section('page-subtitle', 'Daftar rekan kerja yang harus Anda nilai untuk penilaian Soft Competency periode ini -- klik "Lakukan Penilaian" untuk mengisi atau melanjutkan.')
+@section('page-subtitle', 'Daftar rekan kerja yang harus Anda nilai untuk penilaian Soft Competency periode ini. Klik "Lakukan Penilaian" untuk mengisi atau melanjutkan.')
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection
 
 @section('content')
-<div class="card">
-    <div class="card-body">
-        <div class="flex flex-wrap items-end gap-3 mb-5">
-            <div>
-                <label class="form-label">Periode</label>
-                <input class="form-input w-32" id="cariPeriode" type="number" value="{{ now()->year }}">
-            </div>
-            <div>
-                <button type="button" class="btn-primary" onclick="loadTugas();">Cari</button>
-            </div>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md p-5">
+    <div class="flex flex-wrap items-end gap-3 mb-5">
+        <div>
+            <label class="form-label">Periode</label>
+            <input class="form-input w-32" id="cariPeriode" type="number" value="{{ now()->year }}">
         </div>
-        <div id="pesanHalaman" class="mb-3"></div>
-        <div id="kontrolTugas"></div>
-        <div id="bodyTugas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        <div id="navTugas"></div>
+        <div>
+            <button type="button" class="btn-primary" onclick="loadTugas();">Cari</button>
+        </div>
     </div>
+    <div id="pesanHalaman" class="mb-3"></div>
+    <div id="kontrolTugas"></div>
+    <div id="bodyTugas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <div id="navTugas"></div>
 </div>
 @endsection
 
@@ -53,6 +51,13 @@ function statusBadge(t){
     return '<span class="badge-info">Siap Dinilai</span>';
 }
 
+/* Tepi kiri kartu tugas -- amber utk yang sedang dikerjakan (butuh dilanjutkan),
+   selebihnya netral. Konsisten dgn pola tepi status di halaman KPI/dashboard. */
+function warnaTepiTugas(t){
+    if(t.tersimpan !== 'y' && t.idpenilaian) return 'border-l-amber-400';
+    return 'border-l-transparent';
+}
+
 const tabelTugas = pakTabel({
     body: 'bodyTugas',
     kontrol: 'kontrolTugas',
@@ -64,7 +69,7 @@ const tabelTugas = pakTabel({
     },
     baris: function(t){
         var div = document.createElement('div');
-        div.className = 'card p-5 flex flex-col gap-3';
+        div.className = 'bg-white rounded-2xl border border-slate-200 shadow-md border-l-4 ' + warnaTepiTugas(t) + ' p-5 flex flex-col gap-3 transition-all duration-200 hover:shadow-lg';
 
         var aksiHtml = '';
         if(t.tersimpan === 'y'){

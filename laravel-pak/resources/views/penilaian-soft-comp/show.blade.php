@@ -3,12 +3,12 @@
 @section('title', 'Isi Penilaian Soft Comp - PAK Laravel')
 
 @section('content')
-<div class="card">
-    <div class="card-header flex items-center justify-between">
-        <span>Isi Penilaian Soft Comp</span>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <span class="font-semibold text-slate-900">Isi Penilaian Soft Comp</span>
         <a href="{{ route('soft-comp.penilaian.index') }}" class="btn-secondary btn-sm">Kembali ke Daftar Tugas</a>
     </div>
-    <div class="card-body">
+    <div class="p-5">
         <div id="pesanHalaman" class="mb-3"></div>
 
         {{-- Header wizard: progress bar + "Soal N dari Total" + badge kategori aktif --}}

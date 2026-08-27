@@ -3,12 +3,12 @@
 @section('title', 'Kerjakan Ujian Hard Competency - PAK Laravel')
 
 @section('content')
-<div class="card">
-    <div class="card-header flex items-center justify-between">
-        <span>Kerjakan Ujian Hard Competency</span>
-        <span id="wizardTimer" class="font-mono text-base font-bold"></span>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <span class="font-semibold text-slate-900">Kerjakan Ujian Hard Competency</span>
+        <span id="wizardTimer" class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-sm font-bold tabular-nums"></span>
     </div>
-    <div class="card-body">
+    <div class="p-5">
         <div id="pesanHalaman" class="mb-3"></div>
 
         {{-- Header wizard: progress bar + "Soal N dari Total" --}}
@@ -96,18 +96,21 @@ function mulaiTimer(){
     timerHandle = setInterval(renderTimer, 1000);
 }
 
+const KELAS_TIMER_DASAR = 'inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-sm font-bold tabular-nums';
+
 function renderTimer(){
     var el = document.getElementById('wizardTimer');
     var sisaMs = waktuAkhir.getTime() - Date.now();
 
     if(sudahFinal){
-        el.textContent = '';
+        el.innerHTML = '';
+        el.className = KELAS_TIMER_DASAR;
         return;
     }
 
     if(sisaMs <= 0){
-        el.textContent = '00:00';
-        el.className = 'font-mono text-base font-bold text-rose-600';
+        el.innerHTML = pakIcon(LucideIcons.Clock, 14) + '<span>00:00</span>';
+        el.className = KELAS_TIMER_DASAR + ' bg-rose-100 text-rose-700';
         clearInterval(timerHandle);
         if(!sudahAutoSubmit){
             sudahAutoSubmit = true;
@@ -119,8 +122,9 @@ function renderTimer(){
     var totalDetik = Math.floor(sisaMs / 1000);
     var menit = String(Math.floor(totalDetik / 60)).padStart(2, '0');
     var detik = String(totalDetik % 60).padStart(2, '0');
-    el.textContent = menit + ':' + detik;
-    el.className = 'font-mono text-base font-bold' + (totalDetik <= 60 ? ' text-rose-600' : ' text-slate-700');
+    var kelasWarna = totalDetik <= 60 ? ' bg-rose-100 text-rose-700 animate-pulse' : (totalDetik <= 300 ? ' bg-amber-100 text-amber-700' : ' bg-slate-100 text-slate-700');
+    el.innerHTML = pakIcon(LucideIcons.Clock, 14) + '<span>' + menit + ':' + detik + '</span>';
+    el.className = KELAS_TIMER_DASAR + kelasWarna;
 }
 
 function autoSubmitWaktuHabis(){

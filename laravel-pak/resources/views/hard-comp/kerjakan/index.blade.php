@@ -9,29 +9,27 @@
 @endsection
 
 @section('content')
-<div class="card mb-6">
-    <div class="card-body">
-        @unless($terbuka)
-        <div class="alert bg-amber-50 border-amber-200 text-amber-800 mb-4">{{ $alasan }}</div>
-        @endunless
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md p-5 mb-6">
+    @unless($terbuka)
+    <div class="alert bg-amber-50 border-amber-200 text-amber-800 mb-4">{{ $alasan }}</div>
+    @endunless
 
-        <div id="pesanHalaman" class="mb-3"></div>
-        <div id="kontrolTugas"></div>
-        <div id="bodyTugas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        <div id="navTugas"></div>
-    </div>
+    <div id="pesanHalaman" class="mb-3"></div>
+    <div id="kontrolTugas"></div>
+    <div id="bodyTugas" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    <div id="navTugas"></div>
 </div>
 
-<div class="card">
-    <div class="card-header flex items-center justify-between">
-        <span>Tidak Bisa Ujian di Jam Normal?</span>
+<div class="bg-white rounded-2xl border border-slate-200 shadow-md">
+    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+        <span class="font-semibold text-slate-900">Tidak Bisa Ujian di Jam Normal?</span>
         <button type="button" class="btn-secondary btn-sm" onclick="bukaAjukan();">+ Ajukan Jam Khusus</button>
     </div>
-    <div class="card-body">
+    <div class="p-5">
         <p class="text-sm text-slate-500 mb-3">
-            Ajukan tanggal &amp; jam yang Anda inginkan, admin akan meninjau permintaan ini.
+            Ajukan tanggal dan jam yang Anda inginkan, admin akan meninjau permintaan ini.
             Kalau disetujui, Anda bisa mengerjakan ujian di luar jadwal normal khusus pada
-            tanggal &amp; jam yang disetujui.
+            tanggal dan jam yang disetujui.
         </p>
         <div id="pesanPermintaan" class="mb-3"></div>
         <div id="daftarPermintaanSaya" class="space-y-2"></div>
@@ -102,6 +100,13 @@ function statusBadge(t){
     return '<span class="badge-info">Belum Dikerjakan</span>';
 }
 
+/* Tepi kiri kartu ujian -- amber utk yang sedang dikerjakan (butuh dilanjutkan sebelum
+   waktu habis), selebihnya netral. Konsisten dgn pola tepi status di halaman lain. */
+function warnaTepiUjian(t){
+    if(t.status === 'proses') return 'border-l-amber-400';
+    return 'border-l-transparent';
+}
+
 const tabelTugas = pakTabel({
     body: 'bodyTugas',
     kontrol: 'kontrolTugas',
@@ -113,7 +118,7 @@ const tabelTugas = pakTabel({
     },
     baris: function(t){
         var div = document.createElement('div');
-        div.className = 'card p-5 flex flex-col gap-3';
+        div.className = 'bg-white rounded-2xl border border-slate-200 shadow-md border-l-4 ' + warnaTepiUjian(t) + ' p-5 flex flex-col gap-3 transition-all duration-200 hover:shadow-lg';
 
         var aksiHtml = '';
         if(t.status === 'disimpan'){
