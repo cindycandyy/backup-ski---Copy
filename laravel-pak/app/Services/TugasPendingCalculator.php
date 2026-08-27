@@ -40,7 +40,14 @@ class TugasPendingCalculator
             ->count();
     }
 
-    /** Jumlah usulan KPI Individu tim (Fase 1) yang menunggu persetujuan user ini sbg atasan langsung. */
+    /**
+     * Jumlah usulan KPI Individu yang menunggu persetujuan user ini sbg atasan -- baik
+     * gate 1 (atasan langsung anak buahnya sendiri, status menunggu_atasan) maupun gate 2
+     * (atasan dari atasan, status menunggu_atasan_2 milik anak buah dari anak buahnya).
+     * SINKRONKAN dengan AtasanKpiController::dataPending() (gate 1) dan
+     * AtasanKpiApprovalController::dataPendingAtasan2()/karyawanDalamRantaiSaya() (gate 2)
+     * kalau logic rantai berubah.
+     */
     public function menungguApprovalKpi(User $user, int $periode): int
     {
         if (! $user->hasRole('atasan')) {
@@ -48,11 +55,18 @@ class TugasPendingCalculator
         }
 
         $karyawanSaya = AtasanKaryawan::where('atasan_nik', $user->nik)->where('periode', $periode)->pluck('karyawan_nik');
-
-        return KpiIndividu::whereIn('karyawan_id', $karyawanSaya)
+        $gate1 = KpiIndividu::whereIn('karyawan_id', $karyawanSaya)
             ->where('periode', $periode)
             ->where('status_approval', 'menunggu_atasan')
             ->count();
+
+        $karyawanDariAnakBuah = AtasanKaryawan::whereIn('atasan_nik', $karyawanSaya)->where('periode', $periode)->pluck('karyawan_nik');
+        $gate2 = KpiIndividu::whereIn('karyawan_id', $karyawanDariAnakBuah)
+            ->where('periode', $periode)
+            ->where('status_approval', 'menunggu_atasan_2')
+            ->count();
+
+        return $gate1 + $gate2;
     }
 
     /** Jumlah pengajuan jam ujian Hard Comp yang menunggu approval admin. */

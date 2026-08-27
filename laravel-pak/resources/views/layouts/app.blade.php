@@ -16,6 +16,7 @@
             </a>
 
             <div class="flex items-center gap-3 text-sm shrink-0">
+                <a href="{{ route('panduan') }}" id="navPanduanIcon" class="text-slate-400 hover:text-slate-700 p-1.5" title="Cara pakai aplikasi ini"></a>
                 <span class="relative inline-flex">
                     <span id="navBellIcon" class="text-slate-400 hover:text-slate-700 cursor-default p-1.5"
                           title="{{ $jumlahTugasPending > 0 ? $jumlahTugasPending.' tugas menunggu Anda' : 'Tidak ada tugas yang menunggu' }}"></span>
@@ -33,7 +34,7 @@
                     @endif
                     <div class="text-right hidden sm:block">
                         <div class="font-semibold leading-tight">{{ auth()->user()->nama }}</div>
-                        <div class="text-slate-500 text-xs leading-tight capitalize">{{ auth()->user()->akses }}</div>
+                        <div class="text-slate-500 text-xs leading-tight">{{ auth()->user()->jabatan ?? 'Belum diatur' }}</div>
                     </div>
                 </a>
             </div>
@@ -43,6 +44,8 @@
         document.addEventListener('DOMContentLoaded', function () {
             var bell = document.getElementById('navBellIcon');
             if (bell) bell.innerHTML = pakIcon(LucideIcons.Bell);
+            var panduan = document.getElementById('navPanduanIcon');
+            if (panduan) panduan.innerHTML = pakIcon(LucideIcons.HelpCircle);
             var searchIcon = document.getElementById('navSearchIcon');
             if (searchIcon) searchIcon.innerHTML = pakIcon(LucideIcons.Search);
         });

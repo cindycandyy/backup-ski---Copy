@@ -45,8 +45,14 @@ class AtasanKaryawanController extends Controller
 
     public function getOpsiAtasan(): JsonResponse
     {
+        // Dropdown "karyawan" (sisi yang DINILAI) HARUS tetap mencakup akses='atasan' --
+        // struktur organisasi berjenjang: seorang atasan (mis. SVP) bisa jadi karyawan dari
+        // atasan yang lebih tinggi (mis. Direktur). Kalau difilter hanya akses='user',
+        // atasan yang juga anak buah orang lain hilang dari opsi ini & tidak bisa lagi
+        // di-assign/diedit sebagai karyawan lewat dropdown (lihat kasus akses='atasan'
+        // yang sempat memutus akses fitur individu juga -- pola bug yang sama).
         $atasan = User::where('akses', 'atasan')->where('aktif', true)->orderBy('nama')->get(['nik', 'nama']);
-        $karyawan = User::where('akses', 'user')->where('aktif', true)->orderBy('nama')->get(['nik', 'nama']);
+        $karyawan = User::whereIn('akses', ['user', 'atasan'])->where('aktif', true)->orderBy('nama')->get(['nik', 'nama']);
 
         return response()->json([
             'pesan' => 'berhasil',

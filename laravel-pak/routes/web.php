@@ -50,6 +50,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 
+    Route::view('/panduan', 'panduan.index')->name('panduan');
+
     // Modul KPI Individu -- Fase 1 pilot (role user, sama seperti sistem lama). SKI Karyawan
     // (modul review 360 lama) sudah dihapus, digantikan sepenuhnya oleh KPI Individu ini.
     // throttle:30,1 -- batasi submit/upload berulang (double-klik, script otomatis), longgar
