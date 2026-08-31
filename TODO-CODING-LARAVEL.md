@@ -1044,7 +1044,31 @@ silang: NIK TP09215/TP97192 & KPI "On Time Delivery Supply" bobotnya identik ant
 data yang sudah diimport). File ini murni laporan visual "siapa nurunin KPI ke siapa" untuk
 dokumentasi cascading korporat, bukan sumber data tambahan.
 
-**Semua 4 file Excel sudah selesai diproses — tidak ada lagi yang tertunda dari sesi ini.**
+**Susulan (31 Agustus 2026, file terpisah `FINAL 02. Formulir KPI Individu - SPI (1) (1) (1).xlsx`):**
+Departemen Satuan Pengawas Internal — 5 dari 6 orang ternyata SUDAH pernah diimport sebelumnya
+(idempotent, otomatis di-skip). 1 orang yang belum: **Erfan Sucahyo Lukito (NIK `2115300`,
+SVP Satuan Pengawas Internal)** — 20 KPI, bobot 100%, sekarang sudah masuk.
+
+Ditemukan 2 hal teknis dari kasus ini, keduanya sudah ditangani di command:
+1. Sheet `Form ESL` menggabung "Nama / NIK" dlm 1 sel C4 (`": Erfan Sucahyo Lukito / T 2115300"`)
+   padahal format sheet-nya `section` (spt Administrasi Keuangan yg biasanya C4/D4 terpisah).
+   Command sekarang punya fallback: kalau D4 kosong tapi C4 mengandung `/`, otomatis pecah dari
+   situ (lihat `parseSheet()`).
+2. NIK Erfan ditulis `"T 2115300"` di Excel (prefix huruf T + spasi), sedangkan NIK-nya di
+   database (dipakai luas, 5 relasi `atasan_karyawan`) adalah `"2115300"` (murni angka, tanpa
+   T). **Dicek dulu apakah prefix T itu valid** — ternyata ADA 2 user lain di sistem dgn pola
+   NIK serupa (`T484823` Sigit Pribadi/Direktur Keuangan, `T434800` Widodo Heru
+   Sulistyo/Direktur Utama), jadi bukan mustahil. Tapi user MENGKONFIRMASI tidak yakin NIK asli
+   Erfan yang benar, jadi **NIK di database dibiarkan `2115300` apa adanya** (tidak diubah jadi
+   `T2115300`), Excel-nya diimport pakai `--nik-override="Form ESL=2115300"` supaya cocok dgn
+   data existing. **Kalau nanti ada info pasti dari HR bahwa NIK asli Erfan seharusnya
+   `T2115300`**, perlu migrasi NIK hati-hati (update `users.nik` + semua baris
+   `atasan_karyawan.atasan_nik`/`karyawan_nik` yg mereferensikan `2115300` + `kpi_individu.karyawan_id`
+   yg baru diimport) — BUKAN sekadar ganti 1 kolom, karena NIK dipakai sbg kunci logis di
+   banyak tabel tanpa foreign key formal.
+
+**Semua 4 file Excel awal + file susulan SPI sudah selesai diproses (864 baris KPI, 43 karyawan
+unik, semua total bobot tepat 100%) — tidak ada lagi yang tertunda dari sesi ini.**
 
 **Keputusan mapping yang dikonfirmasi user, dipakai sebagai acuan kalau lanjut ke file lain:**
 - `tipe_validitas` = `DOKUMEN` untuk SEMUA baris (semua KPI dinilai dari dokumen/evidence yang
