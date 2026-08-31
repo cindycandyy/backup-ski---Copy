@@ -277,8 +277,8 @@ const tabelPegawai = pakTabel({
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';
         aksi.append(
-            pakTombolIkon('edit', 'Edit',function(){ bukaEditPegawai(p); }),
-            pakTombolIkon('hapus', 'Hapus',function(){ hapusPegawai(p.id); })
+            pakTombolIkon('edit', 'Edit',function(){ bukaEditPegawai(p); }, 'Edit'),
+            pakTombolIkon('hapus', 'Hapus',function(){ hapusPegawai(p.id); }, 'Hapus')
         );
         return tr;
     },
@@ -407,8 +407,8 @@ const tabelJabatan = pakTabel({
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';
         aksi.append(
-            pakTombolIkon('edit', 'Edit',function(){ bukaEditJabatan(j); }),
-            pakTombolIkon('hapus', 'Hapus',function(){ hapusJabatan(j.id); })
+            pakTombolIkon('edit', 'Edit',function(){ bukaEditJabatan(j); }, 'Edit'),
+            pakTombolIkon('hapus', 'Hapus',function(){ hapusJabatan(j.id); }, 'Hapus')
         );
         return tr;
     },

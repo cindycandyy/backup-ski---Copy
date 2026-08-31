@@ -169,6 +169,21 @@ function tampilkanPratinjau(jumlah){
 
 function lakukanReset(){
     kosongkanPesan('pesanHalaman');
+
+    if(!document.getElementById('f_konfirmasi').checked){
+        tampilkanError('pesanHalaman', 'Centang dulu kotak persetujuan sebelum menghapus.');
+        return;
+    }
+
+    var jumlah = document.getElementById('jumlahPratinjau').textContent;
+    pakKonfirmasi(
+        'Anda akan menghapus ' + jumlah + ' data penilaian secara PERMANEN. Data yang sudah dihapus tidak bisa dikembalikan. Lanjutkan?',
+        eksekusiReset,
+        { judul: 'Konfirmasi Reset Penilaian', labelSetuju: 'Ya, Hapus Permanen', gaya: 'btn-danger' }
+    );
+}
+
+function eksekusiReset(){
     var body = new URLSearchParams();
     body.append('periode', document.getElementById('f_periode').value);
     body.append('departemen_id', document.getElementById('f_departemen_id').value);

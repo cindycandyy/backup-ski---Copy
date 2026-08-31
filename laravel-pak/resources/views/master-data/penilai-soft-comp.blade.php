@@ -141,8 +141,8 @@ const tabelPenilai = pakTabel({
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';
         aksi.append(
-            pakTombolIkon('edit', 'Edit', function(){ bukaEdit(p); }),
-            pakTombolIkon('hapus', 'Hapus', function(){ hapusPenilai(p.id); })
+            pakTombolIkon('edit', 'Edit', function(){ bukaEdit(p); }, 'Edit'),
+            pakTombolIkon('hapus', 'Hapus', function(){ hapusPenilai(p.id); }, 'Hapus')
         );
         return tr;
     },

@@ -225,8 +225,8 @@ const tabelSoal = pakTabel({
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';
         aksi.append(
-            pakTombolIkon('edit', 'Edit', function(){ bukaEditSoal(s); }),
-            pakTombolIkon('hapus', 'Hapus', function(){ hapusSoal(s.id); })
+            pakTombolIkon('edit', 'Edit', function(){ bukaEditSoal(s); }, 'Edit'),
+            pakTombolIkon('hapus', 'Hapus', function(){ hapusSoal(s.id); }, 'Hapus')
         );
         return tr;
     },
@@ -249,7 +249,7 @@ function barisJawaban(teks, nilai){
     wrap.querySelector('.j-teks').value = teks || '';
     wrap.querySelector('.j-nilai').value = (nilai === undefined || nilai === null) ? 0 : nilai;
 
-    var hapus = pakTombolIkon('hapus', 'Hapus pilihan', function(){ wrap.remove(); });
+    var hapus = pakTombolIkon('hapus', 'Hapus pilihan', function(){ wrap.remove(); }, 'Hapus');
     hapus.classList.add('mt-1');
     wrap.append(hapus);
     return wrap;
@@ -393,9 +393,9 @@ const tabelTipe = pakTabel({
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';
         aksi.append(
-            pakTombolIkon('lihat', 'Preview Soal', function(){ bukaPreviewTipe(t); }),
-            pakTombolIkon('edit', 'Edit', function(){ bukaEditTipe(t); }),
-            pakTombolIkon('hapus', 'Hapus', function(){ hapusTipe(t.id); })
+            pakTombolIkon('lihat', 'Preview Soal', function(){ bukaPreviewTipe(t); }, 'Preview'),
+            pakTombolIkon('edit', 'Edit', function(){ bukaEditTipe(t); }, 'Edit'),
+            pakTombolIkon('hapus', 'Hapus', function(){ hapusTipe(t.id); }, 'Hapus')
         );
         return tr;
     },

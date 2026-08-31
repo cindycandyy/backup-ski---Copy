@@ -29,12 +29,23 @@ class AppServiceProvider extends ServiceProvider
             $user = auth()->user();
             $jumlah = 0;
 
+            $badgeKpi = 0;
+            $badgeHardComp = 0;
+
             if ($user) {
                 $periode = (int) Setting::get('periode_aktif', (string) now()->year);
-                $jumlah = app(TugasPendingCalculator::class)->totalPending($user, $periode);
+                $calculator = app(TugasPendingCalculator::class);
+                $jumlah = $calculator->totalPending($user, $periode);
+
+                // Badge per-menu sidebar admin -- reuse method yang sama dgn totalPending()
+                // supaya definisi "pending" tetap satu sumber.
+                $badgeKpi = $calculator->menungguApprovalKpiAdmin($user, $periode);
+                $badgeHardComp = $calculator->menungguApprovalPermintaanWaktuHard($user);
             }
 
             $view->with('jumlahTugasPending', $jumlah);
+            $view->with('sidebarBadgeKpi', $badgeKpi);
+            $view->with('sidebarBadgeHardComp', $badgeHardComp);
         });
     }
 }

@@ -346,8 +346,8 @@ const tabelTipe = pakTabel({
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';
         aksi.append(
-            pakTombolIkon('edit', 'Edit', function(){ bukaEditTipe(t); }),
-            pakTombolIkon('hapus', 'Hapus', function(){ hapusTipe(t.id); })
+            pakTombolIkon('edit', 'Edit', function(){ bukaEditTipe(t); }, 'Edit'),
+            pakTombolIkon('hapus', 'Hapus', function(){ hapusTipe(t.id); }, 'Hapus')
         );
         return tr;
     },

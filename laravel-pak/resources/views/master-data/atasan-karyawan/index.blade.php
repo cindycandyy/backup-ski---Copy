@@ -115,7 +115,7 @@ const tabelAssignment = pakTabel({
             '<td></td>';
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';
-        aksi.appendChild(pakTombolIkon('hapus', 'Hapus', function(){ hapusAssignment(a.id); }));
+        aksi.appendChild(pakTombolIkon('hapus', 'Hapus', function(){ hapusAssignment(a.id); }, 'Hapus'));
         return tr;
     },
 });

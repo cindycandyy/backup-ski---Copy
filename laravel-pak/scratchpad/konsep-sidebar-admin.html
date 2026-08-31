@@ -1,0 +1,353 @@
+<!doctype html>
+<title>Konsep Sidebar Admin</title>
+<meta charset="utf-8">
+<style>
+:root{
+  --bg:#f8fafc; --surface:#ffffff; --border:#e2e8f0; --border-soft:#eef2f6;
+  --text:#0f172a; --text-mut:#64748b; --text-faint:#94a3b8;
+  --accent:#0d9488; --accent-ink:#0f766e; --accent-bg:#f0fdfa; --accent-bg2:#ccfbf1;
+  --amber:#d97706; --amber-bg:#fffbeb;
+  --shadow:0 4px 14px -4px rgb(15 23 42 / 0.08);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,"Segoe UI",Inter,sans-serif;-webkit-font-smoothing:antialiased}
+
+.wrap{max-width:1240px;margin:0 auto;padding:28px 24px 80px}
+.intro{max-width:760px;margin:0 auto 36px;text-align:center}
+.intro .eyebrow{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--accent-ink);margin-bottom:8px}
+.intro h1{font-size:26px;font-weight:800;margin:0 0 10px;letter-spacing:-.01em}
+.intro p{color:var(--text-mut);margin:0;font-size:14.5px}
+
+.tabs{display:flex;justify-content:center;gap:6px;margin:22px 0 28px;flex-wrap:wrap}
+.tab{border:1px solid var(--border);background:var(--surface);color:var(--text-mut);font:inherit;font-weight:600;font-size:13px;padding:8px 16px;border-radius:999px;cursor:pointer;transition:.15s}
+.tab:hover{border-color:#cbd5e1;color:var(--text)}
+.tab[aria-selected="true"]{background:var(--text);border-color:var(--text);color:#fff}
+
+.panel{display:none}
+.panel.active{display:block}
+
+/* ---- device frame ---- */
+.frame{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.frame-label{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border-soft);background:#fbfcfd}
+.dots{display:flex;gap:5px}
+.dots span{width:8px;height:8px;border-radius:50%;background:#e2e8f0}
+.frame-label b{font-size:12px;color:var(--text-mut);font-weight:600}
+
+/* ===== BEFORE screen ===== */
+.before-body{padding:22px 24px;background:var(--bg)}
+.before-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.before-top .greet{font-size:17px;font-weight:800}
+.before-top .sub{color:var(--text-mut);font-size:12.5px;margin-top:2px}
+.pill{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:11.5px;color:var(--text-mut)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.mini-stat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px}
+.mini-stat .ic{width:22px;height:22px;border-radius:6px;background:#f1f5f9;margin-bottom:8px}
+.mini-stat .lbl{font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text-faint)}
+.mini-stat .val{font-size:19px;font-weight:800;margin-top:2px}
+.sec-label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint);margin:16px 0 8px}
+.menu-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mcard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px;position:relative}
+.mcard .ic{width:28px;height:28px;border-radius:7px;background:var(--accent-bg);margin-bottom:8px}
+.mcard .t{font-size:12.5px;font-weight:700}
+.mcard .d{font-size:10.5px;color:var(--text-mut);margin-top:3px;line-height:1.4}
+.count-flag{position:absolute;top:14px;right:14px;background:#fee2e2;color:#b91c1c;font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid #fecaca}
+
+.diagnosis{display:flex;gap:10px;margin-top:18px;padding:12px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;font-size:12px;color:#991b1b}
+.diagnosis b{display:block;font-size:11px;margin-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
+
+/* ===== AFTER screen: sidebar layout ===== */
+.after-shell{display:flex;min-height:560px}
+.side{width:224px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border-soft);padding:16px 12px;display:flex;flex-direction:column}
+.side-brand{display:flex;align-items:center;gap:8px;padding:6px 8px 18px;font-weight:800;font-size:14px}
+.side-brand .badge{width:28px;height:28px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800}
+.nav-group-label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-faint);padding:10px 10px 6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;font-size:13px;font-weight:600;color:var(--text-mut);cursor:pointer;position:relative;transition:.12s}
+.nav-item .ic{width:17px;height:17px;border-radius:5px;background:#e2e8f0;flex-shrink:0}
+.nav-item:hover{background:#f1f5f9;color:var(--text)}
+.nav-item.on{background:var(--accent-bg);color:var(--accent-ink)}
+.nav-item.on .ic{background:var(--accent-bg2)}
+.nav-item .cnt{margin-left:auto;background:#fee2e2;color:#b91c1c;font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px}
+.side-foot{margin-top:auto;display:flex;align-items:center;gap:9px;padding:10px;border-top:1px solid var(--border-soft)}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.side-foot .who{font-size:11.5px}
+.side-foot .who b{display:block;font-size:12.5px}
+
+.main{flex:1;padding:22px 26px;background:var(--bg);min-width:0}
+.main-head{margin-bottom:18px}
+.main-head h2{margin:0;font-size:17px;font-weight:800}
+.main-head p{margin:3px 0 0;color:var(--text-mut);font-size:12.5px}
+
+.approve{display:flex;gap:10px;align-items:flex-start;background:var(--amber-bg);border:1px solid #fde68a;border-radius:12px;padding:13px 15px;margin-bottom:16px}
+.approve .ic{width:22px;height:22px;border-radius:6px;background:#fef3c7;flex-shrink:0}
+.approve b{font-size:12.5px;display:block}
+.approve span{font-size:11.5px;color:#92400e}
+
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px}
+.stat-row .mini-stat .val{font-size:20px}
+
+.diagnosis.good{background:var(--accent-bg);border-color:#99f6e4;color:var(--accent-ink);margin-top:18px}
+
+/* content variants for different tabs of the AFTER frame */
+.crumb{font-size:11px;color:var(--text-faint);margin-bottom:6px}
+.subnav{display:flex;gap:6px;margin-bottom:16px;flex-wrap:wrap}
+.subnav span{font-size:11.5px;font-weight:600;color:var(--text-mut);border:1px solid var(--border);background:var(--surface);padding:6px 11px;border-radius:999px}
+.subnav span.cur{background:var(--text);border-color:var(--text);color:#fff}
+.table-mock{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface)}
+.table-mock .row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:8px;padding:10px 14px;font-size:12px;border-bottom:1px solid var(--border-soft)}
+.table-mock .row:last-child{border-bottom:none}
+.table-mock .row.head{background:#fbfcfd;font-weight:700;color:var(--text-faint);font-size:10.5px;text-transform:uppercase;letter-spacing:.04em}
+.dot-status{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.dot-status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.dot-status.done::before{background:var(--accent)}
+
+/* annotations */
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.note{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.note .n{font-size:10px;font-weight:800;color:var(--accent-ink);letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px}
+.note p{margin:0;font-size:12.5px;color:var(--text-mut);line-height:1.55}
+
+/* multi-page content inside the AFTER frame */
+.hint{font-size:11px;color:var(--text-faint);text-align:center;margin-top:10px}
+.page{display:none}
+.page.active{display:block}
+.kpi-list .row{grid-template-columns:2fr 1fr 1fr 1.4fr}
+.hc-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.hc-cards .mcard .t{font-size:13px}
+.pak-score{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+.pak-score .big{font-size:34px;font-weight:800;line-height:1}
+.pak-score .of{font-size:13px;color:var(--text-faint)}
+.pak-bars{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.pak-bars .b-row{display:flex;align-items:center;gap:10px;font-size:11.5px}
+.pak-bars .b-row .lbl{width:110px;color:var(--text-mut);flex-shrink:0}
+.pak-bars .track{flex:1;height:7px;border-radius:99px;background:var(--border-soft);overflow:hidden}
+.pak-bars .fill{height:100%;border-radius:99px;background:var(--accent)}
+.pak-bars .pct{width:34px;text-align:right;font-weight:700;color:var(--text)}
+.md-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.md-grid .mcard .ic{background:#eef2f6}
+
+@media (max-width:760px){
+  .grid3,.menu-grid,.stat-row{grid-template-columns:1fr 1fr}
+  .after-shell{flex-direction:column}
+  .side{width:auto;flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--border-soft)}
+  .side-foot{display:none}
+  .notes{grid-template-columns:1fr}
+}
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <div class="eyebrow">Konsep &middot; Dashboard Admin</div>
+    <h1>Dari grid menu ke sidebar</h1>
+    <p>Masukan: tampilan sekarang terlalu banyak kotak dan menu sekaligus terlihat semua. Dua tab di bawah membandingkan tampilan sekarang vs. konsep sidebar &mdash; menu pindah ke panel kiri yang tetap, konten utama jadi lebih lega.</p>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" data-tab="before" aria-selected="true">Sekarang</button>
+    <button class="tab" data-tab="after" aria-selected="false">Konsep sidebar</button>
+  </div>
+
+  <!-- ============ BEFORE ============ -->
+  <div class="panel active" id="panel-before">
+    <div class="frame">
+      <div class="frame-label"><div class="dots"><span></span><span></span><span></span></div><b>dashboard.blade.php &mdash; tampilan sekarang</b></div>
+      <div class="before-body">
+        <div class="before-top">
+          <div><div class="greet">Selamat datang, Cindy</div><div class="sub">Admin, Departemen SDM &amp; Tata Kelola</div></div>
+          <div class="pill">Periode 2026 &middot; 122 hari tersisa</div>
+        </div>
+
+        <div class="grid3">
+          <div class="mini-stat"><div class="ic"></div><div class="lbl">Karyawan aktif</div><div class="val">43</div></div>
+          <div class="mini-stat"><div class="ic"></div><div class="lbl">KPI menunggu</div><div class="val">7</div></div>
+          <div class="mini-stat"><div class="ic"></div><div class="lbl">Jam ujian menunggu</div><div class="val">2</div></div>
+        </div>
+
+        <div class="sec-label">Progres Periode</div>
+        <div class="grid3">
+          <div class="mini-stat"><div class="lbl">KPI Individu</div><div class="val" style="font-size:14px">31/43</div></div>
+          <div class="mini-stat"><div class="lbl">Soft Comp</div><div class="val" style="font-size:14px">18/43</div></div>
+          <div class="mini-stat"><div class="lbl">Hard Comp</div><div class="val" style="font-size:14px">40/43</div></div>
+        </div>
+
+        <div class="sec-label">Modul Utama</div>
+        <div class="menu-grid">
+          <div class="mcard"><div class="ic"></div><div class="t">KPI</div><div class="d">Rekap, approve, atur target KPI Individu.</div></div>
+          <div class="mcard"><div class="ic"></div><div class="t">Soft Comp</div><div class="d">Soal, standar, status penilaian.</div></div>
+          <div class="mcard"><div class="ic"></div><div class="t">HardComp</div><div class="d">Set soal, jadwal, hasil nilai.</div></div>
+          <div class="mcard"><div class="ic"></div><div class="t">Penilaian Gabungan (PAK)</div><div class="d">Nilai akhir KPI + Soft Comp + Hard Comp.</div></div>
+        </div>
+
+        <div class="sec-label">Data &amp; Pengaturan</div>
+        <div class="menu-grid" style="grid-template-columns:repeat(4,1fr)">
+          <div class="mcard"><div class="ic"></div><div class="t">Master Data</div><div class="d">Pegawai, atasan, relasi, pengaturan.</div></div>
+        </div>
+
+        <div class="diagnosis">
+          <div>
+            <b>Yang ditandai user</b>
+            3 tingkat kartu (stat, progres, menu) tampil sekaligus di satu halaman &mdash; semua "kotak" bersaing dapat perhatian, dan modul yang sama (KPI, Soft Comp, dst) berulang di beberapa tempat.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ AFTER ============ -->
+  <div class="panel" id="panel-after">
+    <div class="frame">
+      <div class="frame-label"><div class="dots"><span></span><span></span><span></span></div><b>Konsep &mdash; sidebar navigasi</b></div>
+      <div class="after-shell">
+        <aside class="side">
+          <div class="side-brand"><span class="badge">PAK</span> Penilaian</div>
+          <div class="nav-group-label">Menu</div>
+          <div class="nav-item on" data-page="dashboard"><span class="ic"></span> Dashboard</div>
+          <div class="nav-item" data-page="kpi"><span class="ic"></span> KPI <span class="cnt">7</span></div>
+          <div class="nav-item" data-page="softcomp"><span class="ic"></span> Soft Comp</div>
+          <div class="nav-item" data-page="hardcomp"><span class="ic"></span> HardComp <span class="cnt">2</span></div>
+          <div class="nav-item" data-page="pak"><span class="ic"></span> Penilaian Gabungan</div>
+          <div class="nav-group-label">Data</div>
+          <div class="nav-item" data-page="masterdata"><span class="ic"></span> Master Data</div>
+          <div class="side-foot"><span class="avatar">C</span><div class="who"><b>Cindy</b>Admin SDM</div></div>
+        </aside>
+
+        <main class="main">
+          <!-- ---- Dashboard ---- -->
+          <div class="page active" id="page-dashboard">
+            <div class="main-head">
+              <h2>Selamat datang, Cindy</h2>
+              <p>Admin, Departemen SDM &amp; Tata Kelola &middot; Periode 2026 &middot; 122 hari tersisa</p>
+            </div>
+
+            <div class="approve">
+              <div class="ic"></div>
+              <div><b>9 tugas menunggu tindakan Anda</b><span>7 KPI perlu approval final &middot; 2 pengajuan jam ujian menunggu persetujuan</span></div>
+            </div>
+
+            <div class="sec-label" style="margin-top:0">Progres Periode 2026</div>
+            <div class="stat-row">
+              <div class="mini-stat"><div class="lbl">KPI Individu</div><div class="val">31/43</div></div>
+              <div class="mini-stat"><div class="lbl">Soft Comp</div><div class="val">18/43</div></div>
+              <div class="mini-stat"><div class="lbl">Hard Comp</div><div class="val">40/43</div></div>
+            </div>
+
+            <div class="diagnosis good">
+              <div>
+                <b>Yang berubah</b>
+                Modul utama (KPI, Soft Comp, HardComp, PAK, Master Data) pindah permanen ke sidebar kiri &mdash; tidak lagi jadi kartu besar di badan halaman. Isi halaman fokus ke satu hal: ringkasan &amp; hal yang perlu ditindak hari ini.
+              </div>
+            </div>
+          </div>
+
+          <!-- ---- KPI ---- -->
+          <div class="page" id="page-kpi">
+            <div class="crumb">Menu &rsaquo; KPI</div>
+            <div class="main-head">
+              <h2>KPI Individu</h2>
+              <p>Rekap, approve, dan pantau progres KPI Individu tiap karyawan.</p>
+            </div>
+            <div class="subnav"><span class="cur">Menunggu approval &middot; 7</span><span>Sudah disetujui</span><span>Atur target</span></div>
+            <div class="table-mock kpi-list">
+              <div class="row head"><span>Karyawan</span><span>Departemen</span><span>Bobot</span><span>Status</span></div>
+              <div class="row"><span>Dwi Lestari</span><span>Adm. Keuangan</span><span>100%</span><span class="dot-status">Menunggu approval</span></div>
+              <div class="row"><span>Rangga P.</span><span>Logistik</span><span>100%</span><span class="dot-status">Menunggu approval</span></div>
+              <div class="row"><span>Erfan S.</span><span>SPI</span><span>100%</span><span class="dot-status done">Disetujui</span></div>
+              <div class="row"><span>Nadia R.</span><span>Komersial</span><span>85%</span><span class="dot-status">Menunggu approval</span></div>
+            </div>
+          </div>
+
+          <!-- ---- Soft Comp ---- -->
+          <div class="page" id="page-softcomp">
+            <div class="crumb">Menu &rsaquo; Soft Comp</div>
+            <div class="main-head">
+              <h2>Soft Comp</h2>
+              <p>Soal &amp; kategori, standar, status penilaian, dan hasil akhir Soft Comp.</p>
+            </div>
+            <div class="subnav"><span class="cur">Status penilaian</span><span>Bank soal</span><span>Standar nilai</span></div>
+            <div class="table-mock">
+              <div class="row head"><span>Karyawan</span><span>Penilai</span><span>Progres</span><span>Status</span></div>
+              <div class="row"><span>Dwi Lestari</span><span>2 dari 3</span><span>67%</span><span class="dot-status">Berjalan</span></div>
+              <div class="row"><span>Rangga P.</span><span>3 dari 3</span><span>100%</span><span class="dot-status done">Selesai</span></div>
+              <div class="row"><span>Nadia R.</span><span>1 dari 3</span><span>33%</span><span class="dot-status">Berjalan</span></div>
+            </div>
+          </div>
+
+          <!-- ---- HardComp ---- -->
+          <div class="page" id="page-hardcomp">
+            <div class="crumb">Menu &rsaquo; HardComp</div>
+            <div class="main-head">
+              <h2>HardComp</h2>
+              <p>Kelola set soal ujian, jadwal pengerjaan, status, dan hasil nilai.</p>
+            </div>
+            <div class="approve">
+              <div class="ic"></div>
+              <div><b>2 pengajuan jam ujian menunggu persetujuan</b><span>Karyawan mengajukan jam di luar jadwal normal 08.00&ndash;16.00</span></div>
+            </div>
+            <div class="hc-cards">
+              <div class="mcard"><div class="ic"></div><div class="t">Set Soal</div><div class="d">12 set aktif periode ini.</div></div>
+              <div class="mcard"><div class="ic"></div><div class="t">Jadwal Ujian</div><div class="d">08.00&ndash;16.00 &middot; 15 menit/set.</div></div>
+              <div class="mcard"><div class="ic"></div><div class="t">Hasil Nilai</div><div class="d">40 dari 43 karyawan selesai.</div></div>
+            </div>
+          </div>
+
+          <!-- ---- Penilaian Gabungan ---- -->
+          <div class="page" id="page-pak">
+            <div class="crumb">Menu &rsaquo; Penilaian Gabungan</div>
+            <div class="main-head">
+              <h2>Penilaian Gabungan (PAK)</h2>
+              <p>Nilai akhir kinerja: KPI Individu (70%) + Soft Comp (20%) + Hard Comp (10%), skala 0&ndash;4.</p>
+            </div>
+            <div class="mini-stat" style="padding:16px 18px;max-width:280px">
+              <div class="lbl">Rata-rata PAK periode 2026</div>
+              <div class="pak-score"><span class="big">3.24</span><span class="of">/ 4.00</span></div>
+              <div class="pak-bars">
+                <div class="b-row"><span class="lbl">KPI (70%)</span><div class="track"><div class="fill" style="width:81%"></div></div><span class="pct">3.3</span></div>
+                <div class="b-row"><span class="lbl">Soft Comp (20%)</span><div class="track"><div class="fill" style="width:73%"></div></div><span class="pct">2.9</span></div>
+                <div class="b-row"><span class="lbl">Hard Comp (10%)</span><div class="track"><div class="fill" style="width:88%"></div></div><span class="pct">3.5</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ---- Master Data ---- -->
+          <div class="page" id="page-masterdata">
+            <div class="crumb">Data &rsaquo; Master Data</div>
+            <div class="main-head">
+              <h2>Master Data</h2>
+              <p>Kelola data pegawai, penetapan atasan, relasi kenal karyawan, dan pengaturan sistem.</p>
+            </div>
+            <div class="md-grid">
+              <div class="mcard"><div class="ic"></div><div class="t">Data Pegawai</div><div class="d">43 karyawan aktif.</div></div>
+              <div class="mcard"><div class="ic"></div><div class="t">Penetapan Atasan</div><div class="d">Struktur atasan 1 &amp; 2.</div></div>
+              <div class="mcard"><div class="ic"></div><div class="t">Relasi Kenal</div><div class="d">Rekan penilai Soft Comp.</div></div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <p class="hint">Klik menu di sidebar kiri (KPI, Soft Comp, HardComp, dst) untuk lihat isi halamannya.</p>
+
+    <div class="notes">
+      <div class="note"><div class="n">Sidebar</div><p>6 item level-atas saja: Dashboard, KPI, Soft Comp, HardComp, Penilaian Gabungan, Master Data. Master Data tetap 1 link ke halaman hub-nya (6 sub-halaman di sana), tidak dibuat expand di sidebar.</p></div>
+      <div class="note"><div class="n">Badge jumlah</div><p>Angka merah di item sidebar (KPI, HardComp) menggantikan fungsi 3 stat-card lama &mdash; "perlu ditindak" langsung kelihatan dari menu, tanpa kartu terpisah.</p></div>
+      <div class="note"><div class="n">Konten utama</div><p>Tiap menu jadi halaman sendiri di badan konten &mdash; sidebar tidak berubah, cuma bagian kanan yang gonta-ganti sesuai menu yang aktif.</p></div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.tab').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(function(b){ b.setAttribute('aria-selected', b===btn ? 'true':'false'); });
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+document.querySelectorAll('.nav-item[data-page]').forEach(function(item){
+  item.addEventListener('click', function(){
+    document.querySelectorAll('.nav-item[data-page]').forEach(function(i){ i.classList.remove('on'); });
+    item.classList.add('on');
+    document.querySelectorAll('#panel-after .page').forEach(function(p){ p.classList.remove('active'); });
+    document.getElementById('page-'+item.dataset.page).classList.add('active');
+  });
+});
+</script>

@@ -76,61 +76,61 @@
 
 <div class="card mb-6">
     <div class="card-body">
-        <div class="flex flex-wrap items-end gap-3 mb-5">
-            <div class="relative" x-data="pakDropdown('cariPeriode')" @click.outside="open = false">
-                <label class="form-label">Periode</label>
-                <select class="sr-only" id="cariPeriode">
-                    @foreach($opsiPeriode as $p)
-                        <option value="{{ $p }}" @selected($p === $periodeAktif)>{{ $p }}</option>
-                    @endforeach
-                </select>
-                <button type="button" class="form-select w-32 flex items-center justify-between" @click="toggle()">
-                    <span x-text="label"></span>
-                </button>
-                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                    <template x-for="opt in options" :key="opt.value">
-                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                    </template>
-                </ul>
-            </div>
-            <div class="relative" x-data="pakDropdown('cariDepartemen', 'Semua Departemen')" @click.outside="open = false">
-                <label class="form-label">Departemen</label>
-                <select class="sr-only" id="cariDepartemen">
-                    <option value="">Semua Departemen</option>
-                    @foreach($opsiDepartemen as $dep)
-                        <option value="{{ $dep }}">{{ in_array($dep, $departemenContoh, true) ? "{$dep} [Contoh]" : $dep }}</option>
-                    @endforeach
-                </select>
-                <button type="button" class="form-select w-64 flex items-center justify-between" @click="toggle()">
-                    <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
-                </button>
-                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                    <template x-for="opt in options" :key="opt.value">
-                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                    </template>
-                </ul>
-            </div>
-            <div class="relative" x-data="pakDropdown('cariRentang', 'Semua Rentang')" @click.outside="open = false">
-                <label class="form-label">Rentang Pencapaian</label>
-                <select class="sr-only" id="cariRentang">
-                    <option value="">Semua Rentang</option>
-                    <option value="rendah">Merah (&lt; 40%)</option>
-                    <option value="sedang">Kuning (40–79%)</option>
-                    <option value="tinggi">Hijau (&ge; 80%)</option>
-                </select>
-                <button type="button" class="form-select w-48 flex items-center justify-between" @click="toggle()">
-                    <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
-                </button>
-                <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                    <template x-for="opt in options" :key="opt.value">
-                        <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                    </template>
-                </ul>
-            </div>
-            <div>
+        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 mb-5 pb-5 border-b border-slate-100">
+            <div class="flex flex-wrap items-end gap-3">
+                <div class="relative" x-data="pakDropdown('cariPeriode')" @click.outside="open = false">
+                    <label class="form-label">Periode</label>
+                    <select class="sr-only" id="cariPeriode">
+                        @foreach($opsiPeriode as $p)
+                            <option value="{{ $p }}" @selected($p === $periodeAktif)>{{ $p }}</option>
+                        @endforeach
+                    </select>
+                    <button type="button" class="form-select w-28 flex items-center justify-between" @click="toggle()">
+                        <span x-text="label"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                    </ul>
+                </div>
+                <div class="relative" x-data="pakDropdown('cariDepartemen', 'Semua Departemen')" @click.outside="open = false">
+                    <label class="form-label">Departemen</label>
+                    <select class="sr-only" id="cariDepartemen">
+                        <option value="">Semua Departemen</option>
+                        @foreach($opsiDepartemen as $dep)
+                            <option value="{{ $dep }}">{{ in_array($dep, $departemenContoh, true) ? "{$dep} [Contoh]" : $dep }}</option>
+                        @endforeach
+                    </select>
+                    <button type="button" class="form-select w-56 flex items-center justify-between" @click="toggle()">
+                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                    </ul>
+                </div>
+                <div class="relative" x-data="pakDropdown('cariRentang', 'Semua Rentang')" @click.outside="open = false">
+                    <label class="form-label">Rentang Pencapaian</label>
+                    <select class="sr-only" id="cariRentang">
+                        <option value="">Semua Rentang</option>
+                        <option value="rendah">Merah (&lt; 40%)</option>
+                        <option value="sedang">Kuning (40–79%)</option>
+                        <option value="tinggi">Hijau (&ge; 80%)</option>
+                    </select>
+                    <button type="button" class="form-select w-44 flex items-center justify-between" @click="toggle()">
+                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                    </ul>
+                </div>
                 <button type="button" class="btn-primary" onclick="loadRekap();">Cari</button>
             </div>
-            <div class="ml-auto flex gap-2">
+            <div class="flex gap-2">
                 <a id="linkExportPdf" href="#" class="btn-outline-danger" target="_blank">Export PDF</a>
                 <a id="linkExportExcel" href="#" class="btn-outline-success">Export Excel</a>
             </div>
@@ -174,7 +174,10 @@
   <div class="modal-dialog modal-lg">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
-        <h5 class="modal-title !font-semibold !text-slate-900" id="judulModalIsiKpi">Tambah KPI Baru</h5>
+        <div>
+          <p class="text-xs text-slate-400 mb-0.5">Rincian KPI &rsaquo; <span id="judulModalIsiKpiKonteks"></span></p>
+          <h5 class="modal-title !font-semibold !text-slate-900 !mb-0" id="judulModalIsiKpi">Tambah KPI Baru</h5>
+        </div>
         <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5">
@@ -297,8 +300,8 @@
         <textarea class="form-input" id="approve_admin_catatan" rows="3" placeholder="Catatan tambahan, kalau ada"></textarea>
         <div id="pesanApproveAdmin" class="mt-3"></div>
       </div>
-      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4 !flex-col !items-stretch !gap-2">
-        <p class="text-xs text-slate-400">Membuka rincian tadi hanya pengingat agar Anda meninjau dulu, bukan pengunci keamanan — pastikan sudah ditinjau sebelum menyetujui.</p>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4 !flex-col !items-stretch !gap-3">
+        <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">Pastikan Anda sudah membaca rincian KPI karyawan ini sebelum menyetujui — sistem tidak mengunci tombol ini secara otomatis.</p>
         <div class="flex justify-end gap-2">
           <button type="button" class="btn-secondary" @click="open = false">Batal</button>
           <button type="button" class="btn-success" onclick="konfirmasiApproveAdmin(this);">Approve</button>
@@ -991,8 +994,8 @@ function renderIsiDetail(items, totalBobot, totalPencapaian){
     items.forEach(function(k){
         var aksi = document.getElementById('aksi-kpi-'+k.id);
         aksi.append(
-            pakTombolIkon('edit', 'Edit', function(){ bukaIsiKpi(k); }),
-            pakTombolIkon('hapus', 'Hapus', function(){ hapusKpi(k.id); })
+            pakTombolIkon('edit', 'Edit', function(){ bukaIsiKpi(k); }, 'Edit'),
+            pakTombolIkon('hapus', 'Hapus', function(){ hapusKpi(k.id); }, 'Hapus')
         );
     });
 }
@@ -1004,6 +1007,7 @@ function bukaIsiKpi(k){
     pakDropdownSync('f_tipe_kpi');
     pakDropdownSync('f_tipe_validitas');
     document.getElementById('judulModalIsiKpi').textContent = k ? 'Edit KPI' : 'Tambah KPI Baru';
+    document.getElementById('judulModalIsiKpiKonteks').textContent = k ? k.nama : 'KPI baru';
     if(k){
         document.getElementById('kpi_id').value = k.id;
         document.getElementById('f_nama').value = k.nama;

@@ -186,8 +186,8 @@ const tabelStandar = pakTabel({
         var aksi = tr.querySelector('td:last-child');
         aksi.className = 'flex gap-1';
         aksi.append(
-            pakTombolIkon('edit', 'Ubah Std', function(){ bukaUbahStd(s); }),
-            pakTombolIkon('hapus', 'Hapus', function(){ hapusStandar(s.id); })
+            pakTombolIkon('edit', 'Ubah Std', function(){ bukaUbahStd(s); }, 'Edit'),
+            pakTombolIkon('hapus', 'Hapus', function(){ hapusStandar(s.id); }, 'Hapus')
         );
         return tr;
     },

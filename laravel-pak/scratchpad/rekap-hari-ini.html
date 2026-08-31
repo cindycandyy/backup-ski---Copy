@@ -1,0 +1,331 @@
+<title>Rekap Kerja 31 Agustus</title>
+<style>
+:root {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --border: #e4e2dd;
+  --ink: #1e1c1a;
+  --ink-soft: #55524c;
+  --ink-faint: #8a867e;
+  --accent: #0d7a5f;
+  --accent-soft: #e5f3ee;
+  --warn: #b7791f;
+  --warn-soft: #fbf0dd;
+  --danger: #a6423a;
+  --danger-soft: #fbeae8;
+  --mono: 'SF Mono', 'Cascadia Code', ui-monospace, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17161a;
+    --surface: #201f24;
+    --border: #34323a;
+    --ink: #ece9e4;
+    --ink-soft: #b3afa6;
+    --ink-faint: #7c7870;
+    --accent: #4fbd97;
+    --accent-soft: #1c332b;
+    --warn: #dba757;
+    --warn-soft: #362c1a;
+    --danger: #e0776e;
+    --danger-soft: #3a221f;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17161a;
+  --surface: #201f24;
+  --border: #34323a;
+  --ink: #ece9e4;
+  --ink-soft: #b3afa6;
+  --ink-faint: #7c7870;
+  --accent: #4fbd97;
+  --accent-soft: #1c332b;
+  --warn: #dba757;
+  --warn-soft: #362c1a;
+  --danger: #e0776e;
+  --danger-soft: #3a221f;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, 'Segoe UI', Inter, sans-serif;
+  line-height: 1.55;
+  padding: 2.5rem 1.5rem 5rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap { max-width: 46rem; margin: 0 auto; }
+
+header.top { margin-bottom: 2.25rem; }
+header.top .eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+}
+header.top h1 {
+  font-size: 1.85rem;
+  font-weight: 700;
+  margin: 0 0 0.4rem;
+  text-wrap: balance;
+  letter-spacing: -0.01em;
+}
+header.top p {
+  color: var(--ink-soft);
+  font-size: 0.95rem;
+  margin: 0;
+  max-width: 38rem;
+}
+
+/* ringkasan angka */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+}
+.stat .num {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.stat .label {
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+  margin-top: 0.15rem;
+}
+
+/* timeline */
+.timeline { position: relative; }
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 0.5rem;
+  top: 0.6rem;
+  bottom: 0.6rem;
+  width: 1px;
+  background: var(--border);
+}
+
+.entry {
+  position: relative;
+  padding-left: 2rem;
+  padding-bottom: 2rem;
+}
+.entry:last-child { padding-bottom: 0; }
+.entry::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.35rem;
+  width: 1.05rem;
+  height: 1.05rem;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+}
+.entry.pending::before { border-color: var(--warn); }
+
+.entry h2 {
+  font-size: 1.05rem;
+  font-weight: 650;
+  margin: 0 0 0.35rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.entry h2 .tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.entry h2 .tag.warn { background: var(--warn-soft); color: var(--warn); }
+.entry h2 .tag.danger { background: var(--danger-soft); color: var(--danger); }
+
+.entry .card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  padding: 1rem 1.15rem;
+}
+.entry .card p { margin: 0 0 0.6rem; color: var(--ink-soft); font-size: 0.9rem; }
+.entry .card p:last-child { margin-bottom: 0; }
+.entry .card ul { margin: 0.4rem 0 0.6rem; padding-left: 1.1rem; }
+.entry .card li { color: var(--ink-soft); font-size: 0.88rem; margin-bottom: 0.3rem; }
+.entry .card li:last-child { margin-bottom: 0; }
+.entry .card strong { color: var(--ink); font-weight: 600; }
+
+code {
+  font-family: var(--mono);
+  font-size: 0.82em;
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 0.1em 0.35em;
+  border-radius: 0.3em;
+}
+
+.result {
+  margin-top: 0.7rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--border);
+  font-size: 0.85rem;
+  color: var(--ink-faint);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+}
+.result svg { flex-shrink: 0; margin-top: 0.15rem; }
+.result.pending svg { color: var(--warn); }
+.result:not(.pending) svg { color: var(--accent); }
+
+footer.bottom {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.82rem;
+  color: var(--ink-faint);
+}
+
+@media (max-width: 640px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+
+<div class="wrap">
+
+  <header class="top">
+    <div class="eyebrow">PAK Laravel &middot; Rekap Kerja</div>
+    <h1>Senin, 31 Agustus 2026</h1>
+    <p>Import data KPI dari empat sumber Excel HR, perbaikan tampilan yang ketahuan begitu data asli mulai masuk, dan penelusuran satu kasus NIK ambigu.</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="num">864</div><div class="label">baris KPI di sistem</div></div>
+    <div class="stat"><div class="num">43</div><div class="label">karyawan punya KPI</div></div>
+    <div class="stat"><div class="num">5</div><div class="label">file Excel diproses</div></div>
+    <div class="stat"><div class="num">100%</div><div class="label">bobot tiap orang</div></div>
+  </div>
+
+  <div class="timeline">
+
+    <div class="entry">
+      <h2>Command import KPI dari Excel <span class="tag">Baru</span></h2>
+      <div class="card">
+        <p>Dibuat <code>php artisan kpi:import-excel</code> untuk membaca formulir KPI resmi HR langsung ke database, tanpa input manual satu-satu lewat form.</p>
+        <ul>
+          <li>Mendukung dua bentuk formulir: <strong>section</strong> (3 bagian &mdash; KPI Cascade, Strategis Unit, Wajib) dan <strong>flat</strong> (satu daftar polos)</li>
+          <li>Mode <code>--dry-run</code> untuk pratinjau sebelum benar-benar menyimpan</li>
+          <li><code>--nik-override</code> dan <code>--stop-before-row</code> untuk menangani baris Excel yang tidak rapi tanpa mengubah file sumber</li>
+        </ul>
+        <div class="result">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          Dipakai berulang sepanjang hari untuk keempat file Excel di bawah.
+        </div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <h2>Administrasi Keuangan</h2>
+      <div class="card">
+        <p>13 karyawan, 227 baris KPI. Formulir paling lengkap &mdash; NIK jelas, tiga bagian rapi.</p>
+        <div class="result">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          Selesai, semua bobot tepat 100%.
+        </div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <h2>Daan &amp; Inbound, Outbond Logistik</h2>
+      <div class="card">
+        <p>23 karyawan tambahan dari dua file (format flat, kolom bergeser satu posisi dari formulir Administrasi Keuangan). Sembilan sheet di Outbond Logistik sama sekali tidak mencantumkan NIK &mdash; dicocokkan manual by nama, dikonfirmasi satu per satu sebelum diimpor.</p>
+        <p>Lima orang di grup &ldquo;Inbound&rdquo; sempat tertahan: total bobot Excel mereka 151%, bukan 100%. Setelah dihitung ulang bareng, ternyata satu blok KPI (Pengadaan Barang/Jasa) salah tertempel dari formulir jabatan lain &mdash; bukan milik mereka sama sekali.</p>
+        <div class="result">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          Blok yang salah tempel dibuang, kelima orang masuk dengan bobot tepat 100%.
+        </div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <h2>VAM Rantai Pasok <span class="tag warn">Diperiksa, tidak diimpor</span></h2>
+      <div class="card">
+        <p>Bentuknya beda total &mdash; matriks yang menaruh banyak orang berdampingan dalam satu baris, bukan satu formulir per orang. Dicek silang: angka bobotnya sama persis dengan yang sudah masuk dari dua file sebelumnya.</p>
+        <div class="result">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          Murni laporan visual cascading, bukan sumber data baru. Tidak perlu ditindaklanjuti.
+        </div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <h2>Satuan Pengawas Internal &mdash; susulan</h2>
+      <div class="card">
+        <p>Lima dari enam orang ternyata sudah pernah diimpor sebelumnya (otomatis terdeteksi, tidak dobel). Yang kurang cuma satu: <strong>Erfan Sucahyo Lukito</strong>, SVP SPI.</p>
+        <p>NIK-nya di Excel tertulis dengan awalan &ldquo;T&rdquo; yang tidak cocok dengan NIK di sistem. Dicek dulu ke seluruh database &mdash; ternyata dua Direktur lain memang punya pola NIK berawalan huruf serupa, jadi bukan mustahil. Tapi karena belum ada kepastian, NIK yang sudah dipakai di sistem (dengan lima keterkaitan atasan-karyawan) tetap dipertahankan apa adanya.</p>
+        <div class="result">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          20 KPI masuk, bobot 100%. Kalau HR memastikan NIK aslinya nanti, sudah dicatat langkah migrasinya.
+        </div>
+      </div>
+    </div>
+
+    <div class="entry">
+      <h2>Perbaikan tampilan yang ketahuan dari data asli</h2>
+      <div class="card">
+        <p>Begitu data KPI sungguhan mulai masuk, beberapa bagian tampilan yang selama ini kosong jadi kelihatan bermasalah:</p>
+        <ul>
+          <li>Angka bobot Excel terbaca seratus kali lebih kecil dari seharusnya &mdash; keliru membaca format persen mentah</li>
+          <li>Target yang berupa teks (misalnya &ldquo;Rp 10,2 Miliar&rdquo;) malah dipaksa jadi angka dan tampil <code>NaN%</code></li>
+          <li>&ldquo;Lihat rumus lengkap&rdquo; cuma menampilkan rumus generik sistem, bukan rumus asli tiap KPI dari Excel &mdash; sekarang keduanya ditampilkan</li>
+          <li>Kartu KPI Wajib disusun ulang: badge Reward/Punishment ditampilkan jelas, tombol yang tidak relevan (Edit, Upload Evidence) dihilangkan</li>
+        </ul>
+        <div class="result">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          Semua diverifikasi langsung di halaman, regresi otomatis tetap bersih.
+        </div>
+      </div>
+    </div>
+
+    <div class="entry pending">
+      <h2>Departemen yang belum tersentuh</h2>
+      <div class="card">
+        <p>234 karyawan aktif, baru 43 yang punya data KPI. Empat departemen terbesar masih kosong total, menunggu formulir Excel dari HR:</p>
+        <ul>
+          <li><strong>Komersial</strong> &mdash; 71 orang</li>
+          <li><strong>Produksi</strong> &mdash; 57 orang</li>
+          <li><strong>SDM &amp; Tata Kelola</strong> &mdash; 25 orang</li>
+          <li><strong>Riset &amp; Pengembangan</strong> &mdash; 24 orang</li>
+        </ul>
+        <div class="result pending">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2"/><path d="M12 7v6l4 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Menunggu file Excel berikutnya diunduh.
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer class="bottom">
+    Semua perubahan tercatat di <code>TODO-CODING-LARAVEL.md</code>, termasuk detail teknis dan alasan tiap keputusan &mdash; supaya bisa dilanjutkan tanpa mulai investigasi dari nol.
+  </footer>
+
+</div>

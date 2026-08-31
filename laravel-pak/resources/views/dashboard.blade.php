@@ -225,32 +225,10 @@ $menuIndividu = [
     ['route' => 'soft-comp.penilaian.index', 'title' => 'Soft Comp', 'desc' => 'Beri penilaian kompetensi ke rekan kerja yang ditugaskan kepada Anda.', 'ikon' => 'ChartLine'],
     ['route' => 'hard-comp.kerjakan.index', 'title' => 'HardComp', 'desc' => 'Kerjakan soal penilaian dalam batas waktu yang ditentukan.', 'ikon' => 'FilePen'],
 ];
-$menuUtamaAdmin = [
-    ['route' => 'laporan.kpi.index', 'title' => 'KPI', 'desc' => 'Rekap, approve, atur target, dan pantau progres KPI Individu tiap karyawan.', 'ikon' => 'ChartColumn'],
-    ['route' => 'soft-comp.index', 'title' => 'Soft Comp', 'desc' => 'Soal & kategori, standar, status penilaian, dan hasil akhir Soft Comp.', 'ikon' => 'ChartLine'],
-    ['route' => 'hard-comp.index', 'title' => 'HardComp', 'desc' => 'Kelola set soal ujian, jadwal pengerjaan, status, dan hasil nilai.', 'ikon' => 'FilePen'],
-    ['route' => 'laporan.nilai-pak.index', 'title' => 'Penilaian Gabungan (PAK)', 'desc' => 'Nilai akhir kinerja: KPI Individu (70%) + Soft Comp (20%) + Hard Comp (10%), skala 0-4.', 'ikon' => 'Trophy'],
-];
-$menuAssignment = [
-    ['route' => 'master-data.index', 'title' => 'Master Data', 'desc' => 'Kelola data pegawai, penetapan atasan, relasi kenal karyawan, dan pengaturan sistem.', 'ikon' => 'Database'],
-];
 @endphp
 
-@if(auth()->user()->hasRole('admin'))
-<section class="mb-10">
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">Modul Utama</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        @foreach($menuUtamaAdmin as $m)
-        <a href="{{ route($m['route']) }}" class="menu-card">
-            <span class="menu-icon" data-ikon="{{ $m['ikon'] }}"></span>
-            <h3 class="menu-title">{{ $m['title'] }}</h3>
-            <p class="menu-desc">{{ $m['desc'] }}</p>
-            <span class="menu-arrow ikon-stat" data-ikon="ArrowUpRight"></span>
-        </a>
-        @endforeach
-    </div>
-</section>
-@endif
+{{-- Admin: Modul Utama & Data/Pengaturan sudah pindah ke sidebar (layouts.app), tidak
+     diulang di sini lagi supaya halaman ini tidak jadi "kotak-kotak" ganda. --}}
 
 @unless(auth()->user()->hasRole('admin'))
 <section class="mb-10">
@@ -278,23 +256,6 @@ $menuAssignment = [
     </div>
 </section>
 @endunless
-
-
-@if(auth()->user()->hasRole('admin'))
-<section class="mb-10">
-    <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500 mb-3">Data & Pengaturan</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        @foreach($menuAssignment as $m)
-        <a href="{{ route($m['route']) }}" class="menu-card">
-            <span class="menu-icon" data-ikon="{{ $m['ikon'] }}"></span>
-            <h3 class="menu-title">{{ $m['title'] }}</h3>
-            <p class="menu-desc">{{ $m['desc'] }}</p>
-            <span class="menu-arrow ikon-stat" data-ikon="ArrowUpRight"></span>
-        </a>
-        @endforeach
-    </div>
-</section>
-@endif
 
 @endsection
 
