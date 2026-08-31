@@ -1000,6 +1000,87 @@ sendiri (kenapa ada aturan ini sama sekali, bukan cuma soal angkanya) — belum 
 
 ---
 
+## Import KPI Individu dari Excel HR (31 Agustus 2026)
+
+Developer minta cara masukin data KPI Individu langsung lewat kode (bukan input manual satu-satu
+lewat form dashboard), berdasarkan 4 file Excel resmi HR yang baru diunduh ke folder Downloads.
+Dibuatkan Artisan command baru `app/Console/Commands/ImportKpiIndividuExcel.php`
+(`php artisan kpi:import-excel {file} [--format=section|flat] [--dry-run] [--nik-override=...] [--skip-sheet=...] [--stop-before-row=...]`)
+yang parsing formulir Excel per-karyawan (1 sheet = 1 orang) dan insert ke `kpi_individu`.
+
+**Semua 3 file form individu SELESAI & terverifikasi (844 baris KPI, 42 karyawan unik, semua
+total bobot tepat 100%):**
+- **Departemen Administrasi Keuangan** — 13 orang, 227 baris. Format `--format=section` (3
+  section per sheet: KPI CASCADE / KPI STRATEGIS UNIT / KPI WAJIB, kolom A-Q).
+- **Daan dan Inbound** — 15 orang (semua sheet), ~345 baris. Format `--format=flat` (1 section
+  polos "KPI 2026", kolom geser A-M, tanpa KPI Wajib). 5 sheet grup "Inbound" (lihat di bawah)
+  perlu `--stop-before-row=35` karena baris 35 ke atas di sheet itu ternyata KPI milik jabatan
+  lain yang salah tertempel (bukan bagian tanggung jawab kelima orang ini).
+- **Outbond Logistik** — 8 orang baru + 1 dilewati otomatis (Sri Sugiarti/TP97187, SVP Rantai
+  Pasok, sudah punya data KPI dari file Daan-Inbound karena dia lintas divisi), ~168 baris.
+  Format `--format=flat`, semua 9 sheet TIDAK PUNYA KOLOM NIK sama sekali di Excel (cuma nama)
+  — NIK dicocokkan manual lewat pencarian nama ke tabel `users`, dikonfirmasi satu-satu ke
+  user sebelum diberikan lewat `--nik-override="Nama Sheet=NIK"` per sheet.
+
+**Kasus "5 sheet grup Inbound" — SUDAH TUNTAS, dicatat sbg contoh cara diagnosis serupa nanti:**
+Awalnya diduga baris KPI duplikat nomor (tebakan pertama) lalu diduga 2 blok tanggung jawab
+digabung tanpa penyesuaian bobot (tebakan kedua, kelima sheet identik: blok "Pengelolaan Gudang
+Bahan Baku" baris 11-34 total 100% VALID milik jabatan ini, ditambah blok "Pengadaan Barang/Jasa"
+baris 35-42 total 51% yang TERNYATA bukan tanggung jawab jabatan ini sama sekali — user
+menghitung manual dan hasilnya pas 100% kalau blok Pengadaan itu dibuang total, bukan
+diproporsi-ulang). Kesimpulan akhir: blok Pengadaan salah tertempel dari sheet jabatan lain saat
+HR menyusun form (kemungkinan besar copy-paste keliru), diimport dengan
+`--stop-before-row="Nama Sheet=35"` per sheet supaya baris 35 ke atas tidak ikut ter-parse.
+**Pelajaran untuk kasus serupa**: kalau total bobot Excel tidak cocok dengan footer yang
+tertulis, jangan asumsikan sendiri caranya benerin (proporsi ulang vs buang blok) — minta user
+hitung manual dari baris mana ke baris mana, baru cocokkan persis ke pemotongan baris yang
+tepat.
+
+**`01. Formulir Cascading KPI (VAM) - Dep. Rantai Pasok (ALL).xlsx`** — SUDAH DICEK, **tidak
+perlu diimport**. Formatnya matriks alignment (banyak orang berdampingan horizontal per baris,
+kolom E/I/M/Q dst tiap blok = 1 orang), bukan form 1-orang-1-sheet. Diverifikasi isi & bobotnya
+SAMA PERSIS dengan data yang sudah masuk dari file Daan-Inbound & Outbond Logistik (dicek
+silang: NIK TP09215/TP97192 & KPI "On Time Delivery Supply" bobotnya identik antara VAM dan
+data yang sudah diimport). File ini murni laporan visual "siapa nurunin KPI ke siapa" untuk
+dokumentasi cascading korporat, bukan sumber data tambahan.
+
+**Semua 4 file Excel sudah selesai diproses — tidak ada lagi yang tertunda dari sesi ini.**
+
+**Keputusan mapping yang dikonfirmasi user, dipakai sebagai acuan kalau lanjut ke file lain:**
+- `tipe_validitas` = `DOKUMEN` untuk SEMUA baris (semua KPI dinilai dari dokumen/evidence yang
+  diupload, bukan otomatis dari sistem).
+- Format section: KPI CASCADE → `tipe_kpi='Teknis Unit Kerja'`, `tipe_cascade='Parent Cascading'`;
+  KPI STRATEGIS UNIT → `tipe_kpi='Teknis Individu'`, `tipe_cascade='Direct'`; KPI WAJIB →
+  `tipe_kpi='Kepemimpinan'`, `sub='KPI Wajib'`, `bobot=0`, anotasi `[Reward/Punishment]
+  [Individual/Perusahaan/Departemen]` digabung ke akhir teks `definisi` (dibaca balik oleh UI
+  lewat regex, lihat `ekstrakRewardPunishment()` di `resources/views/kpi/index.blade.php`).
+- Format flat: semua baris `tipe_kpi='Teknis Unit Kerja'`, `tipe_cascade='Direct'` (tidak ada
+  pemisahan section di Excel-nya).
+- Baris berbobot tapi detail (definisi/formula/frekuensi) belum diisi HR di Excel: tetap
+  diimport dengan `frekuensi` default `Monthly` (paling umum), bukan di-skip — karena bobotnya
+  nyata dan harus ikut terhitung ke total 100%.
+- `target` diambil dari `getFormattedValue()` (bukan `getValue()`) supaya sel format persen di
+  Excel (nilai mentah `1.0`) tampil `"100%"` sesuai yang terlihat manusia, bukan angka mentah
+  yang salah.
+
+**Perbaikan UI terkait** (di `resources/views/kpi/index.blade.php` dan
+`app/Http/Controllers/KpiIndividuController.php`), ditemukan saat data Excel asli mulai
+menampilkan kasus yang sebelumnya tidak pernah terlihat karena datanya masih kosong:
+- "Lihat rumus lengkap" sekarang menampilkan `formula_penilaian` (rumus & kriteria penilaian
+  ASLI dari kolom Formulasi/Kriteria Excel, termasuk threshold skor 4-1), bukan cuma rumus
+  Achievement/Kontribusi generik sistem — field ini sebelumnya tersimpan tapi tidak pernah
+  ditampilkan ke karyawan.
+- Kartu KPI Wajib sekarang punya tampilan sendiri (`renderKartuWajib()`), terpisah dari kartu
+  KPI biasa — badge Reward/Punishment ditampilkan (diekstrak dari anotasi di `definisi`), badge
+  status approval "Disetujui" dihilangkan (KPI Wajib tidak melalui alur approval), dan
+  tombol Lihat/Edit/Upload Evidence tidak ditampilkan (KPI Wajib adalah indikator tetap, bukan
+  sesuatu yang diisi/diedit per-karyawan).
+- Kolom "Target" yang isinya teks (mis. `"Rp. 10,20 Miliar"`, `"3.65"`) sebelumnya dipaksa
+  `parseFloat().toFixed(0)+'%'` di kartu KPI, jadi tampil `"NaN%"` — diperbaiki tampilkan teks
+  apa adanya.
+
+---
+
 ## Lampiran: Asumsi Skema Database Produksi (Belum Terverifikasi)
 
 > Dipindahkan dari `ASUMSI-SKEMA-PRODUKSI.md` (dihapus, digabung ke sini). **Status masih sama

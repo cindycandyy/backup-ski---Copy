@@ -111,6 +111,8 @@ class KpiIndividuController extends Controller
                 'tipe_cascade' => $kpi->tipe_cascade,
                 'tipe_target_bulanan' => $kpi->tipe_target_bulanan,
                 'frekuensi' => $kpi->frekuensi,
+                'definisi' => $kpi->definisi,
+                'formula_penilaian' => $kpi->formula_penilaian,
                 'capaian' => $hasilKpi['capaian'],
                 'achievement' => $hasilKpi['achievement'],
                 'kontribusi' => $hasilKpi['kontribusi'],

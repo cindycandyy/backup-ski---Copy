@@ -313,10 +313,20 @@ function renderAvgLabel(achievement){
  * Rumus achievement/kontribusi DIISI angka aktual -- supaya user paham dari mana angka
  * itu muncul, bukan cuma template rumus generik. SINKRONKAN dengan
  * app/Services/KpiScoreCalculator.php (hitungAchievement/hitungKontribusi) kalau formula berubah.
+ *
+ * formulaPenilaian (kolom "Formulasi"/"Kriteria Penilaian" asli dari definisi KPI, mis. hasil
+ * import Excel HR) ditampilkan DULUAN kalau ada -- itu rumus SPESIFIK milik KPI ini (mis. rumus
+ * ROIC/WACC, threshold skor 4-1), beda dari rumus Achievement/Kontribusi di bawahnya yang
+ * generik utk semua KPI (cuma dari rata-rata capaian kuartal).
  */
-function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi){
+function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, formulaPenilaian){
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
     var html = '<div class="hidden mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-2" id="rumus-'+idUnik+'">';
+
+    if(formulaPenilaian){
+        html += '<div><strong class="text-slate-700">Formula &amp; Kriteria Penilaian KPI ini</strong><br>' +
+            '<span class="whitespace-pre-line">'+escapeHtml(formulaPenilaian)+'</span></div>';
+    }
 
     var rincian = quarters.map(function(q){
         var v = capaian[q];
@@ -434,6 +444,18 @@ function renderBadgeRewardPunishment(rp){
     return '<span class="'+kelas+' whitespace-nowrap">'+(rp || 'Belum diatur').toUpperCase()+'</span>';
 }
 
+/**
+ * KPI Wajib TIDAK punya kolom reward/punishment tersendiri di skema -- disimpan sbg anotasi
+ * "[Reward]"/"[Punishment]"/"[Reward/Punishment]" di akhir teks definisi (lihat
+ * ImportKpiIndividuExcel.php). Regex sama persis dgn yg dipakai admin di
+ * LaporanKpiIndividuController::kpiWajib(), supaya label yg tampil ke karyawan konsisten dgn
+ * yg dilihat admin.
+ */
+function ekstrakRewardPunishment(definisi){
+    var m = (definisi || '').match(/\[(Reward\/Punishment|Reward|Punishment)\]/);
+    return m ? m[1].replace('/', ' & ') : null;
+}
+
 function escapeHtml(text){
     var div = document.createElement('div');
     div.innerText = text || '';
@@ -472,7 +494,7 @@ function renderKartu(k){
                     renderBadgeStatusApproval(k.status_approval) +
                 '</div>' +
                 (k.sub ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(k.sub)+'</div>' : '') +
-                '<div class="text-sm text-muted mt-0.5">Target : '+parseFloat(k.target||0).toFixed(0)+'% &middot; Bobot : '+(parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
+                '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(k.target || 'Belum diatur')+' &middot; Bobot : '+(parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
                 statusInfo +
             '</div>' +
             '<div class="flex flex-wrap gap-2 shrink-0" id="aksi-kpi-'+k.id+'"></div>' +
@@ -481,7 +503,7 @@ function renderKartu(k){
         '<div class="mt-2 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'kartu-'+k.id+'\');">' +
             '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-kartu-'+k.id+'">&#9656;</span> Lihat rumus lengkap' +
         '</div>' +
-        renderRumusPerhitungan('kartu-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi);
+        renderRumusPerhitungan('kartu-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi, k.formula_penilaian);
 
     var aksi = kartu.querySelector('#aksi-kpi-'+k.id);
     var kpiAktif = k.status_approval === 'aktif';
@@ -496,6 +518,35 @@ function renderKartu(k){
         pakTombolIkon('edit', 'Edit KPI (akan dinilai ulang)', function(){ bukaIsiKpi(k); }, 'Edit'),
         tombolUpload
     );
+
+    return kartu;
+}
+
+/**
+ * KPI Wajib adalah indikator tetap yang sama utk semua karyawan (bukan diisi/diedit/diupload
+ * bukti sendiri spt KPI biasa, tidak punya target/bobot/capaian kuartal individual) -- kartu
+ * terpisah dari renderKartu() supaya cuma menampilkan info yang benar-benar relevan: nama,
+ * tipe, badge Reward/Punishment, definisi. Badge status approval juga tidak ditampilkan --
+ * KPI Wajib tidak melalui alur approval spt KPI biasa, jadi "Disetujui" tidak informatif di sini.
+ */
+function renderKartuWajib(k){
+    var kartu = document.createElement('div');
+    kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3 flex items-start gap-4';
+    kartu.setAttribute('data-kpi-id', k.id);
+
+    var rp = ekstrakRewardPunishment(k.definisi);
+    var kelasIkon = rp === 'Punishment' ? 'bg-rose-50 text-rose-600' : (rp === 'Reward' ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-600');
+
+    kartu.innerHTML =
+        '<span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg '+kelasIkon+'">'+pakIcon(LucideIcons.ShieldCheck, 20)+'</span>' +
+        '<div class="min-w-0 flex-1">' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+                '<strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
+                renderBadgeTipeKpi(k.tipe_kpi) +
+                renderBadgeRewardPunishment(rp) +
+            '</div>' +
+            (k.definisi ? '<p class="text-sm text-muted mt-1">'+escapeHtml(k.definisi.replace(/\s*\[[^\]]*\]/g, ''))+'</p>' : '') +
+        '</div>';
 
     return kartu;
 }
@@ -519,7 +570,7 @@ function renderKpiWajib(semuaKpi){
         body.innerHTML = '<p class="text-center text-muted py-6">Belum ada data KPI Wajib</p>';
         return;
     }
-    wajib.forEach(function(k){ body.appendChild(renderKartu(k)); });
+    wajib.forEach(function(k){ body.appendChild(renderKartuWajib(k)); });
 }
 
 function loadKpiIndividu(){
@@ -595,7 +646,7 @@ function lihatDetail(id){
                 '<div class="text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'detail-'+k.id+'\');">' +
                     '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-detail-'+k.id+'">&#9656;</span> Lihat rumus lengkap' +
                 '</div>' +
-                renderRumusPerhitungan('detail-'+k.id, res.capaian, res.kuartal_wajib, k.bobot, res.achievement, res.kontribusi);
+                renderRumusPerhitungan('detail-'+k.id, res.capaian, res.kuartal_wajib, k.bobot, res.achievement, res.kontribusi, k.formula_penilaian);
 
             var progress =
                 baris('Progress Q1-Q4', renderAvgLabel(res.achievement)+renderProgressBar(res.capaian, res.kuartal_wajib)+pemicuRumus) +
