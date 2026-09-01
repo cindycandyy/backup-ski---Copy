@@ -24,7 +24,7 @@ class ImportKpiIndividuExcel extends Command
     protected $signature = 'kpi:import-excel
         {file : Path ke file .xlsx (formulir KPI per-jabatan, 1 sheet = 1 karyawan)}
         {--dry-run : Tampilkan preview lengkap tanpa insert}
-        {--format=section : "section" (3 section Cascade/Strategis Unit/Wajib, kolom A-Q, spt Administrasi Keuangan) atau "flat" (1 section polos "KPI 2026", kolom geser 1 ke kiri A-M, tanpa KPI Wajib, spt Outbond Logistik & Daan-Inbound)}
+        {--format=section : "section" (3 section Cascade/Strategis Unit/Wajib, kolom A-Q, spt Administrasi Keuangan), "flat" (1 section polos "KPI 2026", kolom geser 1 ke kiri A-M, tanpa KPI Wajib, spt Outbond Logistik & Daan-Inbound), atau "section-flat" (section spt Cascade/Strategis Unit/Wajib/Operasional TAPI kolom di posisi flat A-L, spt Riset & Pengembangan/SPM PPM/Hukum & Tata Kelola)}
         {--nik-override=* : Isi NIK utk sheet yg NIK-nya kosong di Excel, format "Nama Sheet=NIK" (bisa diulang utk beberapa sheet)}
         {--skip-sheet=* : Lewati sheet tertentu dari import (mis. data Excel-nya bermasalah/perlu dikonfirmasi HR dulu), isi nama sheet persis, bisa diulang}
         {--stop-before-row=* : Berhenti parsing SEBELUM baris tertentu di sheet tsb (mis. blok KPI di bawahnya salah tempel dari sheet lain), format "Nama Sheet=NomorBaris", bisa diulang}';
@@ -36,6 +36,18 @@ class ImportKpiIndividuExcel extends Command
     private const SECTION_STRATEGIS = 'KPI STRATEGIS UNIT';
 
     private const SECTION_WAJIB = 'KPI WAJIB';
+
+    /** Varian nama section WAJIB di file yg lebih baru (Riset & Pengembangan, SPM PPM,
+     *  Hukum & Tata Kelola) -- isinya identik dgn SECTION_WAJIB, cuma judulnya beda. */
+    private const SECTION_WAJIB_ALT = 'KPI WAJIB / PBI ±10%';
+
+    /** Section baru khusus format section-flat (SPM PPM, Hukum & Tata Kelola) -- dikonfirmasi
+     *  user: diperlakukan sama persis spt KPI STRATEGIS UNIT (individual, tidak diturunkan). */
+    private const SECTION_OPERASIONAL = 'KPI OPERASIONAL';
+
+    /** Baris penjumlahan section WAJIB (isi kolom Bobot cuma formula =SUM(...), bukan data) --
+     *  dilewati spt section header, bukan diproses jadi baris KPI. */
+    private const SENTINEL_SUBTOTAL = 'SUB TOTAL KPI';
 
     /** Satu-satunya section di format flat (Outbond Logistik, Daan-Inbound) -- baris header
      *  itu sendiri diabaikan sbg data, tapi tidak menandai section lain spt format section. */
@@ -49,7 +61,14 @@ class ImportKpiIndividuExcel extends Command
         self::SECTION_CASCADE => ['tipe_kpi' => 'Teknis Unit Kerja', 'sub' => 'KPI Cascade', 'tipe_cascade' => 'Parent Cascading'],
         self::SECTION_STRATEGIS => ['tipe_kpi' => 'Teknis Individu', 'sub' => 'KPI Strategis Unit', 'tipe_cascade' => 'Direct'],
         self::SECTION_WAJIB => ['tipe_kpi' => 'Kepemimpinan', 'sub' => 'KPI Wajib', 'tipe_cascade' => 'Direct'],
+        self::SECTION_WAJIB_ALT => ['tipe_kpi' => 'Kepemimpinan', 'sub' => 'KPI Wajib', 'tipe_cascade' => 'Direct'],
+        self::SECTION_OPERASIONAL => ['tipe_kpi' => 'Teknis Individu', 'sub' => 'KPI Operasional', 'tipe_cascade' => 'Direct'],
     ];
+
+    /** Section mana saja yg baris datanya diproses lewat parseBarisWajib() (kolom D/E/F,
+     *  tanpa bobot/target/formula) -- SECTION_WAJIB & alias-nya, sama di format section maupun
+     *  section-flat krn section WAJIB memang tidak ikut geseran kolom format flat. */
+    private const SECTION_WAJIB_SEMUA = [self::SECTION_WAJIB, self::SECTION_WAJIB_ALT];
 
     private const MAPPING_FREKUENSI = [
         'TAHUNAN' => 'Yearly',
@@ -73,8 +92,8 @@ class ImportKpiIndividuExcel extends Command
 
         $format = $this->option('format');
 
-        if (! in_array($format, ['section', 'flat'], true)) {
-            $this->error("Format tidak dikenali: '{$format}'. Gunakan 'section' atau 'flat'.");
+        if (! in_array($format, ['section', 'flat', 'section-flat'], true)) {
+            $this->error("Format tidak dikenali: '{$format}'. Gunakan 'section', 'flat', atau 'section-flat'.");
 
             return self::FAILURE;
         }
@@ -182,6 +201,8 @@ class ImportKpiIndividuExcel extends Command
             $namaExcel = $bagian[0] ?? '';
             $nikMentah = $bagian[1] ?? '';
         } else {
+            // format 'section' & 'section-flat' sama-sama pakai C4/D4 terpisah utk nama/NIK --
+            // cuma posisi kolom baris KPI (A-Q vs A-L) yg beda, ditangani di bawah.
             $namaExcel = trim((string) $sheet->getCell('C4')->getValue());
             $namaExcel = ltrim($namaExcel, ": \t");
             $nikMentah = trim((string) $sheet->getCell('D4')->getValue());
@@ -237,6 +258,7 @@ class ImportKpiIndividuExcel extends Command
         $section = $format === 'flat' ? self::SECTION_FLAT : null;
         $noUrutTerakhir = 0;
         $maxRow = $sheet->getHighestRow();
+        $adaSectionTerdeteksi = false;
 
         for ($row = 10; $row <= $maxRow; $row++) {
             if ($stopBeforeRow !== null && $row >= $stopBeforeRow) {
@@ -246,13 +268,21 @@ class ImportKpiIndividuExcel extends Command
             $kolomB = trim((string) $sheet->getCell("B{$row}")->getValue());
             $kolomBUpper = strtoupper($kolomB);
 
-            if ($format === 'section' && isset(self::MAPPING_SECTION[$kolomBUpper])) {
+            if (in_array($format, ['section', 'section-flat'], true) && isset(self::MAPPING_SECTION[$kolomBUpper])) {
                 $section = $kolomBUpper;
+                $adaSectionTerdeteksi = true;
 
                 continue;
             }
 
             if ($format === 'flat' && $kolomBUpper === self::SECTION_FLAT) {
+                continue;
+            }
+
+            // Baris penjumlahan ("SUB TOTAL KPI") & sub-judul perspektif (mis. "PERSPEKTIF
+            // FINANCIAL") di format section-flat -- bukan section baru, bukan data KPI,
+            // cukup dilewati (section aktif tidak berubah).
+            if ($format === 'section-flat' && ($kolomBUpper === self::SENTINEL_SUBTOTAL || str_starts_with($kolomBUpper, 'PERSPEKTIF'))) {
                 continue;
             }
 
@@ -264,11 +294,13 @@ class ImportKpiIndividuExcel extends Command
                 continue;
             }
 
-            $baris = $section === self::SECTION_WAJIB
+            $baris = in_array($section, self::SECTION_WAJIB_SEMUA, true)
                 ? $this->parseBarisWajib($sheet, $row, $nik, $periode, $noUrutTerakhir)
                 : ($format === 'flat'
                     ? $this->parseBarisKpiFlat($sheet, $row, $nik, $periode, $noUrutTerakhir)
-                    : $this->parseBarisKpi($sheet, $row, $section, $nik, $periode, $noUrutTerakhir));
+                    : ($format === 'section-flat'
+                        ? $this->parseBarisKpiFlat($sheet, $row, $nik, $periode, $noUrutTerakhir, $section)
+                        : $this->parseBarisKpi($sheet, $row, $section, $nik, $periode, $noUrutTerakhir)));
 
             if ($baris === null) {
                 continue;
@@ -282,8 +314,25 @@ class ImportKpiIndividuExcel extends Command
                 continue;
             }
 
+            // Baris "induk" kelompok (mis. "5 Manajemen Risiko Perusahaan", "Sustainable
+            // Financial Position") -- cuma judul, bobot & target sebenarnya ada di sub-baris
+            // huruf a/b/c di bawahnya. Dikonfirmasi user: skip baris yg bobot MAUPUN target-nya
+            // sama-sama kosong (bukan cuma bobot 0, krn baris data asli yg polaritas Minimize
+            // & belum ada target pun bobotnya tetap terisi).
+            if ((float) $baris['bobot'] === 0.0 && $baris['target'] === null && ! in_array($section, self::SECTION_WAJIB_SEMUA, true)) {
+                continue;
+            }
+
             $hasil['total_bobot'] += (float) $baris['bobot'];
             $hasil['baris'][] = $baris;
+        }
+
+        // Dikonfirmasi user: sheet yg semua barisnya kosong (blm diisi HR sama sekali) di-skip
+        // total, bukan diimport 0 KPI diam-diam.
+        if ($format === 'section-flat' && $adaSectionTerdeteksi && $hasil['baris'] === [] && $hasil['warning'] === []) {
+            $hasil['error'] = 'Sheet belum diisi HR (semua baris Bobot/Frekuensi kosong)';
+
+            return $hasil;
         }
 
         if ($hasil['total_bobot'] > 100) {
@@ -378,8 +427,14 @@ class ImportKpiIndividuExcel extends Command
      * H=Polaritas, I=Frekuensi, J=Konsolidasi, K=Producer, L=Target, M-P=threshold skor 4-1.
      * Tidak ada section WAJIB di format ini, semua baris dipetakan sama (MAPPING_FLAT).
      */
-    private function parseBarisKpiFlat(Worksheet $sheet, int $row, string $nik, int $periode, int $noUrutTerakhir): ?array
+    private function parseBarisKpiFlat(Worksheet $sheet, int $row, string $nik, int $periode, int $noUrutTerakhir, ?string $section = null): ?array
     {
+        // format 'flat' murni tidak punya section (selalu null di sini -> MAPPING_FLAT);
+        // format 'section-flat' meneruskan section aktif (KPI CASCADE/STRATEGIS UNIT/
+        // OPERASIONAL) supaya sub/tipe_kpi/tipe_cascade ikut section, bukan digeneralisir
+        // jadi "KPI 2026" spt format flat.
+        $mapping = $section !== null ? self::MAPPING_SECTION[$section] : self::MAPPING_FLAT;
+
         $nama = trim((string) $sheet->getCell("B{$row}")->getValue());
 
         if ($nama === '') {
@@ -404,6 +459,14 @@ class ImportKpiIndividuExcel extends Command
 
         $bobot = $this->bacaBobotPersen($sheet, "G{$row}");
 
+        // Baris "induk" kelompok (mis. "5 Manajemen Risiko Perusahaan") -- cuma judul, bobot
+        // MAUPUN target sama-sama kosong, detail sebenarnya ada di sub-baris a/b/c di bawahnya.
+        // Bukan KPI beneran, jadi jangan sampai keluar warning frekuensi segala -- treat spt
+        // baris kosong (null), filter skip di parseSheet() yg menghapusnya dari hasil akhir.
+        if ($bobot === 0.0 && $target === '') {
+            return ['no_urut' => $noUrut, 'nama' => $nama, 'bobot' => 0.0, 'target' => null];
+        }
+
         // Kadang HR nulis nama+bobot tapi belum sempat isi detail (definisi/formula/frekuensi)
         // sama sekali -- beda dari baris judul kelompok tanpa bobot sendiri (yg memang harus
         // di-skip). Baris berbobot ttp diimport (bobotnya nyata & harus terhitung ke total 100%)
@@ -422,12 +485,12 @@ class ImportKpiIndividuExcel extends Command
             'karyawan_id' => $nik,
             'no_urut' => $noUrut,
             'nama' => $nama,
-            'sub' => self::MAPPING_FLAT['sub'],
-            'tipe_kpi' => self::MAPPING_FLAT['tipe_kpi'],
+            'sub' => $mapping['sub'],
+            'tipe_kpi' => $mapping['tipe_kpi'],
             'target' => $target !== '' ? mb_substr($target, 0, 255) : null,
             'bobot' => $bobot,
             'polaritas' => in_array($polaritas, ['Minimize', 'Maximize'], true) ? $polaritas : 'Maximize',
-            'tipe_cascade' => self::MAPPING_FLAT['tipe_cascade'],
+            'tipe_cascade' => $mapping['tipe_cascade'],
             'tipe_target_bulanan' => 'Take Last Known',
             'frekuensi' => $frekuensi,
             'definisi' => $definisi !== '' ? $definisi : null,

@@ -1103,6 +1103,60 @@ menampilkan kasus yang sebelumnya tidak pernah terlihat karena datanya masih kos
   `parseFloat().toFixed(0)+'%'` di kartu KPI, jadi tampil `"NaN%"` — diperbaiki tampilkan teks
   apa adanya.
 
+**Susulan (1 September 2026) — 6 file Excel baru ditemukan di folder Downloads, mencakup
+departemen yang sebelumnya tercatat "belum ada data" (Riset & Pengembangan) + departemen baru
+(SDM & Umum, SPM PPM, Hukum & Tata Kelola):**
+
+Ditemukan struktur file baru yang beda dari 4 file awal — section (KPI CASCADE/KPI STRATEGIS
+UNIT/KPI WAJIB) sama seperti format `section` lama, TAPI posisi kolomnya di posisi `flat`
+(A-L, bukan A-Q). Ditambahkan **`--format=section-flat`** baru ke
+`ImportKpiIndividuExcel.php` untuk menangani ini (section + kolom flat sekaligus), plus:
+- Section baru **KPI OPERASIONAL** (muncul di SPM PPM & Hukum/Tata Kelola, sejajar KPI
+  Strategis Unit) — dipetakan identik dgn KPI STRATEGIS UNIT (`tipe_kpi='Teknis Individu'`,
+  `tipe_cascade='Direct'`, `sub='KPI Operasional'`).
+- Varian nama section WAJIB **"KPI WAJIB / PBI ±10%"** dikenali sbg alias `SECTION_WAJIB`.
+- Baris **"SUB TOTAL KPI"** (isi kolom Bobot cuma formula `=SUM(...)`, bukan data) & baris
+  **"PERSPEKTIF ..."** (sub-judul kelompok, mis. "PERSPEKTIF FINANCIAL") dilewati sbg
+  sentinel, bukan diproses jadi baris KPI atau dianggap section baru.
+- **Baris "induk" kelompok tanpa bobot sendiri** (mis. "5 Manajemen Risiko Perusahaan",
+  "Sustainable Financial Position" — detail sebenarnya ada di sub-baris huruf a/b/c di
+  bawahnya) di-skip otomatis: kalau kolom Bobot MAUPUN Target sama-sama kosong, baris itu
+  dianggap judul kelompok, bukan KPI. Baris WAJIB dikecualikan dari filter ini (memang selalu
+  `bobot=0`/`target=null` by design, bukan tanda baris kosong).
+- **Sheet yang semua barisnya kosong** (section terdeteksi tapi 0 baris KPI valid & 0
+  warning) otomatis di-skip dgn pesan error `"Sheet belum diisi HR"`, bukan diimport diam-diam
+  jadi 0 KPI.
+
+**Hasil per file:**
+- **SDM & Umum** (`01.02 DRAFT - Penetapan KPI Individu th 2026 - Bagian SDM & Umum
+  (030726).xlsx`) — 7 karyawan, semua total bobot tepat 100%, **SUDAH diimport**. Sheet
+  "VAM VP SDM & Umum to All" (cascading strategy) & "JADWAL" (bukan data karyawan) otomatis
+  dilewati (NIK kosong).
+- **SPM PPM** (`02. Formulir KPI Individu SPM PPM 2026.xlsx`) — 6 karyawan, semua total bobot
+  tepat 100%, **SUDAH diimport**. Sheet "Sheet2" (bukan data karyawan) dilewati.
+- **Hukum & Tata Kelola** (`form KPI Bagian Hukum dan Tata Kelola - Compile.xlsx`) — **DITUNDA,
+  BELUM diimport**. Dari 11 sheet karyawan: 4 orang (SEPTIAN 71%, SHOLIHAH/ZAKI/ANTON/ALI 94%,
+  VEBBY 11%) total bobotnya belum 100% (data HR belum lengkap), dan 4 orang (RAHMA, RIZKY, AYU,
+  LAILA) NIK-nya kosong sama sekali di Excel. Perlu HR lengkapi dulu sebelum diimport — command
+  sudah siap (`--format=section-flat`), tinggal jalankan lagi kalau file revisi sudah ada.
+- **Riset & Pengembangan** (`2. Formulir KPI Individu Departemen Riset & Pengembangan.xlsx`) —
+  **DITUNDA, BELUM diimport, TIDAK cocok dgn parser manapun**. Strukturnya TIDAK KONSISTEN:
+  sebagian sheet (SVP ATM, SVP TAR) kolom C=Definisi terisi normal (mendekati format section
+  A-Q lama), sebagian sheet lain (SPV HHS, AVP AWS, VP AWS, dst) punya baris-baris tertentu
+  dengan kolom C kosong/geser sehingga Definisi sebenarnya ada di kolom D, dst — pergeserannya
+  beda-beda BAHKAN dalam 1 sheet yang sama (per-baris, bukan per-sheet/per-file). Beberapa sheet
+  (SPV HHS, SPV MF) juga kosong total (bobot & frekuensi semua baris kosong — form belum diisi
+  HR). **Perlu dicek/dirapikan manual ke sumbernya dulu** sebelum bisa diimport otomatis —
+  terlalu berisiko data terbaca salah kolom tanpa ada warning yang kelihatan kalau dipaksa
+  parsing otomatis.
+- File "VAM..."/"STRUKTUR 1"/"STRUKTUR 2" di semua file baru: cascading strategy top-level
+  (bukan data per-karyawan), otomatis dilewati (NIK kosong) — konsisten dgn pola file VAM lama
+  yang sudah dikonfirmasi bukan sumber import.
+
+**Departemen yang masih kosong setelah sesi ini**: Komersial, Produksi (kecuali yang sudah masuk
+dari SPM PPM/Rantai Pasok), Riset & Pengembangan (ditunda, lihat di atas), Hukum & Tata Kelola
+(ditunda, lihat di atas).
+
 ---
 
 ## Lampiran: Asumsi Skema Database Produksi (Belum Terverifikasi)
