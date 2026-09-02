@@ -117,69 +117,97 @@ $barisProgres = [
             </a>
         </div>
         @else
-        <div class="stat-card"
-             x-data="{ show: false }" x-init="setTimeout(() => show = true, 50)" x-show="show"
+        <div class="stat-card md:col-span-3"
+             x-data="notifKpiCard()" x-init="setTimeout(() => show = true, 50)" x-show="show"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 translate-y-2"
              x-transition:enter-end="opacity-100 translate-y-0"
              x-cloak>
-            <div class="stat-card-head">
-                <span class="stat-icon stat-icon-neutral" data-ikon="ChartColumn"></span>
-                <span class="stat-label">Total Pencapaian KPI {{ $periode }}</span>
-            </div>
-            <div class="stat-value">{{ number_format($kpiSummary['total_pencapaian'], 1) }}%</div>
-            <p class="stat-desc mb-3">dari total bobot {{ number_format($kpiSummary['total_bobot'], 0) }}%</p>
-            <div class="kpi-progress-4seg">
-                @foreach($kpiCapaianPerKuartal as $q => $c)
-                <div class="seg" title="{{ $q }}: {{ $c['nilai'] === null ? 'belum ada data' : $c['nilai'].'%' }}">
-                    <div class="seg-fill" style="width:{{ $c['nilai'] ?? 0 }}%;background:{{ $c['warna'] }};"></div>
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <div class="stat-card-head">
+                        <span class="stat-icon stat-icon-neutral" data-ikon="ChartColumn"></span>
+                        <span class="stat-label">Total Pencapaian KPI {{ $periode }}</span>
+                    </div>
+                    <div class="stat-value">{{ number_format($kpiSummary['total_pencapaian'], 1) }}%</div>
+                    <p class="stat-desc mb-3">dari total bobot {{ number_format($kpiSummary['total_bobot'], 0) }}%</p>
+                    <div class="kpi-progress-4seg">
+                        @foreach($kpiCapaianPerKuartal as $q => $c)
+                        <div class="seg" title="{{ $q }}: {{ $c['nilai'] === null ? 'belum ada data' : $c['nilai'].'%' }}">
+                            <div class="seg-fill" style="width:{{ $c['nilai'] ?? 0 }}%;background:{{ $c['warna'] }};"></div>
+                        </div>
+                        @endforeach
+                    </div>
+                    <div class="kpi-quarter-labels">
+                        @foreach($kpiCapaianPerKuartal as $q => $c)
+                        <span>{{ $q }}<br>{{ $c['nilai'] === null ? '-' : $c['nilai'].'%' }}</span>
+                        @endforeach
+                    </div>
                 </div>
-                @endforeach
-            </div>
-            <div class="kpi-quarter-labels">
-                @foreach($kpiCapaianPerKuartal as $q => $c)
-                <span>{{ $q }}<br>{{ $c['nilai'] === null ? '-' : $c['nilai'].'%' }}</span>
-                @endforeach
-            </div>
-        </div>
 
-        <div class="stat-card"
-             x-data="{ show: false }" x-init="setTimeout(() => show = true, 100)" x-show="show"
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="opacity-0 translate-y-2"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-cloak>
-            <div class="stat-card-head">
-                <span class="stat-icon stat-icon-neutral" data-ikon="FilePen"></span>
-                <span class="stat-label">Hard Comp: Tugas Ujian</span>
+                <div class="flex gap-2 shrink-0">
+                    <button type="button" @click="toggle('hard')"
+                            class="stat-notif-toggle" :class="{ 'stat-notif-toggle-active': buka === 'hard' }">
+                        <span class="ikon-stat" data-ikon="FilePen"></span>
+                        Hard Comp
+                        <span x-show="hard.length" x-text="hard.length" x-cloak class="stat-notif-count"></span>
+                    </button>
+                    <button type="button" @click="toggle('soft')"
+                            class="stat-notif-toggle" :class="{ 'stat-notif-toggle-alert': soft.length, 'stat-notif-toggle-active': buka === 'soft' }">
+                        <span class="ikon-stat" data-ikon="ChartLine"></span>
+                        Soft Comp
+                        <span x-show="soft.length" x-text="soft.length" x-cloak class="stat-notif-count"></span>
+                    </button>
+                </div>
             </div>
-            <div class="stat-value">{{ \App\Models\SesiUjianHard::durasiMenit() }} <span class="text-base font-semibold text-slate-400">menit</span></div>
-            <p class="stat-desc">per set soal &middot; kerjakan sebelum jadwal ujian ditutup</p>
-            <a href="{{ route('hard-comp.kerjakan.index') }}" class="stat-link">
-                Lihat Tugas <span class="ikon-stat" data-ikon="ArrowRight"></span>
-            </a>
-        </div>
 
-        <div class="stat-card {{ $tugasSoftCompBelumSelesai > 0 ? 'stat-card-alert' : '' }}"
-             x-data="{ show: false }" x-init="setTimeout(() => show = true, 120)" x-show="show"
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="opacity-0 translate-y-2"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-cloak>
-            <div class="stat-card-head">
-                <span class="stat-icon {{ $tugasSoftCompBelumSelesai > 0 ? 'stat-icon-alert' : 'stat-icon-neutral' }}" data-ikon="ChartLine"></span>
-                <span class="stat-label">Soft Comp: Tugas Penilaian</span>
-                @if($tugasSoftCompBelumSelesai > 0)
-                <span class="badge-warning ml-auto">Perlu ditindak</span>
-                @endif
+            <div x-show="buka === 'hard'" x-transition x-cloak class="stat-notif-panel">
+                <div class="stat-notif-panel-head">
+                    <span class="stat-label">Tugas Ujian Hard Comp</span>
+                    <span class="text-xs text-slate-400" x-show="!loading.hard" x-text="hard.length + ' set soal belum selesai'"></span>
+                </div>
+                <p class="stat-notif-empty" x-show="!loading.hard && hard.length === 0">Semua set soal sudah dikerjakan &mdash; tidak ada tugas tersisa.</p>
+                <p class="stat-notif-empty" x-show="loading.hard">Memuat&hellip;</p>
+                <ul class="stat-notif-list">
+                    <template x-for="item in hard" :key="item.tipe_hard_comp_id">
+                        <li class="stat-notif-item">
+                            <span class="stat-notif-item-icon" data-ikon="FilePen"></span>
+                            <div class="min-w-0 flex-1">
+                                <p class="stat-notif-item-title" x-text="item.nama"></p>
+                                <p class="stat-notif-item-desc" x-text="item.jumlah_soal + ' soal' + (item.status === 'proses' ? ' · sedang dikerjakan' : '')"></p>
+                            </div>
+                            <a :href="hardLink(item)" class="btn-sm" :class="item.status === 'proses' ? 'btn-warning' : 'btn-success'" x-text="item.status === 'proses' ? 'Lanjutkan' : 'Kerjakan'"></a>
+                        </li>
+                    </template>
+                </ul>
+                <a href="{{ route('hard-comp.kerjakan.index') }}" class="stat-link">
+                    Lihat Semua Tugas <span class="ikon-stat" data-ikon="ArrowRight"></span>
+                </a>
             </div>
-            <div class="stat-value {{ $tugasSoftCompBelumSelesai > 0 ? 'text-amber-600' : '' }}">{{ $tugasSoftCompBelumSelesai }}</div>
-            <p class="stat-desc">
-                {{ $tugasSoftCompBelumSelesai > 0 ? 'penilaian belum Anda selesaikan periode ' . $periode : 'Semua penilaian periode ' . $periode . ' sudah selesai' }}
-            </p>
-            <a href="{{ route('soft-comp.penilaian.index') }}" class="stat-link">
-                Lihat Tugas <span class="ikon-stat" data-ikon="ArrowRight"></span>
-            </a>
+
+            <div x-show="buka === 'soft'" x-transition x-cloak class="stat-notif-panel">
+                <div class="stat-notif-panel-head">
+                    <span class="stat-label">Tugas Penilaian Soft Comp</span>
+                    <span class="text-xs text-slate-400" x-show="!loading.soft" x-text="soft.length + ' rekan kerja belum dinilai'"></span>
+                </div>
+                <p class="stat-notif-empty" x-show="!loading.soft && soft.length === 0">Semua rekan kerja sudah Anda nilai &mdash; tidak ada tugas tersisa.</p>
+                <p class="stat-notif-empty" x-show="loading.soft">Memuat&hellip;</p>
+                <ul class="stat-notif-list">
+                    <template x-for="item in soft" :key="item.nik">
+                        <li class="stat-notif-item">
+                            <span class="employee-avatar-fallback stat-notif-item-avatar" x-text="(item.nama || '?').trim().charAt(0).toUpperCase()"></span>
+                            <div class="min-w-0 flex-1">
+                                <p class="stat-notif-item-title" x-text="item.nama"></p>
+                                <p class="stat-notif-item-desc" x-text="item.jabatan"></p>
+                            </div>
+                            <a :href="softLink(item)" class="btn-sm" :class="item.idpenilaian ? 'btn-warning' : 'btn-success'" x-text="item.idpenilaian ? 'Lanjutkan' : 'Nilai'"></a>
+                        </li>
+                    </template>
+                </ul>
+                <a href="{{ route('soft-comp.penilaian.index') }}" class="stat-link">
+                    Lihat Semua Tugas <span class="ikon-stat" data-ikon="ArrowRight"></span>
+                </a>
+            </div>
         </div>
         @endif
 
@@ -261,14 +289,57 @@ $menuIndividu = [
 
 @section('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('[data-ikon]').forEach(function (el) {
+function renderIkon(root) {
+    (root || document).querySelectorAll('[data-ikon]').forEach(function (el) {
         var nama = el.getAttribute('data-ikon');
         var node = LucideIcons[nama];
         if (!node) return;
-        var ukuran = el.classList.contains('menu-icon') ? 20 : (el.classList.contains('stat-icon') ? 18 : 14);
+        var ukuran = el.classList.contains('menu-icon') ? 20 : (el.classList.contains('stat-icon') ? 18 : (el.classList.contains('stat-notif-item-icon') ? 16 : 14));
         el.innerHTML = pakIcon(node, ukuran);
     });
-});
+}
+document.addEventListener('DOMContentLoaded', function () { renderIkon(); });
+
+function notifKpiCard() {
+    return {
+        show: false,
+        buka: null,
+        hard: [],
+        soft: [],
+        loading: { hard: false, soft: false },
+        loaded: { hard: false, soft: false },
+        toggle(jenis) {
+            this.buka = this.buka === jenis ? null : jenis;
+            if (this.buka && !this.loaded[this.buka]) this.load(this.buka);
+        },
+        load(jenis) {
+            this.loading[jenis] = true;
+            var url = jenis === 'hard'
+                ? "{{ route('hard-comp.kerjakan.data') }}"
+                : "{{ route('soft-comp.penilaian.data') }}" + '?periode={{ $periode }}';
+            fetch(url, { headers: { 'Accept': 'application/json' } })
+                .then(r => r.json())
+                .then(res => {
+                    var data = res.pesan === 'berhasil' ? res.data : [];
+                    if (jenis === 'hard') this.hard = data.filter(i => i.status !== 'disimpan');
+                    else this.soft = data.filter(i => i.tersimpan !== 'y');
+                    this.loaded[jenis] = true;
+                    this.loading[jenis] = false;
+                    this.$nextTick(() => renderIkon(this.$el));
+                })
+                .catch(() => { this.loading[jenis] = false; });
+        },
+        hardLink(item) {
+            return item.sesi_id
+                ? "{{ url('/ujian-hard-comp') }}/" + item.sesi_id
+                : "{{ route('hard-comp.kerjakan.index') }}";
+        },
+        softLink(item) {
+            return item.idpenilaian
+                ? "{{ url('/penilaian-soft-comp') }}/" + item.idpenilaian
+                : "{{ route('soft-comp.penilaian.index') }}";
+        },
+    };
+}
 </script>
 @endsection

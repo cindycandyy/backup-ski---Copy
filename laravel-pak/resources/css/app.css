@@ -162,6 +162,9 @@
     .btn-ikon-upload {
         @apply btn-ikon text-teal-700 bg-teal-50 hover:bg-teal-100 focus-visible:ring-teal-500;
     }
+    .btn-ikon-kunci {
+        @apply btn-ikon text-amber-700 hover:bg-amber-50 focus-visible:ring-amber-500;
+    }
     .btn-ikon-teks-edit {
         @apply btn-ikon-teks text-teal-700 border border-teal-200 hover:bg-teal-50 focus-visible:ring-teal-500;
     }
@@ -222,6 +225,52 @@
         @apply inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 hover:text-teal-800 mt-3;
     }
 
+    /* Dashboard: tombol notif ringkas di dalam stat-card besar -- klik untuk buka/tutup
+       panel detail di bawahnya (dipakai gabungan Hard Comp/Soft Comp jadi 1 kartu lebar). */
+    .stat-notif-toggle {
+        @apply relative inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 bg-slate-100
+               rounded-full px-3.5 py-1.5 transition-colors duration-150 hover:bg-slate-200;
+    }
+    .stat-notif-toggle-alert {
+        @apply bg-amber-100 text-amber-700 hover:bg-amber-200;
+    }
+    .stat-notif-toggle-active {
+        @apply bg-teal-600 text-white hover:bg-teal-600;
+    }
+    .stat-notif-count {
+        @apply inline-flex items-center justify-center h-5 min-w-5 px-1 rounded-full bg-white/80 text-xs font-semibold tabular-nums;
+    }
+    .stat-notif-toggle-active .stat-notif-count {
+        @apply bg-white/25 text-white;
+    }
+    .stat-notif-panel {
+        @apply mt-4 pt-4 border-t border-slate-100;
+    }
+    .stat-notif-panel-head {
+        @apply flex items-center justify-between gap-3 mb-3;
+    }
+    .stat-notif-empty {
+        @apply text-sm text-slate-400 py-2;
+    }
+    .stat-notif-list {
+        @apply flex flex-col gap-2 mb-3 max-h-72 overflow-y-auto;
+    }
+    .stat-notif-item {
+        @apply flex items-center gap-3 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5;
+    }
+    .stat-notif-item-icon {
+        @apply inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500;
+    }
+    .stat-notif-item-avatar {
+        @apply !w-8 !h-8 !text-sm shrink-0;
+    }
+    .stat-notif-item-title {
+        @apply text-sm font-semibold text-slate-800 truncate;
+    }
+    .stat-notif-item-desc {
+        @apply text-xs text-slate-500 truncate;
+    }
+
     /* Dashboard: kartu menu navigasi -- ikon dlm kotak teal, panah muncul di hover supaya
        jelas ini bisa diklik (bukan cuma card dekoratif), bukan dekorasi semata. */
     .menu-card {
@@ -274,6 +323,12 @@
     }
     .dropdown-option.active {
         @apply bg-teal-50 text-teal-700 font-medium;
+    }
+
+    /* Dropdown notifikasi bel navbar -- daftar kategori tugas pending, satu sumber data
+       dgn badge angka di bel (TugasPendingCalculator::daftarPending()). */
+    .notif-bel-panel {
+        @apply absolute right-0 top-full mt-2 w-80 max-h-96 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-2;
     }
 
     /* Tabel */

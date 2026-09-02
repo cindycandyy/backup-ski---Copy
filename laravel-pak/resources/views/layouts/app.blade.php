@@ -15,9 +15,9 @@
                 @if($adminSidebar)
                 <button type="button" id="navSidebarToggle" class="lg:hidden text-slate-500 hover:text-slate-700 p-1.5" title="Buka menu" aria-label="Buka menu navigasi"></button>
                 @endif
-                <a href="{{ route('dashboard') }}" class="flex items-center gap-2 font-bold text-lg tracking-tight">
-                    <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white text-sm shrink-0">PAK</span>
-                    <span>Penilaian Akhir Karyawan</span>
+                <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
+                    <img src="{{ asset('images/petrosida-logo.png') }}" alt="PT Petrosida Gresik" class="h-7 w-auto shrink-0">
+                    <span class="hidden md:block text-xs font-semibold text-slate-400 uppercase tracking-wide leading-tight border-l border-slate-200 pl-2.5">Penilaian<br>Akhir Karyawan</span>
                 </a>
             </div>
 
@@ -26,14 +26,35 @@
                     <span id="navPanduanIcon"></span>
                     <span class="text-sm font-medium">Panduan</span>
                 </a>
-                <span class="relative inline-flex">
-                    <span id="navBellIcon" class="text-slate-400 hover:text-slate-700 cursor-default p-1.5"
-                          title="{{ $jumlahTugasPending > 0 ? $jumlahTugasPending.' tugas menunggu Anda' : 'Tidak ada tugas yang menunggu' }}"></span>
-                    @if($jumlahTugasPending > 0)
-                    <span class="absolute top-0 right-0 inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-600 text-white text-[0.65rem] font-bold leading-none">{{ $jumlahTugasPending > 99 ? '99+' : $jumlahTugasPending }}</span>
-                    @endif
-                </span>
-                <a href="{{ route('profile.edit') }}" class="flex items-center gap-3 hover:opacity-80 transition">
+                <div class="relative inline-flex" x-data="notifBel()" @keydown.escape.window="buka = false" @click.outside="buka = false">
+                    <button type="button" class="relative text-slate-400 hover:text-slate-700 p-1.5" @click="toggle()"
+                            :aria-expanded="buka" aria-label="Notifikasi tugas pending">
+                        <span id="navBellIcon"></span>
+                        @if($jumlahTugasPending > 0)
+                        <span class="absolute top-0 right-0 inline-flex items-center justify-center min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-600 text-white text-[0.65rem] font-bold leading-none">{{ $jumlahTugasPending > 99 ? '99+' : $jumlahTugasPending }}</span>
+                        @endif
+                    </button>
+                    <div x-show="buka" x-transition x-cloak class="notif-bel-panel">
+                        <div class="px-3 pb-2 mb-1 border-b border-slate-100 text-sm font-semibold text-slate-700">Notifikasi</div>
+                        <p class="px-3 py-4 text-sm text-slate-400" x-show="loading">Memuat&hellip;</p>
+                        <p class="px-3 py-4 text-sm text-slate-400" x-show="!loading && daftar.length === 0">Tidak ada tugas yang menunggu.</p>
+                        <template x-for="n in daftar" :key="n.label">
+                            <a :href="n.route" class="flex items-start gap-3 px-3 py-2.5 hover:bg-teal-50 transition-colors">
+                                <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600" x-html="ikon(n.ikon)"></span>
+                                <span class="min-w-0">
+                                    <span class="flex items-center gap-2">
+                                        <span class="text-sm font-semibold text-slate-800" x-text="n.label"></span>
+                                        <span class="badge-warning" x-text="n.jumlah"></span>
+                                    </span>
+                                    <span class="block text-xs text-slate-500 mt-0.5" x-text="n.jumlah + ' ' + n.deskripsi"></span>
+                                </span>
+                            </a>
+                        </template>
+                    </div>
+                </div>
+                <div class="hidden sm:block w-px h-8 bg-slate-200"></div>
+
+                <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 hover:opacity-80 transition min-w-0">
                     @if(auth()->user()->foto)
                     <img src="{{ asset('storage/fotoProfil/'.auth()->user()->foto) }}" alt="Foto profil {{ auth()->user()->nama }}" class="h-9 w-9 rounded-full object-cover shrink-0">
                     @else
@@ -41,11 +62,18 @@
                         {{ strtoupper(substr(auth()->user()->nama, 0, 1)) }}
                     </span>
                     @endif
-                    <div class="text-right hidden sm:block">
-                        <div class="font-semibold leading-tight">{{ auth()->user()->nama }}</div>
-                        <div class="text-slate-500 text-xs leading-tight">{{ auth()->user()->jabatan ?? 'Belum diatur' }}</div>
+                    <div class="text-left hidden sm:block min-w-0 max-w-[12rem]">
+                        <div class="font-semibold leading-tight truncate">{{ auth()->user()->nama }}</div>
+                        <div class="text-slate-500 text-xs leading-tight truncate">{{ auth()->user()->jabatan ?? 'Belum diatur' }}</div>
                     </div>
                 </a>
+
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="text-slate-400 hover:text-rose-600 hover:bg-rose-50 p-1.5 rounded-lg transition-colors" title="Keluar dari akun" aria-label="Logout">
+                        <span id="navLogoutIcon"></span>
+                    </button>
+                </form>
             </div>
         </div>
     </nav>
@@ -59,7 +87,33 @@
             if (searchIcon) searchIcon.innerHTML = pakIcon(LucideIcons.Search);
             var toggle = document.getElementById('navSidebarToggle');
             if (toggle) toggle.innerHTML = pakIcon(LucideIcons.Menu);
+            var logout = document.getElementById('navLogoutIcon');
+            if (logout) logout.innerHTML = pakIcon(LucideIcons.LogOut);
         });
+
+        function notifBel() {
+            return {
+                buka: false,
+                loading: false,
+                loaded: false,
+                daftar: [],
+                toggle() {
+                    this.buka = !this.buka;
+                    if (this.buka && !this.loaded) this.muat();
+                },
+                muat() {
+                    this.loading = true;
+                    fetch("{{ route('notifikasi') }}", { headers: { 'Accept': 'application/json' } })
+                        .then(r => r.json())
+                        .then(res => { this.daftar = res.data || []; this.loaded = true; })
+                        .finally(() => { this.loading = false; });
+                },
+                ikon(nama) {
+                    var node = LucideIcons[nama];
+                    return node ? pakIcon(node, 16) : '';
+                },
+            };
+        }
     </script>
     @endauth
 

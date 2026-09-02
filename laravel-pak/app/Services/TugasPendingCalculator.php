@@ -99,4 +99,54 @@ class TugasPendingCalculator
             + $this->menungguApprovalPermintaanWaktuHard($user)
             + $this->menungguApprovalKpiAdmin($user, $periode);
     }
+
+    /**
+     * Rincian tugas pending per kategori (hanya yang count > 0) -- dipakai dropdown notifikasi
+     * bel di navbar, supaya isi dropdown SAMA PERSIS dgn angka totalPending() (satu sumber).
+     *
+     * @return list<array{label: string, deskripsi: string, jumlah: int, ikon: string, route: string}>
+     */
+    public function daftarPending(User $user, int $periode): array
+    {
+        $item = fn (string $label, string $deskripsi, int $jumlah, string $ikon, string $route) => [
+            'label' => $label,
+            'deskripsi' => $deskripsi,
+            'jumlah' => $jumlah,
+            'ikon' => $ikon,
+            'route' => $route,
+        ];
+
+        $daftar = [
+            $item(
+                'Soft Comp',
+                'penilaian rekan kerja belum Anda selesaikan',
+                $this->tugasPenilaianSoftCompBelumSelesai($user, $periode),
+                'ChartLine',
+                route('soft-comp.penilaian.index')
+            ),
+            $item(
+                'Persetujuan KPI',
+                'usulan KPI rekan kerja menunggu persetujuan Anda',
+                $this->menungguApprovalKpi($user, $periode),
+                'ShieldCheck',
+                route('atasan.kpi.index')
+            ),
+            $item(
+                'Permintaan Waktu Ujian',
+                'pengajuan jam ujian khusus menunggu persetujuan Anda',
+                $this->menungguApprovalPermintaanWaktuHard($user),
+                'Clock',
+                route('hard-comp.permintaan-waktu.index')
+            ),
+            $item(
+                'Approval KPI Admin',
+                'usulan KPI karyawan menunggu approval final Anda',
+                $this->menungguApprovalKpiAdmin($user, $periode),
+                'ChartColumn',
+                route('laporan.kpi.index')
+            ),
+        ];
+
+        return array_values(array_filter($daftar, fn (array $d) => $d['jumlah'] > 0));
+    }
 }

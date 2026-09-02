@@ -14,7 +14,9 @@
         <div class="absolute inset-0 opacity-[0.07]" style="background-image: radial-gradient(circle at 1px 1px, white 1px, transparent 0); background-size: 24px 24px;"></div>
 
         <div class="relative">
-            <span class="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-white/10 border border-white/15 text-white font-bold text-sm tracking-tight">PAK</span>
+            <span class="inline-flex items-center justify-center rounded-lg bg-white px-4 py-3">
+                <img src="{{ asset('images/petrosida-logo.png') }}" alt="PT Petrosida Gresik" class="h-7 w-auto">
+            </span>
         </div>
 
         <div class="relative">
@@ -29,7 +31,7 @@
         </div>
 
         <p class="relative text-xs text-teal-300/70">
-            Butuh akun atau lupa password? Hubungi tim SDM &amp; Tata Kelola.
+            Lupa password atau belum punya akun? Hubungi Admin sistem untuk reset password.
         </p>
     </div>
 
@@ -37,7 +39,7 @@
     <div class="flex items-center justify-center px-4 py-14 sm:px-6">
         <div class="w-full max-w-[23rem]">
             <div class="lg:hidden text-center mb-8">
-                <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-teal-600 text-white font-bold text-sm">PAK</span>
+                <img src="{{ asset('images/petrosida-logo.png') }}" alt="PT Petrosida Gresik" class="h-9 w-auto mx-auto">
                 <h1 class="mt-4 text-xl font-semibold text-slate-900" style="font-family: 'Fraunces', Georgia, serif;">Penilaian Akhir Karyawan</h1>
             </div>
 
@@ -72,7 +74,7 @@
             </form>
 
             <p class="lg:hidden text-center text-xs text-slate-400 mt-8">
-                Butuh akun atau lupa password? Hubungi tim SDM &amp; Tata Kelola.
+                Lupa password atau belum punya akun? Hubungi Admin sistem untuk reset password.
             </p>
         </div>
     </div>

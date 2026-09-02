@@ -18,6 +18,15 @@ class DashboardController extends Controller
         private readonly TugasPendingCalculator $tugasPending,
     ) {}
 
+    /** Rincian tugas pending untuk dropdown notifikasi bel di navbar (semua role). */
+    public function notifikasi(Request $request)
+    {
+        $user = $request->user();
+        $periode = (int) Setting::get('periode_aktif', (string) now()->year);
+
+        return response()->json(['data' => $this->tugasPending->daftarPending($user, $periode)]);
+    }
+
     public function index(Request $request): View
     {
         $user = $request->user();

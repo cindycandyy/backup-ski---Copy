@@ -117,6 +117,20 @@ class PegawaiController extends Controller
         return response()->json(['pesan' => 'berhasil', 'id' => $pegawai->id]);
     }
 
+    /** Reset password pegawai oleh admin -- alur "lupa password" karena login pakai NIK, tidak ada email. */
+    public function resetPassword(Request $request, User $pegawai): JsonResponse
+    {
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        $pegawai->password = Hash::make($validated['password']);
+        $pegawai->password_migrated = true;
+        $pegawai->save();
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
+
     public function destroy(Request $request, User $pegawai): JsonResponse
     {
         if ($pegawai->id === $request->user()->id) {

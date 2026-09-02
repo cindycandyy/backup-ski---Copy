@@ -46,6 +46,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/notifikasi', [DashboardController::class, 'notifikasi'])->name('notifikasi');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -222,6 +223,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/data', [PegawaiController::class, 'data'])->name('data');
             Route::post('/', [PegawaiController::class, 'store'])->name('store');
             Route::put('/{pegawai}', [PegawaiController::class, 'update'])->name('update');
+            Route::put('/{pegawai}/reset-password', [PegawaiController::class, 'resetPassword'])->name('reset-password');
             Route::delete('/{pegawai}', [PegawaiController::class, 'destroy'])->name('destroy');
         });
 

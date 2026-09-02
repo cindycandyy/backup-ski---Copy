@@ -356,13 +356,14 @@ window.pakTabel = function (config) {
  *   pemanggilan lain yang sudah ada).
  */
 window.pakTombolIkon = function (jenis, judul, saatKlik, teks) {
-    var gaya = { edit: 'btn-ikon-edit', hapus: 'btn-ikon-hapus', lihat: 'btn-ikon-lihat', upload: 'btn-ikon-upload' };
+    var gaya = { edit: 'btn-ikon-edit', hapus: 'btn-ikon-hapus', lihat: 'btn-ikon-lihat', upload: 'btn-ikon-upload', kunci: 'btn-ikon-kunci' };
     var gayaTeks = { edit: 'btn-ikon-teks-edit', hapus: 'btn-ikon-teks-hapus', lihat: 'btn-ikon-teks-lihat', upload: 'btn-ikon-teks-upload' };
     var ikon = {
         edit: window.LucideIcons.Pencil,
         hapus: window.LucideIcons.Trash2,
         lihat: window.LucideIcons.Eye,
         upload: window.LucideIcons.Upload,
+        kunci: window.LucideIcons.KeyRound,
     };
     var btn = document.createElement('button');
     btn.type = 'button';

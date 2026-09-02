@@ -159,6 +159,38 @@
   </div>
 </div>
 
+<!-- Modal Reset Password -->
+<div class="modal" id="modalResetPassword" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+  <div class="modal-dialog">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Reset Password</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-5">
+        <p class="text-sm text-slate-600 mb-4">Atur password baru untuk <strong id="rp_nama"></strong> (<span id="rp_nik"></span>). Karyawan bisa langsung login dengan password ini.</p>
+        <form id="formResetPassword" class="space-y-4">
+            <input type="hidden" id="rp_id" value="">
+            <div>
+                <label class="form-label">Password Baru</label>
+                <input class="form-input" id="rp_password" type="password" minlength="6" required autocomplete="new-password">
+                <p class="text-xs text-slate-500 mt-1">Minimal 6 karakter.</p>
+            </div>
+            <div>
+                <label class="form-label">Ulangi Password Baru</label>
+                <input class="form-input" id="rp_password_confirmation" type="password" minlength="6" required autocomplete="new-password">
+            </div>
+        </form>
+        <div id="pesanResetPassword" class="mt-3"></div>
+      </div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
+        <button type="button" class="btn-warning" onclick="simpanResetPassword();">Reset Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Tambah/Edit Jabatan -->
 <div class="modal" id="modalJabatan" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
   <div class="modal-dialog">
@@ -278,6 +310,7 @@ const tabelPegawai = pakTabel({
         aksi.className = 'flex gap-1';
         aksi.append(
             pakTombolIkon('edit', 'Edit',function(){ bukaEditPegawai(p); }, 'Edit'),
+            pakTombolIkon('kunci', 'Reset Password',function(){ bukaResetPassword(p); }),
             pakTombolIkon('hapus', 'Hapus',function(){ hapusPegawai(p.id); }, 'Hapus')
         );
         return tr;
@@ -367,6 +400,36 @@ function simpanPegawai(){
         function(res){
             pakModalClose('modalPegawai');
             loadPegawai();
+        }
+    );
+}
+
+function bukaResetPassword(p){
+    document.getElementById('formResetPassword').reset();
+    document.getElementById('rp_id').value = p.id;
+    document.getElementById('rp_nama').textContent = p.nama;
+    document.getElementById('rp_nik').textContent = p.nik;
+    document.getElementById('pesanResetPassword').innerHTML = '';
+    pakModalOpen('modalResetPassword');
+}
+
+function simpanResetPassword(){
+    kosongkanPesan('pesanResetPassword');
+    var id = document.getElementById('rp_id').value;
+    var body = new URLSearchParams();
+    body.append('_method', 'PUT');
+    body.append('password', document.getElementById('rp_password').value);
+    body.append('password_confirmation', document.getElementById('rp_password_confirmation').value);
+
+    tanganiResponse(
+        fetch(ROUTE_PEGAWAI.base + '/' + id + '/reset-password', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanResetPassword',
+        function(res){
+            pakModalClose('modalResetPassword');
         }
     );
 }
