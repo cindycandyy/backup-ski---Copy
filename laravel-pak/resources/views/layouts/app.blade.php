@@ -173,7 +173,7 @@
         </aside>
         <div id="sidebarOverlay" class="hidden fixed inset-0 bg-slate-900/30 z-20 lg:hidden"></div>
 
-        <main class="flex-1 min-w-0 px-4 sm:px-6 py-8 max-w-5xl mx-auto lg:mx-0">
+        <main class="flex-1 min-w-0 px-4 sm:px-6 py-8">
             @hasSection('page-title')
             <div class="mb-6 flex items-start justify-between gap-4 flex-wrap">
                 <div>

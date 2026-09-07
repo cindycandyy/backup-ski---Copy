@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AtasanKaryawanController;
 use App\Http\Controllers\Admin\KenalKaryawanController;
 use App\Http\Controllers\Admin\KpiApprovalController;
 use App\Http\Controllers\Admin\KpiIndividuAdminController;
+use App\Http\Controllers\Admin\KpiPunishmentRewardController;
 use App\Http\Controllers\Admin\PenilaianCapaianApprovalController;
 use App\Http\Controllers\Admin\PermintaanWaktuHardAdminController;
 use App\Http\Controllers\AtasanKpiApprovalController;
@@ -261,6 +262,14 @@ Route::middleware('auth')->group(function () {
         Route::prefix('kpi-individu')->name('kpi.')->group(function () {
             Route::post('/{nik}', [KpiIndividuAdminController::class, 'store'])->name('store');
             Route::delete('/{nik}/{kpi}', [KpiIndividuAdminController::class, 'destroy'])->name('destroy');
+        });
+
+        // Admin: punishment/reward pencapaian KPI (poin persen), per karyawan atau semua karyawan/periode.
+        // Dipanggil dari tab "Punishment/Reward" di Laporan KPI Individu, bukan halaman tersendiri.
+        Route::prefix('punishment-reward')->name('punishment-reward.')->group(function () {
+            Route::get('/data', [KpiPunishmentRewardController::class, 'data'])->name('data');
+            Route::post('/', [KpiPunishmentRewardController::class, 'store'])->name('store');
+            Route::delete('/', [KpiPunishmentRewardController::class, 'destroy'])->name('destroy');
         });
 
         // Admin: assignment atasan->karyawan per periode (siapa jadi atasan siapa).

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
+use App\Models\KpiPunishmentReward;
 use App\Models\User;
 use App\Support\PegawaiLookup;
 use Illuminate\Support\Collection;
@@ -168,11 +169,30 @@ class KpiScoreCalculator
         // dibatasi maksimum = total_bobot, sesuai spek
         $totalPencapaian = min($totalPencapaian, $totalBobot);
 
+        $pr = $this->punishmentRewardAktif($nik, $periode);
+        if ($pr !== null) {
+            $arah = $pr->tipe === 'punishment' ? -1 : 1;
+            // Poin persen (bukan perkalian) terhadap skala total_bobot, spy "punishment 10"
+            // konsisten berarti "pencapaian akhir turun 10 poin persen" pada kasus umum
+            // total_bobot = 100. Diclamp ke [0, total_bobot] spy reward tidak bisa melebihi
+            // bobot maksimum & punishment tidak bisa bikin nilai negatif.
+            $totalPencapaian = max(0.0, min($totalBobot, $totalPencapaian + $arah * ($pr->persen / 100) * $totalBobot));
+        }
+
         return [
             'total_bobot' => $totalBobot,
             'total_pencapaian' => $totalPencapaian,
             'items' => $items,
+            'punishment_reward' => $pr,
         ];
+    }
+
+    /** Record punishment/reward aktif utk 1 karyawan/periode -- prioritas: khusus karyawan > berlaku semua. */
+    public function punishmentRewardAktif(string $nik, int $periode): ?KpiPunishmentReward
+    {
+        return KpiPunishmentReward::untukKaryawanPeriode($nik, $periode)
+            ->orderByRaw('karyawan_id IS NULL') // baris khusus (karyawan_id terisi) diutamakan
+            ->first();
     }
 
     /**
@@ -198,6 +218,7 @@ class KpiScoreCalculator
                     'departemen' => $pegawai->departemen ?? '-',
                     'total_bobot' => $hasil['total_bobot'],
                     'total_pencapaian' => $hasil['total_pencapaian'],
+                    'punishment_reward' => $hasil['punishment_reward'],
                 ];
             })
             ->when($departemen, fn (Collection $c) => $c->filter(fn ($r) => $r['departemen'] === $departemen))

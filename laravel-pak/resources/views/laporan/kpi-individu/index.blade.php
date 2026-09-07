@@ -46,6 +46,11 @@
                    :class="tabPersetujuan === 'wajib' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
                    class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">KPI Wajib</a>
             </li>
+            <li class="nav-item">
+                <a href="#" @click.prevent="tabPersetujuan = 'pr'; loadPunishmentReward();"
+                   :class="tabPersetujuan === 'pr' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
+                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Punishment/Reward</a>
+            </li>
         </ul>
     </div>
     <div class="card-body">
@@ -63,13 +68,53 @@
         </div>
         <div x-show="tabPersetujuan === 'wajib'" x-cloak>
             <div id="kontrolKpiWajib"></div>
+            <div id="bodyKpiWajib" class="space-y-2"></div>
+            <div id="navKpiWajib"></div>
+        </div>
+        <div x-show="tabPersetujuan === 'pr'" x-cloak>
+            <p class="text-sm text-slate-500 mb-4">Kurangi atau tambah pencapaian KPI akhir karyawan (poin persen), berlaku ke satu karyawan atau semua karyawan pada periode yang dipilih di atas.</p>
+            <div id="pesanPr" class="mb-4"></div>
+            <form id="formPr" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end mb-4">
+                <div>
+                    <label class="form-label">NIK Karyawan <span class="font-normal text-slate-500">(opsional)</span></label>
+                    <input class="form-input" id="pr_nik" type="text" placeholder="Kosongkan = semua karyawan">
+                </div>
+                <div class="relative" x-data="pakDropdown('pr_tipe')" @click.outside="open = false">
+                    <label class="form-label">Tipe</label>
+                    <select class="sr-only" id="pr_tipe">
+                        <option value="punishment">Punishment (kurangi)</option>
+                        <option value="reward">Reward (tambah)</option>
+                    </select>
+                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                        <span x-text="label"></span>
+                    </button>
+                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                        <template x-for="opt in options" :key="opt.value">
+                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                        </template>
+                    </ul>
+                </div>
+                <div>
+                    <label class="form-label">Persen</label>
+                    <input class="form-input" id="pr_persen" type="number" min="1" max="100" value="10" required>
+                </div>
+                <div class="sm:col-span-2 lg:col-span-2">
+                    <label class="form-label">Alasan <span class="font-normal text-slate-500">(opsional)</span></label>
+                    <input class="form-input" id="pr_alasan" type="text" placeholder="Mis. Tidak submit laporan bulanan tepat waktu">
+                </div>
+                <div>
+                    <button type="button" class="btn-primary w-full" onclick="simpanPr();">Terapkan</button>
+                </div>
+            </form>
+            <p class="text-xs text-slate-500 mb-4">Menerapkan ke karyawan/periode yang sudah punya punishment atau reward akan MENIMPA yang lama (bukan menumpuk).</p>
+            <div id="kontrolPr"></div>
             <div class="overflow-x-auto">
             <table class="table-modern">
-                <thead><tr><th>Karyawan</th><th>KPI Wajib</th><th>Reward/Punishment</th><th>Data Konsolidasi</th></tr></thead>
-                <tbody id="bodyKpiWajib"></tbody>
+                <thead><tr><th>NIK</th><th>Nama</th><th>Departemen</th><th>Pencapaian KPI</th><th>Status</th><th class="w-20">Aksi</th></tr></thead>
+                <tbody id="bodyPr"></tbody>
             </table>
             </div>
-            <div id="navKpiWajib"></div>
+            <div id="navPr"></div>
         </div>
     </div>
 </div>
@@ -359,6 +404,9 @@ const ROUTE = {
     data: "{{ route('laporan.kpi.data') }}",
     detail: "{{ route('laporan.kpi.detail') }}",
     kpiWajib: "{{ route('laporan.kpi.kpi-wajib') }}",
+    prData: "{{ route('master-data.punishment-reward.data') }}",
+    prStore: "{{ route('master-data.punishment-reward.store') }}",
+    prDestroy: "{{ route('master-data.punishment-reward.destroy') }}",
     kpiStoreBase: "{{ url('/master-data/kpi-individu') }}",
     approvalPending: "{{ route('kpi-approval.pending') }}",
     approvalBase: "{{ url('/kpi-approval') }}",
@@ -774,27 +822,77 @@ function loadRekap(){
         });
 }
 
-/* Tab "KPI Wajib" -- daftar per karyawan: nama KPI Wajib & Reward/Punishment-nya.
-   Diambil server-side dari ROUTE.kpiWajib, bukan diturunkan dari tabelRekap, supaya
-   parsing tag [Reward]/[Punishment] tetap satu tempat (controller), bukan diulang di JS. */
+/* Tab "KPI Wajib" -- dikelompokkan per karyawan (bukan 1 baris per KPI) supaya tidak
+   ratusan baris rata kiri; tiap karyawan 1 baris ringkas, expand/collapse utk lihat daftar
+   KPI Wajib miliknya. Data mentah tetap diambil flat dari ROUTE.kpiWajib (parsing tag
+   [Reward]/[Punishment] tetap di controller), pengelompokan dilakukan di sini saat render. */
 var kpiWajibDimuat = false;
+var kpiWajibTerbuka = {};
 
 const tabelKpiWajib = pakTabel({
     body: 'bodyKpiWajib',
     kontrol: 'kontrolKpiWajib',
     navigasi: 'navKpiWajib',
-    kolom: 4,
+    kolom: 1,
     kosong: 'Belum ada data KPI Wajib pada periode ini',
-    baris: function(k){
-        var tr = document.createElement('tr');
-        tr.innerHTML =
-            '<td>'+escapeHtml(k.karyawan_nama)+' ('+escapeHtml(k.karyawan_nik)+')</td>' +
-            '<td>'+escapeHtml(k.kpi_wajib)+'</td>' +
-            '<td>'+escapeHtml(k.reward_punishment)+'</td>' +
-            '<td>'+escapeHtml(k.data_konsolidasi)+'</td>';
-        return tr;
+    kosongBaris: function(pesan){
+        return '<p class="text-center text-muted py-10">' + pesan + '</p>';
+    },
+    baris: function(karyawan){
+        var terbuka = !!kpiWajibTerbuka[karyawan.karyawan_nik];
+        var div = document.createElement('div');
+        div.className = 'border border-slate-200 rounded-lg overflow-hidden';
+
+        var header = document.createElement('button');
+        header.type = 'button';
+        header.className = 'w-full flex items-center justify-between gap-3 px-4 py-3 bg-slate-50 hover:bg-slate-100 text-left';
+        header.innerHTML =
+            '<span class="font-semibold text-slate-800">'+escapeHtml(karyawan.karyawan_nama)+' <span class="font-normal text-slate-500">('+escapeHtml(karyawan.karyawan_nik)+')</span></span>' +
+            '<span class="flex items-center gap-2 text-sm text-slate-500 shrink-0">' +
+                '<span class="badge-secondary">'+karyawan.items.length+' KPI Wajib</span>' +
+                '<span class="text-slate-400 transition-transform" style="'+(terbuka ? 'transform:rotate(90deg)' : '')+'">'+pakIcon(window.LucideIcons.ChevronRight, 16)+'</span>' +
+            '</span>';
+        header.onclick = function(){
+            kpiWajibTerbuka[karyawan.karyawan_nik] = !kpiWajibTerbuka[karyawan.karyawan_nik];
+            tabelKpiWajib.render();
+        };
+
+        var isi = document.createElement('div');
+        if(terbuka){
+            var tabel = document.createElement('table');
+            tabel.className = 'table-modern';
+            tabel.innerHTML =
+                '<thead><tr><th>KPI Wajib</th><th>Reward/Punishment</th><th>Data Konsolidasi</th></tr></thead>' +
+                '<tbody>' + karyawan.items.map(function(item){
+                    return '<tr>' +
+                        '<td>'+escapeHtml(item.kpi_wajib)+'</td>' +
+                        '<td>'+escapeHtml(item.reward_punishment)+'</td>' +
+                        '<td>'+escapeHtml(item.data_konsolidasi)+'</td>' +
+                    '</tr>';
+                }).join('') + '</tbody>';
+            var wadahTabel = document.createElement('div');
+            wadahTabel.className = 'overflow-x-auto';
+            wadahTabel.appendChild(tabel);
+            isi.appendChild(wadahTabel);
+        }
+
+        div.append(header, isi);
+        return div;
     },
 });
+
+function kelompokkanKpiWajib(data){
+    var byNik = {};
+    var urutan = [];
+    data.forEach(function(item){
+        if(!byNik[item.karyawan_nik]){
+            byNik[item.karyawan_nik] = { karyawan_nik: item.karyawan_nik, karyawan_nama: item.karyawan_nama, items: [] };
+            urutan.push(item.karyawan_nik);
+        }
+        byNik[item.karyawan_nik].items.push(item);
+    });
+    return urutan.map(function(nik){ return byNik[nik]; });
+}
 
 function loadKpiWajib(){
     if(kpiWajibDimuat) return;
@@ -804,8 +902,102 @@ function loadKpiWajib(){
     fetch(ROUTE.kpiWajib + '?periode=' + periode, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
-            tabelKpiWajib.set(res.pesan === 'berhasil' ? res.data : []);
+            tabelKpiWajib.set(res.pesan === 'berhasil' ? kelompokkanKpiWajib(res.data) : []);
         });
+}
+
+/* Tab "Punishment/Reward" -- kurangi/tambah pencapaian KPI akhir (poin persen), per
+   karyawan atau semua karyawan pada periode yang dipilih di atas (cariPeriode, dipakai
+   bersama tab lain di halaman ini). */
+function statusBadgePr(r){
+    if(!r.tipe) return '<span class="badge-secondary">Normal</span>';
+    if(r.tipe === 'punishment') return '<span class="badge-danger">Punishment -' + r.persen + '%' + (r.berlaku_semua ? ' (semua)' : '') + '</span>';
+    return '<span class="badge-success">Reward +' + r.persen + '%' + (r.berlaku_semua ? ' (semua)' : '') + '</span>';
+}
+
+const tabelPr = pakTabel({
+    body: 'bodyPr',
+    kontrol: 'kontrolPr',
+    navigasi: 'navPr',
+    kolom: 6,
+    kosong: 'Belum ada data KPI pada periode ini',
+    baris: function(r){
+        var tr = document.createElement('tr');
+        var persen = r.total_bobot > 0 ? (r.total_pencapaian / r.total_bobot * 100).toFixed(1) : '0.0';
+        tr.innerHTML =
+            '<td>'+escapeHtml(r.nik)+'</td>' +
+            '<td>'+escapeHtml(r.nama)+'</td>' +
+            '<td>'+escapeHtml(r.departemen)+'</td>' +
+            '<td class="tabular-nums">'+persen+'%</td>' +
+            '<td>'+statusBadgePr(r)+'</td>' +
+            '<td></td>';
+        var aksi = tr.querySelector('td:last-child');
+        if(r.tipe && !r.berlaku_semua){
+            aksi.append(pakTombolIkon('hapus', 'Hapus Punishment/Reward', function(){ hapusPr(r.nik); }));
+        }
+        return tr;
+    },
+});
+
+function loadPunishmentReward(){
+    var periode = document.getElementById('cariPeriode').value;
+    fetch(ROUTE.prData + '?periode=' + periode, { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => { tabelPr.set(res.pesan === 'berhasil' ? res.data : []); });
+}
+
+function simpanPr(){
+    kosongkanPesan('pesanPr');
+    var nik = document.getElementById('pr_nik').value.trim();
+
+    pakKonfirmasi(
+        nik
+            ? 'Terapkan ' + document.getElementById('pr_tipe').value + ' ' + document.getElementById('pr_persen').value + '% ke karyawan NIK ' + nik + '?'
+            : 'Terapkan ke SEMUA karyawan pada periode ini?',
+        function(){
+            var body = new URLSearchParams();
+            body.append('periode', document.getElementById('cariPeriode').value);
+            body.append('nik', nik);
+            body.append('tipe', document.getElementById('pr_tipe').value);
+            body.append('persen', document.getElementById('pr_persen').value);
+            body.append('alasan', document.getElementById('pr_alasan').value);
+
+            tanganiResponse(
+                fetch(ROUTE.prStore, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                    body: body
+                }),
+                'pesanPr',
+                function(res){
+                    tampilkanSukses('pesanPr', 'Berhasil diterapkan.');
+                    document.getElementById('pr_nik').value = '';
+                    document.getElementById('pr_alasan').value = '';
+                    loadPunishmentReward();
+                }
+            );
+        },
+        { judul: 'Konfirmasi Terapkan', labelSetuju: 'Ya, Terapkan', gaya: 'btn-primary' }
+    );
+}
+
+function hapusPr(nik){
+    pakKonfirmasi('Hapus punishment/reward untuk karyawan ini?', function(){
+        var body = new URLSearchParams();
+        body.append('_method', 'DELETE');
+        body.append('periode', document.getElementById('cariPeriode').value);
+        body.append('nik', nik);
+
+        tanganiResponse(
+            fetch(ROUTE.prDestroy, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                body: body
+            }),
+            'pesanPr',
+            function(res){ loadPunishmentReward(); }
+        );
+    });
 }
 
 /* ---------------- Panel detail: progress bar + CRUD ---------------- */
