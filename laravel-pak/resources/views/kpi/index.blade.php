@@ -484,7 +484,7 @@ function renderKartu(k, nomor){
         '<div class="flex flex-wrap items-start justify-between gap-3">' +
             '<div class="min-w-0">' +
                 '<div class="flex flex-wrap items-center gap-2">' +
-                    (nomor ? '<span class="text-slate-400 text-sm">'+nomor+'.</span>' : '') +
+                    (nomor ? '<span class="text-slate-900 font-bold">'+nomor+'.</span>' : '') +
                     '<strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
                     renderBadgeTipeKpi(k.tipe_kpi) +
                     renderBadgeStatusApproval(k.status_approval) +
