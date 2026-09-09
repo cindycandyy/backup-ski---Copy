@@ -232,7 +232,7 @@
                 <input type="hidden" id="klaim_skor" name="klaim_skor" required>
             </div>
             <div>
-                <label class="form-label">Dokumen Pendukung (opsional)</label>
+                <label class="form-label">Dokumen Pendukung</label>
                 <input class="form-input" id="dokumen_pendukung" name="dokumen_pendukung[]" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx" multiple onchange="tampilkanFileTerpilih();">
                 <small class="text-slate-500 text-xs">Format PDF/DOC/JPG/PNG/XLS, maksimum 5MB per file, maksimum 10 file.</small>
                 <div id="daftarFileTerpilih" class="mt-1.5 text-xs text-slate-600"></div>
@@ -290,7 +290,7 @@ function renderProgressBar(capaian, kuartalWajib){
         var fillClass = kosong ? 'seg-fill belum-dinilai' : 'seg-fill';
         var fillStyle = kosong ? '' : 'style="width:'+v+'%;background:'+warna+';"';
         segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="'+fillClass+'" '+fillStyle+'></div></div>';
-        labelHtml += '<span>'+labelKuartal[q]+'<br>'+(kosong ? 'Belum Dinilai' : v+'%')+'</span>';
+        labelHtml += '<span>'+labelKuartal[q]+(kosong ? '' : '<br>'+v+'%')+'</span>';
     });
     segHtml += '</div>';
     labelHtml += '</div>';
@@ -469,7 +469,7 @@ function pesanBelumBisaUploadEvidence(statusApproval){
     return peta[statusApproval] || 'KPI ini belum bisa diisi evidence saat ini. Hubungi admin kalau menurutmu ini keliru.';
 }
 
-function renderKartu(k){
+function renderKartu(k, nomor){
     var kartu = document.createElement('div');
     kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3 border-l-4 '+warnaTepiKartu(k.status_approval)+' hover:border-slate-300 transition';
     kartu.setAttribute('data-kpi-id', k.id);
@@ -484,6 +484,7 @@ function renderKartu(k){
         '<div class="flex flex-wrap items-start justify-between gap-3">' +
             '<div class="min-w-0">' +
                 '<div class="flex flex-wrap items-center gap-2">' +
+                    (nomor ? '<span class="text-slate-400 text-sm">'+nomor+'.</span>' : '') +
                     '<strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
                     renderBadgeTipeKpi(k.tipe_kpi) +
                     renderBadgeStatusApproval(k.status_approval) +
@@ -552,7 +553,7 @@ const tabelKpi = pakTabel({
     navigasi: 'navKpi',
     kosongBaris: function(pesan){ return '<p class="text-center text-muted py-6">'+pesan+'</p>'; },
     kosong: 'Belum ada data KPI',
-    baris: function(item){ return renderKartu(item); },
+    baris: function(item, i){ return renderKartu(item, i + 1); },
 });
 
 /* Tab "Target Wajib" -- kartu yang sama dengan Target Kinerja, difilter sub='KPI Wajib'
@@ -841,6 +842,10 @@ function uploadCapaian(btnEl){
         return;
     }
     var fileInput = document.getElementById('dokumen_pendukung');
+    if(fileInput.files.length === 0){
+        tampilkanError('pesanUploadCapaian', 'Upload minimal 1 dokumen pendukung dulu, ya.');
+        return;
+    }
     if(fileInput.files.length > 10){
         tampilkanError('pesanUploadCapaian', 'Maksimum 10 file dokumen pendukung.');
         return;

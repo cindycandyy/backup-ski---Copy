@@ -96,6 +96,7 @@ class KpiUploadCapaianTest extends TestCase
         $this->actingAs($penyerang)->postJson('/kpi-individu/capaian', [
             'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
             'persentase_capaian' => 50, 'klaim_skor' => 2,
+            'dokumen_pendukung' => [$this->pdfPalsu('evidence.pdf')],
         ])->assertStatus(404);
     }
 }

@@ -36,7 +36,7 @@ class UploadCapaianKuartalRequest extends FormRequest
             'bulan' => ['nullable', 'integer', 'min:1', 'max:12'],
             'tahun' => ['required', 'digits:4'],
             'persentase_capaian' => ['required', 'numeric', 'min:0', 'max:100'],
-            'dokumen_pendukung' => ['nullable', 'array', 'max:10'],
+            'dokumen_pendukung' => ['required', 'array', 'min:1', 'max:10'],
             'dokumen_pendukung.*' => ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png,xls,xlsx', 'max:5120'],
             'klaim_skor' => ['required', 'integer', 'min:1', 'max:4'],
             'catatan_karyawan' => ['nullable', 'string', 'max:1000'],
