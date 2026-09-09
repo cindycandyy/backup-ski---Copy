@@ -87,6 +87,51 @@ class KpiUploadCapaianTest extends TestCase
         $this->assertSame(90.0, (float) $capaianUlang->persentase_capaian);
     }
 
+    public function test_edit_capaian_yang_sudah_disetujui_ditolak(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($user, now()->year);
+
+        $capaian = KpiCapaianKuartal::create([
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
+            'persentase_capaian' => 90, 'klaim_skor' => 4, 'status_penilaian' => 'disetujui',
+            'skor_final' => 4, 'tanggal_upload' => now(), 'diupload_oleh' => $user->nik,
+        ]);
+
+        $this->actingAs($user)->postJson('/kpi-individu/capaian', [
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
+            'persentase_capaian' => 50, 'klaim_skor' => 2,
+            'dokumen_pendukung' => [$this->pdfPalsu('evidence.pdf')],
+        ])->assertStatus(422);
+
+        $this->assertSame('disetujui', $capaian->fresh()->status_penilaian, 'edit yang ditolak tidak boleh mengubah data');
+        $this->assertSame(90.0, (float) $capaian->fresh()->persentase_capaian);
+    }
+
+    public function test_edit_capaian_yang_dikembalikan_masih_boleh(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($user, now()->year);
+
+        KpiCapaianKuartal::create([
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
+            'persentase_capaian' => 50, 'klaim_skor' => 2, 'status_penilaian' => 'dikembalikan',
+            'catatan_pengembalian' => 'revisi', 'tanggal_upload' => now(), 'diupload_oleh' => $user->nik,
+        ]);
+
+        $this->actingAs($user)->postJson('/kpi-individu/capaian', [
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
+            'persentase_capaian' => 70, 'klaim_skor' => 3,
+            'dokumen_pendukung' => [$this->pdfPalsu('evidence-revisi.pdf')],
+        ])->assertOk();
+
+        $capaian = KpiCapaianKuartal::where('kpi_individu_id', $kpi->id)->where('kuartal', 'Q1')->first();
+        $this->assertSame('menunggu_atasan_1', $capaian->status_penilaian);
+        $this->assertSame(70.0, (float) $capaian->persentase_capaian);
+    }
+
     public function test_upload_capaian_kpi_bukan_milik_sendiri_ditolak(): void
     {
         $pemilik = User::factory()->create(['akses' => 'user']);

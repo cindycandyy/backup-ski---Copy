@@ -47,6 +47,7 @@ class KpiIndividuController extends Controller
 
         return [
             'bulan' => $c->bulan,
+            'persentase_capaian' => $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null,
             'klaim_skor' => $c->klaim_skor,
             'catatan_karyawan' => $c->catatan_karyawan,
             'status_penilaian' => $c->status_penilaian,
@@ -261,6 +262,20 @@ class KpiIndividuController extends Controller
 
         if (! $kpi) {
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan milik Anda'], 404);
+        }
+
+        // Kunci edit begitu atasan 1 sudah mulai memprosesnya lebih lanjut (acc ke atasan 2,
+        // atau sudah disetujui final) -- karyawan cuma boleh edit selagi masih di antrian
+        // review pertama ATAU sedang direvisi krn dikembalikan. Tanpa guard ini, submit ulang
+        // diam-diam mereset penilaian yang sudah berjalan/selesai (lihat komentar di bawah).
+        $existing = KpiCapaianKuartal::where('kpi_individu_id', $kpi->id)
+            ->where('kuartal', $validated['kuartal'])
+            ->where('tahun', $validated['tahun'])
+            ->where('bulan', $validated['bulan'] ?? null)
+            ->first();
+
+        if ($existing && ! in_array($existing->status_penilaian, ['belum_dinilai', 'menunggu_atasan_1', 'dikembalikan'], true)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Capaian ini sudah diproses lebih lanjut oleh atasan, tidak bisa diedit lagi.'], 422);
         }
 
         // Submit baru ATAU submit ulang setelah dikembalikan -> selalu masuk antrian

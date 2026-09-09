@@ -262,6 +262,7 @@
             <div>
                 <label class="form-label">Penjelasan Evidence (opsional)</label>
                 <textarea class="form-input" id="catatan_karyawan" name="catatan_karyawan" rows="2" placeholder="Jelaskan pekerjaan/hasil yang ditunjukkan oleh dokumen evidence di atas"></textarea>
+                <p class="text-xs text-amber-600 mt-1.5 hidden" id="pengingatCapaianRendah">Capaian di bawah target — jelaskan kendalanya di sini supaya atasan paham konteksnya sebelum menilai.</p>
             </div>
         </form>
         <div class="w-full h-4 rounded-full bg-slate-200 overflow-hidden mt-3">
@@ -271,7 +272,7 @@
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-success" onclick="uploadCapaian(this);">Simpan</button>
+        <button type="button" class="btn-success" onclick="uploadCapaian(this);">Kirim ke Atasan</button>
       </div>
     </div>
   </div>
@@ -438,22 +439,33 @@ function seksiDetail(judul, isiHtml){
 /* Ringkasan status penilaian capaian (rantai atasan->atasan->admin) di kartu KPI --
    ambil kuartal yang lagi "berjalan" (bukan belum_dinilai/disetujui) supaya karyawan
    langsung lihat progres terbaru tanpa buka detail dulu. */
+/** Label kuartal utk ditampilkan -- "Q1-3" (kunci internal kuartal-bulan, KPI Monthly) jadi "Q1 (Mar)". */
+function labelKunciPenilaian(kunci){
+    var parts = kunci.split('-');
+    if(parts.length === 1) return parts[0];
+    return parts[0]+' ('+NAMA_BULAN[parseInt(parts[1], 10)]+')';
+}
+
 function renderStatusPenilaianRingkas(penilaian){
     if(!penilaian) return '';
-    var kuartalAktif = ['Q1','Q2','Q3','Q4'].find(function(q){
-        var p = penilaian[q];
+    // Kunci objek `penilaian` bisa "Q1" (KPI biasa) ATAU "Q1-3" kuartal-bulan (KPI Monthly,
+    // lihat kunciPenilaian() di backend) -- HARUS iterasi semua kunci yang ada, bukan
+    // asumsikan cuma "Q1".."Q4", supaya status KPI Monthly tidak selalu kosong.
+    var kunciSemua = Object.keys(penilaian);
+    var kunciAktif = kunciSemua.find(function(kunci){
+        var p = penilaian[kunci];
         return p && p.status_penilaian && p.status_penilaian !== 'belum_dinilai' && p.status_penilaian !== 'disetujui';
     });
-    if(!kuartalAktif){
-        // Tidak ada yang sedang berjalan -- tampilkan kuartal disetujui terakhir kalau ada.
-        var disetujui = ['Q4','Q3','Q2','Q1'].find(function(q){ return penilaian[q] && penilaian[q].status_penilaian === 'disetujui'; });
+    if(!kunciAktif){
+        // Tidak ada yang sedang berjalan -- tampilkan kunci disetujui terakhir kalau ada.
+        var disetujui = kunciSemua.slice().sort().reverse().find(function(kunci){ return penilaian[kunci] && penilaian[kunci].status_penilaian === 'disetujui'; });
         if(!disetujui) return '';
         var p2 = penilaian[disetujui];
-        return '<div class="text-xs text-emerald-600 mt-1">'+disetujui+': '+escapeHtml(p2.status_penilaian_label)+'</div>';
+        return '<div class="text-xs text-emerald-600 mt-1">'+labelKunciPenilaian(disetujui)+': '+escapeHtml(p2.status_penilaian_label)+'</div>';
     }
-    var p = penilaian[kuartalAktif];
+    var p = penilaian[kunciAktif];
     var warna = p.status_penilaian === 'dikembalikan' ? 'text-rose-600' : 'text-sky-600';
-    return '<div class="text-xs '+warna+' mt-1">'+kuartalAktif+': '+escapeHtml(p.status_penilaian_label)+'</div>';
+    return '<div class="text-xs '+warna+' mt-1">'+labelKunciPenilaian(kunciAktif)+': '+escapeHtml(p.status_penilaian_label)+'</div>';
 }
 
 function renderBadgeRewardPunishment(rp){
@@ -641,21 +653,32 @@ function lihatDetail(id){
                 baris('Tipe Validitas', k.tipe_validitas) +
                 baris('Formula Penilaian', escapeHtml(k.formula_penilaian||'Belum diisi'));
 
+            // Kunci "Q1".."Q4" (KPI biasa) ATAU "Q1-3" kuartal-bulan (KPI Monthly) -- iterasi
+            // semua kunci yang ADA di respons, jangan asumsikan cuma 4 kuartal (bug lama:
+            // status KPI Monthly tidak pernah tampil krn loop cuma cek 'Q1'..'Q4' polos).
+            var kunciTerurut = Object.keys(res.penilaian || {}).sort();
+
             var statusKuartalHtml = '';
-            ['Q1','Q2','Q3','Q4'].forEach(function(q){
-                var p = res.penilaian && res.penilaian[q];
+            kunciTerurut.forEach(function(kunci){
+                var p = res.penilaian[kunci];
                 if(!p || !p.status_penilaian || p.status_penilaian === 'belum_dinilai') return;
-                statusKuartalHtml += '<div class="mb-1"><strong>'+q+':</strong> '+escapeHtml(p.status_penilaian_label);
+                var bisaEdit = ['menunggu_atasan_1', 'dikembalikan'].indexOf(p.status_penilaian) !== -1;
+                statusKuartalHtml += '<div class="mb-1 flex items-center justify-between gap-2">';
+                statusKuartalHtml += '<span><strong>'+labelKunciPenilaian(kunci)+':</strong> '+escapeHtml(p.status_penilaian_label);
                 if(p.catatan_pengembalian){ statusKuartalHtml += ' — <span class="text-rose-600">'+escapeHtml(p.catatan_pengembalian)+'</span>'; }
+                statusKuartalHtml += '</span>';
+                if(bisaEdit){
+                    statusKuartalHtml += '<button type="button" class="text-teal-700 hover:underline text-xs shrink-0" onclick="bukaUploadCapaian('+k.id+', \''+k.frekuensi+'\', \''+kunci.split('-')[0]+'\', '+(p.bulan||'null')+');">Edit</button>';
+                }
                 statusKuartalHtml += '</div>';
             });
             if(!statusKuartalHtml){ statusKuartalHtml = '<span class="text-slate-400">Belum ada penilaian berjalan</span>'; }
 
             var dokumenHtml = '';
-            ['Q1','Q2','Q3','Q4'].forEach(function(q){
-                var files = res.dokumen[q] && res.dokumen[q].files ? res.dokumen[q].files : [];
+            kunciTerurut.forEach(function(kunci){
+                var files = res.dokumen[kunci] && res.dokumen[kunci].files ? res.dokumen[kunci].files : [];
                 files.forEach(function(nama, i){
-                    dokumenHtml += '<a href="/storage/fileKpiIndividu/'+nama+'" target="_blank" class="block text-teal-700 hover:underline">'+q+' — file '+(i+1)+'</a>';
+                    dokumenHtml += '<a href="/storage/fileKpiIndividu/'+nama+'" target="_blank" class="block text-teal-700 hover:underline">'+labelKunciPenilaian(kunci)+' — file '+(i+1)+'</a>';
                 });
             });
             if(!dokumenHtml){ dokumenHtml = '<span class="text-slate-400">Belum ada dokumen diunggah</span>'; }
@@ -768,13 +791,18 @@ function bucketDariPersentase(persen){
 
 function isiPersentaseCapaian(nilai){
     var persen = parseFloat(nilai);
+    var pengingat = document.getElementById('pengingatCapaianRendah');
     if(isNaN(persen) || persen < 0 || persen > 100){
         document.getElementById('persentase_capaian').value = '';
         document.getElementById('klaim_skor').value = '';
+        pengingat.classList.add('hidden');
         return;
     }
     document.getElementById('persentase_capaian').value = persen;
     document.getElementById('klaim_skor').value = bucketDariPersentase(persen);
+    // Ambang sama dgn warna merah progress bar (lihat warnaSegmenJs) -- konsisten satu definisi
+    // "capaian rendah" di seluruh halaman, bukan angka baru yang cuma dipakai di sini.
+    pengingat.classList.toggle('hidden', persen >= 40);
 }
 
 // Keranjang file evidence -- diisi tiap kali user buka dialog "Choose Files" (bisa berkali-kali,
@@ -824,7 +852,13 @@ function renderPilihanBulan(){
     });
 }
 
-function bukaUploadCapaian(kpiId, frekuensi){
+/**
+ * kuartalEdit/bulanEdit diisi hanya saat dibuka dari tombol "Edit" riwayat (lihatDetail())
+ * -- pre-fill form dgn capaian yang sudah ada supaya karyawan lihat isian lamanya, bukan
+ * form kosong. Backend tetap updateOrCreate by (kpi, kuartal, tahun, bulan) spt biasa,
+ * jadi submit ulang di sini otomatis MENGGANTI baris yang sama, bukan bikin baris baru.
+ */
+function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
     document.getElementById('formUploadCapaian').reset();
     pakDropdownSync('upload_kuartal');
     document.getElementById('pesanUploadCapaian').innerHTML = '';
@@ -836,15 +870,50 @@ function bukaUploadCapaian(kpiId, frekuensi){
     document.getElementById('klaim_skor').value = '';
     document.getElementById('persentase_capaian').value = '';
     document.getElementById('persentase_capaian_input').value = '';
+    document.getElementById('catatan_karyawan').value = '';
+    document.getElementById('pengingatCapaianRendah').classList.add('hidden');
+
+    if(kuartalEdit){
+        document.getElementById('upload_kuartal').value = kuartalEdit;
+    }
+    pakDropdownSync('upload_kuartal');
 
     var wadahBulan = document.getElementById('wadahPilihanBulan');
     if(frekuensi === 'Monthly'){
         wadahBulan.classList.remove('hidden');
         renderPilihanBulan();
+        if(bulanEdit){
+            var chk = document.querySelector('.chk-bulan[value="'+bulanEdit+'"]');
+            if(chk) chk.checked = true;
+        }
     } else {
         wadahBulan.classList.add('hidden');
     }
+
+    if(kuartalEdit){
+        muatCapaianUntukEdit(kpiId, kuartalEdit, bulanEdit);
+    }
+
     pakModalOpen('modalUploadCapaian');
+}
+
+/** Isi ulang persentase & catatan dari capaian yang sudah tersimpan, saat form dibuka via "Edit". */
+function muatCapaianUntukEdit(kpiId, kuartal, bulan){
+    fetch(ROUTE.showBase + '/' + kpiId + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => {
+            if(res.pesan !== 'berhasil') return;
+            var kunci = bulan ? (kuartal+'-'+bulan) : kuartal;
+            var p = res.penilaian && res.penilaian[kunci];
+            if(!p) return;
+            if(p.persentase_capaian !== null && p.persentase_capaian !== undefined){
+                document.getElementById('persentase_capaian_input').value = p.persentase_capaian;
+                isiPersentaseCapaian(p.persentase_capaian);
+            }
+            if(p.catatan_karyawan){
+                document.getElementById('catatan_karyawan').value = p.catatan_karyawan;
+            }
+        });
 }
 
 /** Kirim 1 request upload ke server -- dipanggil sekali (non-Monthly) atau berkali-kali berurutan per bulan yang dicentang (Monthly). */
