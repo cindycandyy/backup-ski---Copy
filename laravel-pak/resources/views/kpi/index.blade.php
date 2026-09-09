@@ -180,6 +180,28 @@
                     <label class="form-label">Formula Penilaian</label>
                     <textarea class="form-input" id="f_formula_penilaian" name="formula_penilaian" rows="2" placeholder="Cara menghitung capaian, mis. Rata-rata skor survei per kuartal"></textarea>
                 </div>
+                <div>
+                    <label class="form-label">Kriteria Penilaian per Skor</label>
+                    <p class="text-xs text-slate-500 mb-2">Rentang capaian untuk tiap skor 4-1, mis. "&ge;100%", "80-89%", "16 hari". Ditampilkan sbg acuan saat atasan menilai.</p>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <div>
+                            <label class="text-xs text-slate-500">Skor 4</label>
+                            <input class="form-input" id="f_kriteria_skor_4" name="kriteria_skor_4" type="text" placeholder="mis. ≥100%">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-500">Skor 3</label>
+                            <input class="form-input" id="f_kriteria_skor_3" name="kriteria_skor_3" type="text" placeholder="mis. 80-99%">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-500">Skor 2</label>
+                            <input class="form-input" id="f_kriteria_skor_2" name="kriteria_skor_2" type="text" placeholder="mis. 60-79%">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-500">Skor 1</label>
+                            <input class="form-input" id="f_kriteria_skor_1" name="kriteria_skor_1" type="text" placeholder="mis. <60%">
+                        </div>
+                    </div>
+                </div>
             </div>
         </form>
         <div id="pesanIsiKpi" class="mt-4"></div>
@@ -684,6 +706,10 @@ function bukaIsiKpi(k){
                     document.getElementById('f_frekuensi').value = res.kpi.frekuensi || 'Quarterly';
                     pakDropdownSync('f_frekuensi');
                     document.getElementById('f_formula_penilaian').value = res.kpi.formula_penilaian || '';
+                    document.getElementById('f_kriteria_skor_4').value = res.kpi.kriteria_skor_4 || '';
+                    document.getElementById('f_kriteria_skor_3').value = res.kpi.kriteria_skor_3 || '';
+                    document.getElementById('f_kriteria_skor_2').value = res.kpi.kriteria_skor_2 || '';
+                    document.getElementById('f_kriteria_skor_1').value = res.kpi.kriteria_skor_1 || '';
                 }
             });
     }else{
@@ -706,6 +732,10 @@ function simpanKpi(btnEl){
     body.append('tipe_validitas', document.getElementById('f_tipe_validitas').value);
     body.append('frekuensi', document.getElementById('f_frekuensi').value);
     body.append('formula_penilaian', document.getElementById('f_formula_penilaian').value);
+    body.append('kriteria_skor_4', document.getElementById('f_kriteria_skor_4').value);
+    body.append('kriteria_skor_3', document.getElementById('f_kriteria_skor_3').value);
+    body.append('kriteria_skor_2', document.getElementById('f_kriteria_skor_2').value);
+    body.append('kriteria_skor_1', document.getElementById('f_kriteria_skor_1').value);
     body.append('periode', PERIODE_AKTIF);
 
     tanganiResponse(

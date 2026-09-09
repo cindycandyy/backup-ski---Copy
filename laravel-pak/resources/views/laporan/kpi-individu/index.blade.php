@@ -664,7 +664,7 @@ const tabelApprovalCapaian = pakTabel({
                 '</div>';
         }
         var selisih = kelasSelisihKlaim(c.klaim_skor, c.skor_final);
-        var klaimHtml = 'Klaim karyawan: <strong>'+labelBucketProgres(c.klaim_skor)+'</strong> &middot; Skor final dari Atasan 1: <strong>'+(c.skor_final ?? '-')+' / 4</strong>';
+        var klaimHtml = 'Klaim karyawan: <strong>'+parseFloat(c.persentase_capaian).toFixed(2)+'%</strong> ('+labelBucketProgres(c.klaim_skor)+') &middot; Skor final dari Atasan 1: <strong>'+(c.skor_final ?? '-')+' / 4</strong>';
         var klaimBaris = selisih.signifikan
             ? '<div class="text-sm mt-1 pl-5 bg-amber-50 border-l-2 border-amber-400 rounded px-2 py-1">&#9888; Selisih besar dgn klaim karyawan — '+klaimHtml+'</div>'
             : '<div class="text-sm text-slate-600 mt-1 pl-5">'+klaimHtml+'</div>';

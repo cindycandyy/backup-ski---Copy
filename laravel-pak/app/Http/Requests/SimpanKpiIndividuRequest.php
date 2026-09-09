@@ -29,6 +29,10 @@ class SimpanKpiIndividuRequest extends FormRequest
             'tipe_validitas' => ['required', 'in:ACTIVITY,DOKUMEN,SISTEM'],
             'frekuensi' => ['required', 'in:Yearly,Monthly,Quarterly,Semesteran'],
             'formula_penilaian' => ['nullable', 'string'],
+            'kriteria_skor_4' => ['nullable', 'string', 'max:255'],
+            'kriteria_skor_3' => ['nullable', 'string', 'max:255'],
+            'kriteria_skor_2' => ['nullable', 'string', 'max:255'],
+            'kriteria_skor_1' => ['nullable', 'string', 'max:255'],
             'periode' => ['required', 'digits:4'],
         ];
     }

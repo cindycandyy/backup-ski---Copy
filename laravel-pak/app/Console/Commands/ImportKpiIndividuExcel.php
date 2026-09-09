@@ -415,6 +415,7 @@ class ImportKpiIndividuExcel extends Command
             'definisi' => $definisi !== '' ? $definisi : null,
             'tipe_validitas' => 'DOKUMEN',
             'formula_penilaian' => $this->rangkaiFormula($sheet, $row, $formulasi, $kriteria, $catatanFrekuensi),
+            ...$this->bacaKriteriaSkor($sheet, $row, 'N', 'O', 'P', 'Q'),
             'status' => 'aktif',
             'status_approval' => 'aktif',
             'periode' => $periode,
@@ -496,9 +497,29 @@ class ImportKpiIndividuExcel extends Command
             'definisi' => $definisi !== '' ? $definisi : null,
             'tipe_validitas' => 'DOKUMEN',
             'formula_penilaian' => $this->rangkaiFormulaFlat($sheet, $row, $formulasi, $kriteria, $catatanFrekuensi),
+            ...$this->bacaKriteriaSkor($sheet, $row, 'M', 'N', 'O', 'P'),
             'status' => 'aktif',
             'status_approval' => 'aktif',
             'periode' => $periode,
+        ];
+    }
+
+    /**
+     * Kolom skor 4/3/2/1 (posisi beda per format -- N-Q utk "section", M-P utk "flat"/"section-flat",
+     * lihat rangkaiFormula()/rangkaiFormulaFlat()) -- disimpan terstruktur di kpi_individu.kriteria_skor_*
+     * supaya bisa ditampilkan sbg acuan saat atasan menilai, terpisah dari formula_penilaian bebas teks.
+     *
+     * @return array{kriteria_skor_4: ?string, kriteria_skor_3: ?string, kriteria_skor_2: ?string, kriteria_skor_1: ?string}
+     */
+    private function bacaKriteriaSkor(Worksheet $sheet, int $row, string $kolom4, string $kolom3, string $kolom2, string $kolom1): array
+    {
+        $baca = fn (string $kolom) => trim((string) $sheet->getCell("{$kolom}{$row}")->getValue()) ?: null;
+
+        return [
+            'kriteria_skor_4' => $baca($kolom4),
+            'kriteria_skor_3' => $baca($kolom3),
+            'kriteria_skor_2' => $baca($kolom2),
+            'kriteria_skor_1' => $baca($kolom1),
         ];
     }
 

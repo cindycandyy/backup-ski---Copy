@@ -675,7 +675,7 @@ function loadNilaiPanel(){
                     if(!c || c.persentase_capaian === null || c.persentase_capaian === undefined){
                         html += '<p class="text-sm text-muted mt-1">Karyawan belum submit capaian kuartal ini.</p>';
                     } else {
-                        html += '<div class="text-sm text-slate-600 mt-1">Persentase capaian (klaim karyawan): <strong>'+labelBucketProgres(c.klaim_skor)+'</strong></div>';
+                        html += '<div class="text-sm text-slate-600 mt-1">Persentase capaian (klaim karyawan): <strong>'+parseFloat(c.persentase_capaian).toFixed(2)+'%</strong> ('+labelBucketProgres(c.klaim_skor)+')</div>';
                         if(c.catatan_karyawan){ html += '<div class="text-sm text-muted mt-1">Catatan karyawan: '+escapeHtml(c.catatan_karyawan)+'</div>'; }
                         if(c.dokumen && c.dokumen.length > 0){
                             html += '<div class="text-sm mt-1 flex flex-wrap gap-x-3 gap-y-1">';
@@ -690,7 +690,7 @@ function loadNilaiPanel(){
                         if(c.catatan_pengembalian){ html += '<div class="text-sm text-rose-600 mt-1">Catatan pengembalian: '+escapeHtml(c.catatan_pengembalian)+'</div>'; }
                         if(c.status_penilaian === 'menunggu_atasan_1'){
                             html += '<div class="flex gap-2 mt-2">';
-                            html += '<button type="button" class="btn-success btn-sm" onclick="bukaNilai('+c.id+', \''+escapeHtml(kpi.nama)+'\', \''+q+'\');">Acc</button>';
+                            html += '<button type="button" class="btn-success btn-sm" data-kriteria=\''+escapeHtml(JSON.stringify({4: kpi.kriteria_skor_4, 3: kpi.kriteria_skor_3, 2: kpi.kriteria_skor_2, 1: kpi.kriteria_skor_1}))+'\' onclick="bukaNilai('+c.id+', \''+escapeHtml(kpi.nama)+'\', \''+q+'\', '+c.persentase_capaian+', this);">Acc</button>';
                             html += '<button type="button" class="btn-danger btn-sm" onclick="bukaKembalikan('+c.id+', \'nilai\');">Kembalikan</button>';
                             html += '</div>';
                         }
@@ -713,12 +713,28 @@ function pilihSkorFinal(skor){
     });
 }
 
-function bukaNilai(capaianId, namaKpi, kuartal){
+function bukaNilai(capaianId, namaKpi, kuartal, persentaseCapaian, btnEl){
     document.getElementById('nilai_capaian_id').value = capaianId;
-    document.getElementById('ringkasanNilai').textContent = namaKpi + ', ' + kuartal;
     document.getElementById('pesanNilai').innerHTML = '';
     document.getElementById('skor_final').value = '';
     document.querySelectorAll('#pilihanSkorFinal button').forEach(function(btn){ btn.className = 'btn-secondary btn-sm ' + KELAS_TOMBOL_SKOR; });
+
+    var ringkasan = '<div>'+escapeHtml(namaKpi)+', '+kuartal+'</div>';
+    ringkasan += '<div class="mt-1">Terealisasi: <strong class="text-slate-900">'+parseFloat(persentaseCapaian).toFixed(2)+'%</strong></div>';
+
+    var kriteria = JSON.parse(btnEl.dataset.kriteria || '{}');
+    if(kriteria[4] || kriteria[3] || kriteria[2] || kriteria[1]){
+        ringkasan += '<table class="mt-2 text-xs w-full border border-slate-200 rounded overflow-hidden">';
+        [4,3,2,1].forEach(function(skor){
+            ringkasan += '<tr class="border-t border-slate-200 first:border-t-0">' +
+                '<td class="px-2 py-1 font-semibold bg-slate-50">Skor '+skor+'</td>' +
+                '<td class="px-2 py-1">'+(kriteria[skor] ? escapeHtml(kriteria[skor]) : '-')+'</td>' +
+                '</tr>';
+        });
+        ringkasan += '</table>';
+    }
+    document.getElementById('ringkasanNilai').innerHTML = ringkasan;
+
     pakModalOpen('modalNilai');
 }
 
