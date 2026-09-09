@@ -226,13 +226,8 @@
             </div>
             <div>
                 <label class="form-label">Persentase Capaian</label>
-                <p class="text-xs text-slate-500 mb-2">Pilih rentang yang paling sesuai dengan progres pekerjaan Anda sejauh ini.</p>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="pilihanPersentaseCapaian">
-                    <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-bucket="1" onclick="pilihPersentaseCapaian(1);">1<span class="block text-xs font-normal mt-0.5">0–25%</span></button>
-                    <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-bucket="2" onclick="pilihPersentaseCapaian(2);">2<span class="block text-xs font-normal mt-0.5">26–50%</span></button>
-                    <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-bucket="3" onclick="pilihPersentaseCapaian(3);">3<span class="block text-xs font-normal mt-0.5">51–75%</span></button>
-                    <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-bucket="4" onclick="pilihPersentaseCapaian(4);">4<span class="block text-xs font-normal mt-0.5">76–100%</span></button>
-                </div>
+                <p class="text-xs text-slate-500 mb-2">Masukkan angka progres pekerjaan Anda sejauh ini (0–100, boleh 2 angka di belakang koma).</p>
+                <input class="form-input" id="persentase_capaian_input" type="number" min="0" max="100" step="0.01" placeholder="Misal: 76.03" oninput="isiPersentaseCapaian(this.value);">
                 <input type="hidden" id="persentase_capaian" name="persentase_capaian" required>
                 <input type="hidden" id="klaim_skor" name="klaim_skor" required>
             </div>
@@ -731,25 +726,24 @@ function simpanKpi(btnEl){
     );
 }
 
-const KELAS_TOMBOL_SKOR = '!flex-col !h-auto !py-2.5 text-center leading-tight';
+// klaim_skor tetap wajib integer 1-4 di backend (dipakai atasan utk banding klaim vs skor final),
+// jadi diturunkan otomatis dari angka persentase yang diketik karyawan.
+function bucketDariPersentase(persen){
+    if(persen <= 25) return 1;
+    if(persen <= 50) return 2;
+    if(persen <= 75) return 3;
+    return 4;
+}
 
-// Tiap rentang diwakili titik tengahnya -- angka pasti yg dipakai perhitungan achievement/
-// progress bar/kontribusi yg sudah ada (semua itu butuh 1 nilai numerik, bukan rentang).
-const BUCKET_PROGRES = [
-    { bucket: 1, persentase: 12.5, label: '0–25%' },
-    { bucket: 2, persentase: 38, label: '26–50%' },
-    { bucket: 3, persentase: 63, label: '51–75%' },
-    { bucket: 4, persentase: 88, label: '76–100%' },
-];
-
-function pilihPersentaseCapaian(bucket){
-    var data = BUCKET_PROGRES.find(function(b){ return b.bucket === bucket; });
-    document.getElementById('klaim_skor').value = data.bucket;
-    document.getElementById('persentase_capaian').value = data.persentase;
-    document.querySelectorAll('#pilihanPersentaseCapaian button').forEach(function(btn){
-        var aktif = parseInt(btn.dataset.bucket, 10) === bucket;
-        btn.className = (aktif ? 'btn-primary btn-sm ' : 'btn-secondary btn-sm ') + KELAS_TOMBOL_SKOR;
-    });
+function isiPersentaseCapaian(nilai){
+    var persen = parseFloat(nilai);
+    if(isNaN(persen) || persen < 0 || persen > 100){
+        document.getElementById('persentase_capaian').value = '';
+        document.getElementById('klaim_skor').value = '';
+        return;
+    }
+    document.getElementById('persentase_capaian').value = persen;
+    document.getElementById('klaim_skor').value = bucketDariPersentase(persen);
 }
 
 function tampilkanFileTerpilih(){
@@ -792,7 +786,7 @@ function bukaUploadCapaian(kpiId, frekuensi){
     document.getElementById('upload_kpi_id').dataset.frekuensi = frekuensi || '';
     document.getElementById('klaim_skor').value = '';
     document.getElementById('persentase_capaian').value = '';
-    document.querySelectorAll('#pilihanPersentaseCapaian button').forEach(function(btn){ btn.className = 'btn-secondary btn-sm ' + KELAS_TOMBOL_SKOR; });
+    document.getElementById('persentase_capaian_input').value = '';
 
     var wadahBulan = document.getElementById('wadahPilihanBulan');
     if(frekuensi === 'Monthly'){
@@ -843,7 +837,7 @@ function kirimSatuCapaian(bulan){
 function uploadCapaian(btnEl){
     kosongkanPesan('pesanUploadCapaian');
     if(!document.getElementById('klaim_skor').value){
-        tampilkanError('pesanUploadCapaian', 'Pilih rentang Persentase Capaian dulu, ya.');
+        tampilkanError('pesanUploadCapaian', 'Isi Persentase Capaian dulu, ya.');
         return;
     }
     var fileInput = document.getElementById('dokumen_pendukung');
