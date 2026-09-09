@@ -22,37 +22,54 @@ class PenilaianCapaianController extends Controller
 {
     public function __construct(private readonly KpiScoreCalculator $calculator) {}
 
-    /** Daftar karyawan yang di-assign ke atasan yang login -- dipakai "pilih karyawan dulu". */
+    /**
+     * Daftar karyawan yang di-assign ke atasan yang login -- dipakai "pilih karyawan dulu".
+     * HANYA karyawan yang benar-benar punya sesuatu utk ditindak (approve target KPI ATAU
+     * menilai capaian) yang ditampilkan -- daftar penuh semua rekan cuma bikin atasan harus
+     * cek satu-satu mana yang kosong. Diurutkan FIFO: yang pengajuan/submit-nya paling lama
+     * menunggu tampil paling atas, spy tidak ada yang "keskip" ketimbunan yang baru masuk.
+     */
     public function dataKaryawan(Request $request): JsonResponse
     {
         $periode = (int) $request->query('periode', now()->year);
         $niks = AtasanKaryawan::where('atasan_nik', $request->user()->nik)->where('periode', $periode)->pluck('karyawan_nik');
 
-        // Jumlah pending per karyawan -- dipakai UI utk badge angka + disable tombol Approve/Menilai
-        // yg kosong, supaya atasan tidak buka panel dulu baru tahu ternyata tidak ada yg perlu ditindak.
+        // Jumlah + waktu submit tertua per karyawan -- dipakai UI utk badge angka + urutan FIFO.
         $pendingApprove = KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)
             ->where('status_approval', 'menunggu_atasan')
-            ->selectRaw('karyawan_id, count(*) as jumlah')
+            ->selectRaw('karyawan_id, count(*) as jumlah, min(created_at) as tertua')
             ->groupBy('karyawan_id')
-            ->pluck('jumlah', 'karyawan_id');
+            ->get()
+            ->keyBy('karyawan_id');
 
         $pendingNilai = KpiCapaianKuartal::whereHas('kpiIndividu', fn ($q) => $q->whereIn('karyawan_id', $niks)->where('periode', $periode))
             ->where('status_penilaian', 'menunggu_atasan_1')
             ->join('kpi_individu', 'kpi_individu.id', '=', 'kpi_capaian_kuartal.kpi_individu_id')
-            ->selectRaw('kpi_individu.karyawan_id, count(*) as jumlah')
+            ->selectRaw('kpi_individu.karyawan_id, count(*) as jumlah, min(kpi_capaian_kuartal.tanggal_upload) as tertua')
             ->groupBy('kpi_individu.karyawan_id')
-            ->pluck('jumlah', 'karyawan_id');
+            ->get()
+            ->keyBy('karyawan_id');
 
-        $data = User::whereIn('nik', $niks)->orderBy('nama')->get(['nik', 'nama', 'jabatan', 'departemen'])
-            ->map(fn (User $u) => [
-                'nik' => $u->nik,
-                'nama' => $u->nama,
-                'jabatan' => $u->jabatan,
-                'departemen' => $u->departemen,
-                'jumlah_pending_approve' => $pendingApprove[$u->nik] ?? 0,
-                'jumlah_pending_nilai' => $pendingNilai[$u->nik] ?? 0,
-            ]);
+        $data = User::whereIn('nik', $niks)->get(['nik', 'nama', 'jabatan', 'departemen'])
+            ->map(function (User $u) use ($pendingApprove, $pendingNilai) {
+                $approve = $pendingApprove->get($u->nik);
+                $nilai = $pendingNilai->get($u->nik);
+                $waktuTertua = collect([$approve?->tertua, $nilai?->tertua])->filter()->min();
+
+                return [
+                    'nik' => $u->nik,
+                    'nama' => $u->nama,
+                    'jabatan' => $u->jabatan,
+                    'departemen' => $u->departemen,
+                    'jumlah_pending_approve' => $approve->jumlah ?? 0,
+                    'jumlah_pending_nilai' => $nilai->jumlah ?? 0,
+                    'menunggu_sejak' => $waktuTertua,
+                ];
+            })
+            ->filter(fn (array $k) => $k['jumlah_pending_approve'] > 0 || $k['jumlah_pending_nilai'] > 0)
+            ->sortBy('menunggu_sejak')
+            ->values();
 
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);
     }

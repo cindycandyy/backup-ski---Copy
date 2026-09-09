@@ -249,10 +249,10 @@
         <div id="ringkasanNilai" class="text-sm text-slate-600 mb-3"></div>
         <label class="form-label">Skor Final (boleh beda dari klaim karyawan)</label>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="pilihanSkorFinal">
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="4" onclick="pilihSkorFinal(4);">4<span class="block text-xs font-normal mt-0.5">Sangat Baik</span></button>
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="3" onclick="pilihSkorFinal(3);">3<span class="block text-xs font-normal mt-0.5">Baik</span></button>
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="2" onclick="pilihSkorFinal(2);">2<span class="block text-xs font-normal mt-0.5">Cukup</span></button>
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="1" onclick="pilihSkorFinal(1);">1<span class="block text-xs font-normal mt-0.5">Kurang</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="4" onclick="pilihSkorFinal(4);">4<span class="block text-xs font-normal mt-0.5" data-label-skor="4">Sangat Baik</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="3" onclick="pilihSkorFinal(3);">3<span class="block text-xs font-normal mt-0.5" data-label-skor="3">Baik</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="2" onclick="pilihSkorFinal(2);">2<span class="block text-xs font-normal mt-0.5" data-label-skor="2">Cukup</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="1" onclick="pilihSkorFinal(1);">1<span class="block text-xs font-normal mt-0.5" data-label-skor="1">Kurang</span></button>
         </div>
         <input type="hidden" id="skor_final">
         <div id="pesanNilai" class="mt-3"></div>
@@ -721,19 +721,16 @@ function bukaNilai(capaianId, namaKpi, kuartal, persentaseCapaian, btnEl){
 
     var ringkasan = '<div>'+escapeHtml(namaKpi)+', '+kuartal+'</div>';
     ringkasan += '<div class="mt-1">Terealisasi: <strong class="text-slate-900">'+parseFloat(persentaseCapaian).toFixed(2)+'%</strong></div>';
-
-    var kriteria = JSON.parse(btnEl.dataset.kriteria || '{}');
-    if(kriteria[4] || kriteria[3] || kriteria[2] || kriteria[1]){
-        ringkasan += '<table class="mt-2 text-xs w-full border border-slate-200 rounded overflow-hidden">';
-        [4,3,2,1].forEach(function(skor){
-            ringkasan += '<tr class="border-t border-slate-200 first:border-t-0">' +
-                '<td class="px-2 py-1 font-semibold bg-slate-50">Skor '+skor+'</td>' +
-                '<td class="px-2 py-1">'+(kriteria[skor] ? escapeHtml(kriteria[skor]) : '-')+'</td>' +
-                '</tr>';
-        });
-        ringkasan += '</table>';
-    }
     document.getElementById('ringkasanNilai').innerHTML = ringkasan;
+
+    // Label default (Sangat Baik/Baik/Cukup/Kurang) dipakai kalau KPI belum punya kriteria_skor
+    // sendiri -- begitu diisi (lihat form Edit KPI), tombol tampilkan rentang % aslinya.
+    var LABEL_DEFAULT = {4: 'Sangat Baik', 3: 'Baik', 2: 'Cukup', 1: 'Kurang'};
+    var kriteria = JSON.parse(btnEl.dataset.kriteria || '{}');
+    [4,3,2,1].forEach(function(skor){
+        var el = document.querySelector('[data-label-skor="'+skor+'"]');
+        el.textContent = kriteria[skor] || LABEL_DEFAULT[skor];
+    });
 
     pakModalOpen('modalNilai');
 }
