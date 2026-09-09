@@ -255,9 +255,9 @@
             </div>
             <div>
                 <label class="form-label">Dokumen Pendukung</label>
-                <input class="form-input" id="dokumen_pendukung" name="dokumen_pendukung[]" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx" multiple onchange="tampilkanFileTerpilih();">
-                <small class="text-slate-500 text-xs">Format PDF/DOC/JPG/PNG/XLS, maksimum 5MB per file, maksimum 10 file.</small>
-                <div id="daftarFileTerpilih" class="mt-1.5 text-xs text-slate-600"></div>
+                <input class="form-input" id="dokumen_pendukung" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx" multiple onchange="tambahFileTerpilih(this.files); this.value='';">
+                <small class="text-slate-500 text-xs">Format PDF/DOC/JPG/PNG/XLS, maksimum 5MB per file, maksimum 10 file. Bisa upload beberapa kali, file akan terkumpul di bawah.</small>
+                <div id="daftarFileTerpilih" class="mt-2 space-y-1"></div>
             </div>
             <div>
                 <label class="form-label">Penjelasan Evidence (opsional)</label>
@@ -777,19 +777,36 @@ function isiPersentaseCapaian(nilai){
     document.getElementById('klaim_skor').value = bucketDariPersentase(persen);
 }
 
-function tampilkanFileTerpilih(){
-    var fileInput = document.getElementById('dokumen_pendukung');
+// Keranjang file evidence -- diisi tiap kali user buka dialog "Choose Files" (bisa berkali-kali,
+// satu file per klik atau beberapa sekaligus via Ctrl+klik), TIDAK saling mengganti spt <input type=file>
+// polos. Reset ke [] cuma saat modal upload dibuka ulang (lihat bukaUploadCapaian()).
+var fileTerpilih = [];
+
+function tambahFileTerpilih(fileList){
+    Array.from(fileList).forEach(function(f){ fileTerpilih.push(f); });
+    renderDaftarFileTerpilih();
+}
+
+function hapusFileTerpilih(idx){
+    fileTerpilih.splice(idx, 1);
+    renderDaftarFileTerpilih();
+}
+
+function renderDaftarFileTerpilih(){
     var wadah = document.getElementById('daftarFileTerpilih');
-    if(fileInput.files.length === 0){
+    if(fileTerpilih.length === 0){
         wadah.innerHTML = '';
         return;
     }
-    if(fileInput.files.length > 10){
-        wadah.innerHTML = '<span class="text-rose-600">Maksimum 10 file, Anda memilih '+fileInput.files.length+'. Pilih ulang.</span>';
-        return;
-    }
-    var nama = Array.from(fileInput.files).map(function(f){ return f.name; }).join(', ');
-    wadah.textContent = fileInput.files.length + ' file dipilih: ' + nama;
+    var lebih = fileTerpilih.length > 10;
+    wadah.innerHTML =
+        (lebih ? '<div class="text-rose-600 text-xs mb-1">Maksimum 10 file, ada '+fileTerpilih.length+'. Hapus beberapa dulu.</div>' : '') +
+        fileTerpilih.map(function(f, idx){
+            return '<div class="flex items-center justify-between gap-2 text-xs bg-slate-50 border border-slate-200 rounded-md px-2 py-1.5">' +
+                '<span class="truncate">'+escapeHtml(f.name)+'</span>' +
+                '<button type="button" class="text-slate-400 hover:text-rose-600 shrink-0 leading-none text-base" title="Hapus file ini" onclick="hapusFileTerpilih('+idx+');">&times;</button>' +
+                '</div>';
+        }).join('');
 }
 
 const BULAN_PER_KUARTAL = { Q1: [1,2,3], Q2: [4,5,6], Q3: [7,8,9], Q4: [10,11,12] };
@@ -811,6 +828,7 @@ function bukaUploadCapaian(kpiId, frekuensi){
     document.getElementById('formUploadCapaian').reset();
     pakDropdownSync('upload_kuartal');
     document.getElementById('pesanUploadCapaian').innerHTML = '';
+    fileTerpilih = [];
     document.getElementById('daftarFileTerpilih').innerHTML = '';
     document.querySelector('#modalUploadCapaian .progress-bar').style.width = '0%';
     document.getElementById('upload_kpi_id').value = kpiId;
@@ -832,7 +850,6 @@ function bukaUploadCapaian(kpiId, frekuensi){
 /** Kirim 1 request upload ke server -- dipanggil sekali (non-Monthly) atau berkali-kali berurutan per bulan yang dicentang (Monthly). */
 function kirimSatuCapaian(bulan){
     return new Promise(function(resolve, reject){
-        var fileInput = document.getElementById('dokumen_pendukung');
         var formData = new FormData();
         formData.append('kpi_individu_id', document.getElementById('upload_kpi_id').value);
         formData.append('kuartal', document.getElementById('upload_kuartal').value);
@@ -841,7 +858,7 @@ function kirimSatuCapaian(bulan){
         formData.append('persentase_capaian', document.getElementById('persentase_capaian').value);
         formData.append('klaim_skor', document.getElementById('klaim_skor').value);
         formData.append('catatan_karyawan', document.getElementById('catatan_karyawan').value);
-        Array.from(fileInput.files).forEach(function(file){
+        fileTerpilih.forEach(function(file){
             formData.append('dokumen_pendukung[]', file);
         });
 
@@ -871,12 +888,11 @@ function uploadCapaian(btnEl){
         tampilkanError('pesanUploadCapaian', 'Isi Persentase Capaian dulu, ya.');
         return;
     }
-    var fileInput = document.getElementById('dokumen_pendukung');
-    if(fileInput.files.length === 0){
+    if(fileTerpilih.length === 0){
         tampilkanError('pesanUploadCapaian', 'Upload minimal 1 dokumen pendukung dulu, ya.');
         return;
     }
-    if(fileInput.files.length > 10){
+    if(fileTerpilih.length > 10){
         tampilkanError('pesanUploadCapaian', 'Maksimum 10 file dokumen pendukung.');
         return;
     }
