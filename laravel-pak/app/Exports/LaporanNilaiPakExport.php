@@ -42,12 +42,12 @@ class LaporanNilaiPakExport implements FromCollection, WithHeadings, WithMapping
             $row['jabatan'],
             $row['departemen'],
             $row['kpi_persen'] ?? '-',
-            $row['kpi_kontribusi'],
+            $row['kpi_kontribusi'] ?? '-',
             $row['soft_nilai_kkj'] ?? '-',
             $row['soft_kontribusi'],
             $row['hard_nilai_kkj'] ?? '-',
             $row['hard_kontribusi'],
-            $row['nilai_pak'],
+            $row['nilai_pak'] ?? 'Belum Final',
             $row['kategori']['huruf'].' ('.$row['kategori']['label'].')',
         ];
     }

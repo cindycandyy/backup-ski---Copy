@@ -38,14 +38,23 @@ class SimpanKpiIndividuRequest extends FormRequest
     }
 
     /**
-     * Total bobot seluruh KPI milik karyawan+periode ini tidak boleh melebihi 100% --
-     * di-cek di sini (bukan cuma per-KPI max:100 di rules()) supaya alokasi yang salah
-     * ketahuan saat submit, bukan baru ketahuan manual saat approval.
-     *
      * karyawan_id yg dicek HARUS ikut route param {nik} kalau ada (endpoint
      * Admin\KpiIndividuAdminController -- admin mengelola KPI karyawan lain), bukan
      * selalu NIK yg login -- kalau tetap pakai $this->user()->nik, cap 100% dihitung
      * dari bobot KPI milik admin sendiri (biasanya 0) shg cap bocor total di jalur admin.
+     */
+    public function karyawanNikUntukCapBobot(): string
+    {
+        return $this->route('nik') ?? $this->user()->nik;
+    }
+
+    /**
+     * Total bobot seluruh KPI milik karyawan+periode ini tidak boleh melebihi 100% --
+     * di-cek di sini (bukan cuma per-KPI max:100 di rules()) supaya alokasi yang salah
+     * ketahuan saat submit, bukan baru ketahuan manual saat approval. Ini cek "cepat" di
+     * luar lock -- TIDAK cukup sendirian utk cegah race 2 submit bersamaan, lihat
+     * cekCapBobotTerkunci() yg controller panggil ulang di dalam DB transaction+lock
+     * sblm insert/update final.
      */
     public function withValidator(Validator $validator): void
     {
@@ -54,23 +63,35 @@ class SimpanKpiIndividuRequest extends FormRequest
                 return;
             }
 
-            $karyawanNik = $this->route('nik') ?? $this->user()->nik;
+            $pesan = $this->cekCapBobot($this->karyawanNikUntukCapBobot(), (int) $this->input('periode'), (float) $this->input('bobot'), $this->input('id'));
 
-            $existingTotal = (float) KpiIndividu::where('karyawan_id', $karyawanNik)
-                ->where('periode', $this->input('periode'))
-                ->when($this->input('id'), fn ($q, $id) => $q->where('id', '!=', $id))
-                ->sum('bobot');
-
-            $bobotBaru = (float) $this->input('bobot');
-            $totalSetelah = $existingTotal + $bobotBaru;
-
-            if ($totalSetelah > 100) {
-                $sisa = max(0, 100 - $existingTotal);
-                $validator->errors()->add(
-                    'bobot',
-                    "Total bobot KPI Anda akan menjadi ".number_format($totalSetelah, 0)."%, melebihi 100%. Sisa bobot yang tersedia: ".number_format($sisa, 0)."%."
-                );
+            if ($pesan) {
+                $validator->errors()->add('bobot', $pesan);
             }
         });
+    }
+
+    /**
+     * Dipakai withValidator() (cek cepat, sblm lock) DAN controller (cek final, DI DALAM
+     * DB transaction + lockForUpdate pd baris kpi_individu karyawan+periode ybs) -- tanpa
+     * pengecekan ulang yg terkunci ini, dua submit hampir bersamaan bisa sama-sama lolos
+     * cek "cepat" (baca total lama sblm keduanya commit) dan jumlah bobot akhir melebihi 100%.
+     */
+    public function cekCapBobot(string $karyawanNik, int $periode, float $bobotBaru, ?int $kecualikanId = null): ?string
+    {
+        $existingTotal = (float) KpiIndividu::where('karyawan_id', $karyawanNik)
+            ->where('periode', $periode)
+            ->when($kecualikanId, fn ($q, $id) => $q->where('id', '!=', $id))
+            ->sum('bobot');
+
+        $totalSetelah = $existingTotal + $bobotBaru;
+
+        if ($totalSetelah > 100) {
+            $sisa = max(0, 100 - $existingTotal);
+
+            return "Total bobot KPI Anda akan menjadi ".number_format($totalSetelah, 0)."%, melebihi 100%. Sisa bobot yang tersedia: ".number_format($sisa, 0)."%.";
+        }
+
+        return null;
     }
 }

@@ -79,6 +79,30 @@ class NilaiPakCalculatorTest extends TestCase
         $this->assertSame('D', $hasil['kategori']['huruf']);
     }
 
+    /**
+     * Beda dari test_karyawan_tanpa_data_komponen_apapun_nilai_pak_nol() -- di sini karyawan
+     * SUDAH submit KPI (ada usaha), cuma approval-nya belum selesai. Nilai PAK harus null
+     * (belum final), BUKAN 0 -- kalau 0, admin/atasan bisa menahan approval utk sengaja
+     * menjatuhkan nilai orang, atau karyawan dirugikan oleh proses yang bukan salahnya.
+     */
+    public function test_karyawan_punya_kpi_tapi_belum_aktif_nilai_pak_belum_final_bukan_nol(): void
+    {
+        $karyawan = User::factory()->create(['akses' => 'user']);
+        KpiIndividu::create([
+            'karyawan_id' => $karyawan->nik, 'nama' => 'KPI', 'tipe_kpi' => 'Teknis Individu',
+            'bobot' => 100, 'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Yearly',
+            'status' => 'aktif', 'status_approval' => 'menunggu_atasan', 'periode' => now()->year,
+        ]);
+
+        $hasil = app(NilaiPakCalculator::class)->hitungSatuKaryawan($karyawan->nik, now()->year);
+
+        $this->assertTrue($hasil['kpi_belum_final']);
+        $this->assertNull($hasil['kpi_skala4']);
+        $this->assertNull($hasil['kpi_kontribusi']);
+        $this->assertNull($hasil['nilai_pak'], 'nilai_pak harus null (belum final), bukan 0 -- KPI-nya ada, cuma belum di-approve');
+        $this->assertSame('-', $hasil['kategori']['huruf']);
+    }
+
     public function test_halaman_laporan_nilai_pak_bisa_diakses_admin_ditolak_non_admin(): void
     {
         $admin = User::factory()->create(['akses' => 'admin']);

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SimpanKpiIndividuRequest;
 use App\Models\KpiIndividu;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Admin: CRUD KPI Individu per karyawan (target KPI berbeda-beda per orang).
@@ -23,13 +24,29 @@ class KpiIndividuAdminController extends Controller
         if (empty($validated['id'])) {
             // Admin sudah jadi gate akhir alur approval -- KPI yg dibuat admin langsung
             // aktif, tidak perlu approve diri sendiri.
-            $kpi = KpiIndividu::create([
-                ...collect($validated)->except(['id'])->toArray(),
-                'karyawan_id' => $nik,
-                'status_approval' => 'aktif',
-            ]);
+            $hasil = DB::transaction(function () use ($request, $validated, $nik) {
+                // Lock semua baris KPI existing punya karyawan+periode ini -- cegah 2 request
+                // admin (atau admin+karyawan) bersamaan sama-sama lolos cek cap 100%.
+                KpiIndividu::where('karyawan_id', $nik)->where('periode', $validated['periode'])
+                    ->lockForUpdate()->get();
 
-            return response()->json(['pesan' => 'berhasil', 'id' => $kpi->id]);
+                $pesan = $request->cekCapBobot($nik, (int) $validated['periode'], (float) $validated['bobot']);
+                if ($pesan) {
+                    return ['error' => $pesan];
+                }
+
+                return KpiIndividu::create([
+                    ...collect($validated)->except(['id'])->toArray(),
+                    'karyawan_id' => $nik,
+                    'status_approval' => 'aktif',
+                ]);
+            });
+
+            if (is_array($hasil)) {
+                return response()->json(['pesan' => 'gagal', 'errors' => ['bobot' => [$hasil['error']]]], 422);
+            }
+
+            return response()->json(['pesan' => 'berhasil', 'id' => $hasil->id]);
         }
 
         $kpi = KpiIndividu::where('id', $validated['id'])->where('karyawan_id', $nik)->first();
@@ -43,16 +60,32 @@ class KpiIndividuAdminController extends Controller
         // supaya tidak ada skor/catatan yang nempel dari definisi versi sebelumnya yang sudah
         // berubah. Konsisten dengan reset yang dilakukan KpiIndividuController::store() saat
         // karyawan resubmit KPI-nya sendiri.
-        $kpi->update([
-            ...collect($validated)->except(['id', 'periode'])->toArray(),
-            'status_approval' => 'aktif',
-            'skor_atasan' => null,
-            'catatan_penolakan' => null,
-            'ditolak_oleh' => null,
-            'skor_atasan_2' => null,
-            'catatan_atasan_2' => null,
-            'disetujui_atasan_2_oleh' => null,
-        ]);
+        $hasil = DB::transaction(function () use ($request, $nik, $kpi, $validated) {
+            KpiIndividu::where('karyawan_id', $nik)->where('periode', $kpi->periode)
+                ->lockForUpdate()->get();
+
+            $pesan = $request->cekCapBobot($nik, (int) $kpi->periode, (float) $validated['bobot'], $kpi->id);
+            if ($pesan) {
+                return ['error' => $pesan];
+            }
+
+            $kpi->update([
+                ...collect($validated)->except(['id', 'periode'])->toArray(),
+                'status_approval' => 'aktif',
+                'skor_atasan' => null,
+                'catatan_penolakan' => null,
+                'ditolak_oleh' => null,
+                'skor_atasan_2' => null,
+                'catatan_atasan_2' => null,
+                'disetujui_atasan_2_oleh' => null,
+            ]);
+
+            return $kpi;
+        });
+
+        if (is_array($hasil)) {
+            return response()->json(['pesan' => 'gagal', 'errors' => ['bobot' => [$hasil['error']]]], 422);
+        }
 
         return response()->json(['pesan' => 'berhasil', 'id' => $kpi->id]);
     }

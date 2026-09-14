@@ -27,10 +27,10 @@
             <td>{{ $r['nama'] }}</td>
             <td>{{ $r['jabatan'] }}</td>
             <td>{{ $r['departemen'] }}</td>
-            <td class="center">{{ number_format($r['kpi_kontribusi'], 2) }}</td>
+            <td class="center">{{ $r['kpi_kontribusi'] !== null ? number_format($r['kpi_kontribusi'], 2) : '-' }}</td>
             <td class="center">{{ number_format($r['soft_kontribusi'], 2) }}</td>
             <td class="center">{{ number_format($r['hard_kontribusi'], 2) }}</td>
-            <td class="center"><b>{{ number_format($r['nilai_pak'], 2) }}</b></td>
+            <td class="center"><b>{{ $r['nilai_pak'] !== null ? number_format($r['nilai_pak'], 2) : 'Belum Final' }}</b></td>
             <td class="center">{{ $r['kategori']['huruf'] }} ({{ $r['kategori']['label'] }})</td>
         </tr>
         @empty

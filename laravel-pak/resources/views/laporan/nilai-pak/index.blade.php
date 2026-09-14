@@ -123,7 +123,7 @@ const tabelRekap = pakTabel({
             '<td>'+(r.kpi_persen !== null ? r.kpi_persen.toFixed(1)+'%' : '-')+'</td>' +
             '<td>'+(r.soft_nilai_kkj !== null ? r.soft_nilai_kkj.toFixed(2) : '-')+'</td>' +
             '<td>'+(r.hard_nilai_kkj !== null ? r.hard_nilai_kkj.toFixed(2) : '-')+'</td>' +
-            '<td><span class="text-teal-700 font-bold cursor-pointer hover:underline" onclick="bukaDetail(\''+r.nik+'\')">'+r.nilai_pak.toFixed(2)+'</span></td>' +
+            '<td><span class="text-teal-700 font-bold cursor-pointer hover:underline" onclick="bukaDetail(\''+r.nik+'\')">'+(r.nilai_pak !== null ? r.nilai_pak.toFixed(2) : 'Belum Final')+'</span></td>' +
             '<td>'+badgeKategori(r.kategori)+'</td>';
         return tr;
     },
@@ -149,11 +149,12 @@ function bukaDetail(nik){
             if(res.pesan !== 'berhasil') return;
             var html = '<p class="text-sm text-slate-600 mb-3"><strong>'+escapeHtml(res.pegawai.nama)+'</strong> — '+escapeHtml(res.pegawai.jabatan)+' / '+escapeHtml(res.pegawai.departemen)+'</p>';
             html += '<div class="overflow-x-auto"><table class="table-modern"><thead><tr><th>Komponen</th><th>Bobot</th><th>Nilai Mentah</th><th>Skala 0-4</th><th>Kontribusi</th></tr></thead><tbody>';
-            html += '<tr><td>KPI Individu</td><td>70%</td><td>'+(res.kpi_persen !== null ? res.kpi_persen.toFixed(1)+'%' : '-')+'</td><td>'+res.kpi_skala4.toFixed(2)+'</td><td>'+res.kpi_kontribusi.toFixed(2)+'</td></tr>';
+            html += '<tr><td>KPI Individu</td><td>70%</td><td>'+(res.kpi_persen !== null ? res.kpi_persen.toFixed(1)+'%' : '-')+'</td><td>'+(res.kpi_skala4 !== null ? res.kpi_skala4.toFixed(2) : '-')+'</td><td>'+(res.kpi_kontribusi !== null ? res.kpi_kontribusi.toFixed(2) : '-')+'</td></tr>';
             html += '<tr><td>Soft Comp</td><td>20%</td><td>'+(res.soft_nilai_kkj !== null ? res.soft_nilai_kkj.toFixed(2)+' / 5' : '-')+'</td><td>'+res.soft_skala4.toFixed(2)+'</td><td>'+res.soft_kontribusi.toFixed(2)+'</td></tr>';
             html += '<tr><td>Hard Comp</td><td>10%</td><td>'+(res.hard_nilai_kkj !== null ? res.hard_nilai_kkj.toFixed(2)+' / 4' : '-')+'</td><td>'+(res.hard_nilai_kkj !== null ? res.hard_nilai_kkj.toFixed(2) : '-')+'</td><td>'+res.hard_kontribusi.toFixed(2)+'</td></tr>';
-            html += '<tr class="font-bold bg-slate-50"><td colspan="4">NILAI PAK</td><td>'+res.nilai_pak.toFixed(2)+'</td></tr>';
+            html += '<tr class="font-bold bg-slate-50"><td colspan="4">NILAI PAK</td><td>'+(res.nilai_pak !== null ? res.nilai_pak.toFixed(2) : 'Belum Final')+'</td></tr>';
             html += '</tbody></table></div>';
+            if(res.kpi_belum_final){ html += '<p class="text-xs text-amber-600 mt-2">KPI karyawan ini sudah disubmit tapi belum selesai diproses approval -- Nilai PAK belum bisa difinalkan.</p>'; }
             html += '<p class="text-xs text-slate-500 mt-2">Kategori: '+badgeKategori(res.kategori)+'</p>';
             document.getElementById('isiDetail').innerHTML = html;
         });

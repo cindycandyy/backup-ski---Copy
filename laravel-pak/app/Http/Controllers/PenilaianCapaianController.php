@@ -141,8 +141,17 @@ class PenilaianCapaianController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau bukan anggota tim Anda'], 404);
         }
 
-        DB::transaction(function () use ($capaian, $request, $validated) {
-            $capaian->update([
+        $berhasil = DB::transaction(function () use ($capaian, $request, $validated) {
+            // Re-lock & re-check status DI DALAM transaksi -- cegah double-klik/2 request
+            // nyaris bersamaan (nilai() vs kembalikan()) sama-sama lolos cek di luar transaksi
+            // lalu saling menimpa (lihat pola sama di PenilaianCapaianApprovalController).
+            $terkunci = KpiCapaianKuartal::whereKey($capaian->id)->lockForUpdate()->first();
+
+            if (! $terkunci || $terkunci->status_penilaian !== 'menunggu_atasan_1') {
+                return false;
+            }
+
+            $terkunci->update([
                 'status_penilaian' => 'menunggu_atasan_2',
                 'skor_final' => $validated['skor_final'],
                 'dinilai_oleh' => $request->user()->nik,
@@ -159,7 +168,13 @@ class PenilaianCapaianController extends Controller
                 'catatan' => 'Skor final: '.$validated['skor_final'].' / 4',
                 'created_at' => now(),
             ]);
+
+            return true;
         });
+
+        if (! $berhasil) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau sudah diproses sebelumnya'], 404);
+        }
 
         Log::info('Capaian KPI dinilai atasan', ['capaian_id' => $capaian->id, 'skor' => $validated['skor_final'], 'oleh' => $request->user()->nik]);
 
@@ -176,8 +191,15 @@ class PenilaianCapaianController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau bukan anggota tim Anda'], 404);
         }
 
-        DB::transaction(function () use ($capaian, $request, $validated) {
-            $capaian->update([
+        $berhasil = DB::transaction(function () use ($capaian, $request, $validated) {
+            // Re-lock & re-check status DI DALAM transaksi -- lihat komentar sama di nilai().
+            $terkunci = KpiCapaianKuartal::whereKey($capaian->id)->lockForUpdate()->first();
+
+            if (! $terkunci || $terkunci->status_penilaian !== 'menunggu_atasan_1') {
+                return false;
+            }
+
+            $terkunci->update([
                 'status_penilaian' => 'dikembalikan',
                 'catatan_pengembalian' => $validated['catatan_pengembalian'],
                 'dikembalikan_oleh' => $request->user()->nik,
@@ -192,7 +214,13 @@ class PenilaianCapaianController extends Controller
                 'catatan' => $validated['catatan_pengembalian'],
                 'created_at' => now(),
             ]);
+
+            return true;
         });
+
+        if (! $berhasil) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau sudah diproses sebelumnya'], 404);
+        }
 
         Log::info('Capaian KPI dikembalikan atasan', ['capaian_id' => $capaian->id, 'oleh' => $request->user()->nik]);
 

@@ -192,11 +192,28 @@ class KpiIndividuController extends Controller
         $validated = $request->validated();
 
         if (empty($validated['id'])) {
-            $kpi = KpiIndividu::create([
-                ...collect($validated)->except(['id'])->toArray(),
-                'karyawan_id' => $nik,
-                'status_approval' => 'menunggu_atasan',
-            ]);
+            $kpi = DB::transaction(function () use ($request, $validated, $nik) {
+                // Lock semua baris KPI existing punya karyawan+periode ini SEBELUM cek ulang
+                // cap 100% -- request lain yg juga mau insert utk NIK+periode sama harus
+                // antre di lock ini, jadi tidak ada 2 insert lolos cek dgn baca total yg sama.
+                KpiIndividu::where('karyawan_id', $nik)->where('periode', $validated['periode'])
+                    ->lockForUpdate()->get();
+
+                $pesan = $request->cekCapBobot($nik, (int) $validated['periode'], (float) $validated['bobot']);
+                if ($pesan) {
+                    return ['error' => $pesan];
+                }
+
+                return KpiIndividu::create([
+                    ...collect($validated)->except(['id'])->toArray(),
+                    'karyawan_id' => $nik,
+                    'status_approval' => 'menunggu_atasan',
+                ]);
+            });
+
+            if (is_array($kpi)) {
+                return response()->json(['pesan' => 'gagal', 'errors' => ['bobot' => [$kpi['error']]]], 422);
+            }
 
             return response()->json(['pesan' => 'berhasil', 'id' => $kpi->id]);
         }
@@ -237,7 +254,26 @@ class KpiIndividuController extends Controller
         $perubahan['catatan_atasan_2'] = null;
         $perubahan['disetujui_atasan_2_oleh'] = null;
 
-        $kpi->update($perubahan);
+        $hasil = DB::transaction(function () use ($request, $nik, $kpi, $validated, $perubahan) {
+            // Lock semua baris KPI existing punya karyawan+periode ini (termasuk baris $kpi
+            // sendiri) sblm cek ulang cap 100% -- sama spt jalur create, cegah 2 edit
+            // bersamaan yg masing-masing menaikkan bobot lolos cek dgn baca total yg sama.
+            KpiIndividu::where('karyawan_id', $nik)->where('periode', $kpi->periode)
+                ->lockForUpdate()->get();
+
+            $pesan = $request->cekCapBobot($nik, (int) $kpi->periode, (float) $validated['bobot'], $kpi->id);
+            if ($pesan) {
+                return ['error' => $pesan];
+            }
+
+            $kpi->update($perubahan);
+
+            return $kpi;
+        });
+
+        if (is_array($hasil)) {
+            return response()->json(['pesan' => 'gagal', 'errors' => ['bobot' => [$hasil['error']]]], 422);
+        }
 
         return response()->json(['pesan' => 'berhasil', 'id' => $kpi->id]);
     }

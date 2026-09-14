@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\KpiIndividu;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -53,8 +54,22 @@ class NilaiPakCalculator
     {
         $kpi = $this->kpiCalculator->hitungTotalKaryawan($nik, $periode);
         $kpiPersen = $kpi['total_bobot'] > 0 ? ($kpi['total_pencapaian'] / $kpi['total_bobot']) * 100 : null;
-        $kpiSkala4 = $kpiPersen !== null ? min(self::SKALA_AKHIR, ($kpiPersen / 100) * self::SKALA_AKHIR) : 0.0;
-        $kpiKontribusi = round($kpiSkala4 * self::BOBOT_KPI, 2);
+
+        // total_bobot=0 punya 2 penyebab beda yg HARUS dibedakan: (a) karyawan memang belum
+        // punya KPI sama sekali (wajar 0, spy admin tahu datanya belum lengkap -- lihat
+        // rekapSemuaKaryawan()), vs (b) karyawan SUDAH submit KPI tapi approval-nya belum
+        // selesai/mandek (status_approval blm 'aktif') -- kasus (b) TIDAK boleh dinilai 0,
+        // krn itu menghukum keterlambatan approval (yg bukan salah karyawan / bisa disalah-
+        // gunakan menahan approval utk menjatuhkan nilai orang) sbg seolah gagal total.
+        $punyaKpiBelumAktif = $kpiPersen === null
+            && KpiIndividu::where('karyawan_id', $nik)->where('periode', $periode)->exists();
+
+        $kpiSkala4 = match (true) {
+            $kpiPersen !== null => min(self::SKALA_AKHIR, ($kpiPersen / 100) * self::SKALA_AKHIR),
+            $punyaKpiBelumAktif => null,
+            default => 0.0,
+        };
+        $kpiKontribusi = $kpiSkala4 !== null ? round($kpiSkala4 * self::BOBOT_KPI, 2) : null;
 
         $soft = $this->softCalculator->nilaiAkhir($nik, $periode);
         $softNilaiKkj = $soft['nilai_kkj'] ?? null;
@@ -65,17 +80,20 @@ class NilaiPakCalculator
         $hardNilaiKkj = $hard['items']->isNotEmpty() ? $hard['nilai_kkj'] : null;
         $hardKontribusi = round(($hardNilaiKkj ?? 0.0) * self::BOBOT_HARD_COMP, 2);
 
-        $nilaiPak = round($kpiKontribusi + $softKontribusi + $hardKontribusi, 2);
+        // KPI belum bisa dinilai (masih diproses approval) -> Nilai PAK ikut belum final,
+        // BUKAN dihitung seolah kontribusi KPI-nya 0 (lihat komentar $punyaKpiBelumAktif di atas).
+        $nilaiPak = $kpiKontribusi !== null ? round($kpiKontribusi + $softKontribusi + $hardKontribusi, 2) : null;
 
         return [
             'kpi_persen' => $kpiPersen !== null ? round($kpiPersen, 2) : null,
-            'kpi_skala4' => round($kpiSkala4, 2),
+            'kpi_skala4' => $kpiSkala4 !== null ? round($kpiSkala4, 2) : null,
             'kpi_kontribusi' => $kpiKontribusi,
             'soft_nilai_kkj' => $softNilaiKkj,
             'soft_skala4' => round($softSkala4, 2),
             'soft_kontribusi' => $softKontribusi,
             'hard_nilai_kkj' => $hardNilaiKkj,
             'hard_kontribusi' => $hardKontribusi,
+            'kpi_belum_final' => $punyaKpiBelumAktif,
             'nilai_pak' => $nilaiPak,
             'kategori' => $this->kategori($nilaiPak),
         ];
@@ -83,10 +101,13 @@ class NilaiPakCalculator
 
     /**
      * Rekap Nilai PAK semua karyawan aktif (non-admin) utk 1 periode -- dipakai Laporan
-     * Penilaian Gabungan admin. Karyawan yang belum punya data di ketiga komponen tetap
-     * ditampilkan (nilai_pak = 0), supaya admin tahu siapa yang belum lengkap datanya --
-     * BEDA dari HasilHardCompQuery/SoftKkjScoreCalculator yang sengaja sembunyikan baris
-     * tanpa hasil (di sana kontribusi ke Nilai PAK, di sini laporan ringkasan akhir).
+     * Penilaian Gabungan admin. Karyawan yang benar-benar belum punya data di ketiga
+     * komponen tetap ditampilkan (nilai_pak = 0), supaya admin tahu siapa yang belum lengkap
+     * datanya -- BEDA dari HasilHardCompQuery/SoftKkjScoreCalculator yang sengaja sembunyikan
+     * baris tanpa hasil (di sana kontribusi ke Nilai PAK, di sini laporan ringkasan akhir).
+     * Karyawan yang SUDAH submit KPI tapi approval-nya belum selesai punya nilai_pak=null
+     * (lihat kpi_belum_final di hitungSatuKaryawan()), BUKAN 0 -- supaya tidak terlihat
+     * seolah gagal total padahal cuma menunggu approval.
      *
      * @return Collection<int, array<string, mixed>>
      */
@@ -118,9 +139,10 @@ class NilaiPakCalculator
      *
      * @return array{huruf: string, label: string, warna: string}
      */
-    public function kategori(float $nilaiPak): array
+    public function kategori(?float $nilaiPak): array
     {
         return match (true) {
+            $nilaiPak === null => ['huruf' => '-', 'label' => 'Belum Final', 'warna' => 'secondary'],
             $nilaiPak > 3.6 => ['huruf' => 'A', 'label' => 'Sangat Baik', 'warna' => 'success'],
             $nilaiPak > 3.2 => ['huruf' => 'B', 'label' => 'Baik', 'warna' => 'primary'],
             $nilaiPak > 2.8 => ['huruf' => 'C', 'label' => 'Sedang', 'warna' => 'warning'],
