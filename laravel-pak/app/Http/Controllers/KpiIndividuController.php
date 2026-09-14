@@ -178,23 +178,24 @@ class KpiIndividuController extends Controller
     /**
      * Port simpanKpiIndividu.php -- insert/update definisi KPI, JSON.
      *
-     * Karyawan boleh bikin/edit KPI miliknya sendiri lagi (alur approval yang menjaga
-     * kualitasnya, bukan penguncian admin-only). KPI baru dari karyawan masuk status
-     * 'menunggu_atasan'; dari admin (jarang, admin py KPI sendiri) langsung 'aktif'.
-     * Edit oleh pemilik = submit ulang -> reset ke 'menunggu_atasan', bersihkan jejak
-     * approval sebelumnya (skor/catatan/penolak), supaya atasan menilai versi terbaru.
+     * Karyawan (termasuk yang berperan admin, kalau bikin KPI miliknya SENDIRI di sini)
+     * selalu masuk status 'menunggu_atasan' -- endpoint ini murni self-service "isi KPI
+     * saya sendiri", jadi TIDAK ADA jalur self-approve di sini walau akunnya admin
+     * (itu perbedaan penting dari Admin\KpiIndividuAdminController yang memang tempat
+     * admin mengelola KPI orang lain sbg approver, konteks yg beda). Edit oleh pemilik
+     * = submit ulang -> reset ke 'menunggu_atasan', bersihkan jejak approval sebelumnya
+     * (skor/catatan/penolak), supaya atasan menilai versi terbaru.
      */
     public function store(SimpanKpiIndividuRequest $request): JsonResponse
     {
         $nik = $request->user()->nik;
-        $isAdmin = $request->user()->hasRole('admin');
         $validated = $request->validated();
 
         if (empty($validated['id'])) {
             $kpi = KpiIndividu::create([
                 ...collect($validated)->except(['id'])->toArray(),
                 'karyawan_id' => $nik,
-                'status_approval' => $isAdmin ? 'aktif' : 'menunggu_atasan',
+                'status_approval' => 'menunggu_atasan',
             ]);
 
             return response()->json(['pesan' => 'berhasil', 'id' => $kpi->id]);
@@ -207,20 +208,34 @@ class KpiIndividuController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan milik Anda'], 404);
         }
 
-        $perubahan = collect($validated)->except(['id', 'periode'])->toArray();
+        // Sama spt destroy() -- begitu ada capaian yang sudah mulai/selesai dinilai (bukan lagi
+        // 'belum_dinilai'), karyawan (termasuk admin yg edit KPI SENDIRI di sini) tidak boleh
+        // edit definisi KPI (terutama bobot) lagi tanpa reset approval. Tanpa guard ini: bobot
+        // bisa dinaikkan SETELAH skor disetujui, lalu tinggal minta atasan rubber-stamp ulang --
+        // skor lama x bobot baru = nilai membengkak tanpa evidence direview. Sengaja TIDAK
+        // dikecualikan utk $isAdmin -- endpoint ini murni self-service "isi KPI saya sendiri",
+        // bukan tempat admin mengelola KPI org lain (itu Admin\KpiIndividuAdminController).
+        if (in_array($kpi->status_approval, ['aktif', 'menunggu_atasan_2', 'menunggu_admin'], true)) {
+            $adaCapaianDinilai = $kpi->capaianKuartal()
+                ->where('status_penilaian', '!=', 'belum_dinilai')
+                ->exists();
 
-        if (! $isAdmin) {
-            $perubahan['status_approval'] = 'menunggu_atasan';
-            $perubahan['skor_atasan'] = null;
-            $perubahan['catatan_penolakan'] = null;
-            $perubahan['ditolak_oleh'] = null;
-            // Bersihkan juga jejak Atasan-2 (skor_atasan_2/catatan_atasan_2/disetujui_atasan_2_oleh)
-            // -- kalau tidak, versi baru KPI ini bisa menampilkan catatan approval Atasan-2 dari
-            // versi lama yang sudah tidak relevan, seolah versi baru sudah pernah disetujui.
-            $perubahan['skor_atasan_2'] = null;
-            $perubahan['catatan_atasan_2'] = null;
-            $perubahan['disetujui_atasan_2_oleh'] = null;
+            if ($adaCapaianDinilai) {
+                return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini sudah punya capaian yang mulai/selesai dinilai, tidak bisa diedit sendiri lagi. Hubungi admin kalau perlu revisi.'], 422);
+            }
         }
+
+        $perubahan = collect($validated)->except(['id', 'periode'])->toArray();
+        $perubahan['status_approval'] = 'menunggu_atasan';
+        $perubahan['skor_atasan'] = null;
+        $perubahan['catatan_penolakan'] = null;
+        $perubahan['ditolak_oleh'] = null;
+        // Bersihkan juga jejak Atasan-2 (skor_atasan_2/catatan_atasan_2/disetujui_atasan_2_oleh)
+        // -- kalau tidak, versi baru KPI ini bisa menampilkan catatan approval Atasan-2 dari
+        // versi lama yang sudah tidak relevan, seolah versi baru sudah pernah disetujui.
+        $perubahan['skor_atasan_2'] = null;
+        $perubahan['catatan_atasan_2'] = null;
+        $perubahan['disetujui_atasan_2_oleh'] = null;
 
         $kpi->update($perubahan);
 

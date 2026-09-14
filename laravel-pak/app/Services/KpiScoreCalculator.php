@@ -41,15 +41,25 @@ class KpiScoreCalculator
 
     /**
      * @param  array<string, float|null>  $capaian  ['Q1'=>.., 'Q2'=>.., 'Q3'=>.., 'Q4'=>..]
+     * @param  list<string>  $kuartalWajib  kuartal yang wajib diisi utk frekuensi KPI ini (lihat kuartalWajib())
+     *
+     * Kuartal WAJIB yang belum diisi dihitung sbg 0, BUKAN dikecualikan dari rata-rata --
+     * tanpa ini, karyawan bisa curang dgn cara TIDAK submit evidence utk kuartal yang
+     * hasilnya jelek (nilainya dianggap "belum ada data" alih-alih 0), sehingga rata-rata
+     * cuma dihitung dari kuartal-kuartal bagus yang dipilih sendiri. Kuartal DI LUAR
+     * cakupan (mis. Q1-Q3 pada KPI Yearly yang cuma wajib Q4) tetap dikecualikan sepenuhnya,
+     * bukan 0, krn memang tidak relevan dinilai -- bukan "belum diisi".
      */
-    public function hitungAchievement(array $capaian): ?float
+    public function hitungAchievement(array $capaian, array $kuartalWajib = ['Q1', 'Q2', 'Q3', 'Q4']): ?float
     {
-        $terisi = array_filter($capaian, fn ($v) => $v !== null);
-        if (count($terisi) === 0) {
+        $relevan = array_intersect_key($capaian, array_flip($kuartalWajib));
+        if (count($relevan) === 0) {
             return null;
         }
 
-        return array_sum($terisi) / count($terisi);
+        $dinilai = array_map(fn ($v) => $v ?? 0.0, $relevan);
+
+        return array_sum($dinilai) / count($dinilai);
     }
 
     public function hitungKontribusi(?float $achievement, float $bobot): float
@@ -135,7 +145,7 @@ class KpiScoreCalculator
     public function hitungSatuKpi(KpiIndividu $kpi, int $periode): array
     {
         $capaian = $this->ambilCapaian($kpi, $periode);
-        $achievement = $this->hitungAchievement($capaian);
+        $achievement = $this->hitungAchievement($capaian, $this->kuartalWajib($kpi->frekuensi));
         $kontribusi = $this->hitungKontribusi($achievement, (float) $kpi->bobot);
 
         return compact('kpi', 'capaian', 'achievement', 'kontribusi');
