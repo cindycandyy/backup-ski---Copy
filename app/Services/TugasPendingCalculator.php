@@ -1,0 +1,152 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AtasanKaryawan;
+use App\Models\KpiIndividu;
+use App\Models\PenilaiSoftComp;
+use App\Models\PenilaianSoftComp;
+use App\Models\PermintaanWaktuHard;
+use App\Models\User;
+
+/**
+ * Hitung jumlah "tugas pending" milik satu user, lintas modul Soft Comp & KPI -- dipakai
+ * dashboard DAN badge notifikasi di layout (View::composer), supaya query dan definisi
+ * "pending" hanya didefinisikan sekali (sebelumnya duplikat kalau ditaruh langsung di kedua
+ * tempat). Modul SKI (review 360 lama) sudah dihapus, digantikan KPI Individu.
+ */
+class TugasPendingCalculator
+{
+    /** Jumlah tugas penilaian Soft Competency yang ditugaskan ke user sbg penilai (slot penilai_1..8), tapi belum tersimpan final. */
+    public function tugasPenilaianSoftCompBelumSelesai(User $user, int $periode): int
+    {
+        return PenilaiSoftComp::where('periode', $periode)
+            ->where('nik', '!=', $user->nik)
+            ->where(function ($q) use ($user) {
+                foreach (PenilaiSoftComp::SLOT_KEYS as $slot) {
+                    $q->orWhere($slot, $user->nik);
+                }
+            })
+            ->get()
+            ->filter(function (PenilaiSoftComp $p) use ($user, $periode) {
+                $sesi = PenilaianSoftComp::where('nikpenilai', $user->nik)
+                    ->where('nik', $p->nik)
+                    ->where('periode', $periode)
+                    ->where('tersimpan', 'y')
+                    ->exists();
+
+                return ! $sesi;
+            })
+            ->count();
+    }
+
+    /**
+     * Jumlah usulan KPI Individu yang menunggu persetujuan user ini sbg atasan -- baik
+     * gate 1 (atasan langsung anak buahnya sendiri, status menunggu_atasan) maupun gate 2
+     * (atasan dari atasan, status menunggu_atasan_2 milik anak buah dari anak buahnya).
+     * SINKRONKAN dengan AtasanKpiController::dataPending() (gate 1) dan
+     * AtasanKpiApprovalController::dataPendingAtasan2()/karyawanDalamRantaiSaya() (gate 2)
+     * kalau logic rantai berubah.
+     */
+    public function menungguApprovalKpi(User $user, int $periode): int
+    {
+        if (! $user->hasRole('atasan')) {
+            return 0;
+        }
+
+        $karyawanSaya = AtasanKaryawan::where('atasan_nik', $user->nik)->where('periode', $periode)->pluck('karyawan_nik');
+        $gate1 = KpiIndividu::whereIn('karyawan_id', $karyawanSaya)
+            ->where('periode', $periode)
+            ->where('status_approval', 'menunggu_atasan')
+            ->count();
+
+        $karyawanDariAnakBuah = AtasanKaryawan::whereIn('atasan_nik', $karyawanSaya)->where('periode', $periode)->pluck('karyawan_nik');
+        $gate2 = KpiIndividu::whereIn('karyawan_id', $karyawanDariAnakBuah)
+            ->where('periode', $periode)
+            ->where('status_approval', 'menunggu_atasan_2')
+            ->count();
+
+        return $gate1 + $gate2;
+    }
+
+    /** Jumlah pengajuan jam ujian Hard Comp yang menunggu approval admin. */
+    public function menungguApprovalPermintaanWaktuHard(User $user): int
+    {
+        if (! $user->hasRole('admin')) {
+            return 0;
+        }
+
+        return PermintaanWaktuHard::where('status', 'menunggu')->count();
+    }
+
+    /** Jumlah usulan KPI Individu (lintas semua karyawan) yang menunggu approval final admin. */
+    public function menungguApprovalKpiAdmin(User $user, int $periode): int
+    {
+        if (! $user->hasRole('admin')) {
+            return 0;
+        }
+
+        return KpiIndividu::where('periode', $periode)
+            ->where('status_approval', 'menunggu_admin')
+            ->count();
+    }
+
+    /** Total gabungan semua tugas pending -- dipakai badge notifikasi global di layout. */
+    public function totalPending(User $user, int $periode): int
+    {
+        return $this->tugasPenilaianSoftCompBelumSelesai($user, $periode)
+            + $this->menungguApprovalKpi($user, $periode)
+            + $this->menungguApprovalPermintaanWaktuHard($user)
+            + $this->menungguApprovalKpiAdmin($user, $periode);
+    }
+
+    /**
+     * Rincian tugas pending per kategori (hanya yang count > 0) -- dipakai dropdown notifikasi
+     * bel di navbar, supaya isi dropdown SAMA PERSIS dgn angka totalPending() (satu sumber).
+     *
+     * @return list<array{label: string, deskripsi: string, jumlah: int, ikon: string, route: string}>
+     */
+    public function daftarPending(User $user, int $periode): array
+    {
+        $item = fn (string $label, string $deskripsi, int $jumlah, string $ikon, string $route) => [
+            'label' => $label,
+            'deskripsi' => $deskripsi,
+            'jumlah' => $jumlah,
+            'ikon' => $ikon,
+            'route' => $route,
+        ];
+
+        $daftar = [
+            $item(
+                'Soft Comp',
+                'penilaian rekan kerja belum Anda selesaikan',
+                $this->tugasPenilaianSoftCompBelumSelesai($user, $periode),
+                'ChartLine',
+                route('soft-comp.penilaian.index')
+            ),
+            $item(
+                'Persetujuan KPI',
+                'usulan KPI rekan kerja menunggu persetujuan Anda',
+                $this->menungguApprovalKpi($user, $periode),
+                'ShieldCheck',
+                route('atasan.kpi.index')
+            ),
+            $item(
+                'Permintaan Waktu Ujian',
+                'pengajuan jam ujian khusus menunggu persetujuan Anda',
+                $this->menungguApprovalPermintaanWaktuHard($user),
+                'Clock',
+                route('hard-comp.permintaan-waktu.index')
+            ),
+            $item(
+                'Approval KPI Admin',
+                'usulan KPI karyawan menunggu approval final Anda',
+                $this->menungguApprovalKpiAdmin($user, $periode),
+                'ChartColumn',
+                route('laporan.kpi.index')
+            ),
+        ];
+
+        return array_values(array_filter($daftar, fn (array $d) => $d['jumlah'] > 0));
+    }
+}
