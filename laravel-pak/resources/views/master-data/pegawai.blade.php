@@ -75,6 +75,7 @@
                     <label class="form-label mb-1">Foto Profil</label>
                     <input class="form-input" id="f_foto" name="foto" type="file" accept="image/png,image/jpeg">
                     <p class="text-xs text-slate-500 mt-1">Format JPG/PNG, maksimum 5MB. Opsional.</p>
+                    <button type="button" class="btn-danger btn-sm mt-2 hidden" id="btnHapusFoto" onclick="hapusFotoPegawai();">Hapus Foto</button>
                 </div>
             </div>
             <div class="grid grid-cols-2 gap-4">
@@ -339,6 +340,21 @@ function loadPegawai(){
         });
 }
 
+// pegawaiAktif dipakai hapusFotoPegawai() -- perlu id & nama utk konfirmasi & refresh preview.
+var pegawaiAktif = null;
+
+function renderPreviewFoto(p){
+    var wadah = document.getElementById('previewFoto');
+    var btnHapus = document.getElementById('btnHapusFoto');
+    if(p && p.foto){
+        wadah.outerHTML = '<img src="/storage/fotoProfil/'+p.foto+'?t='+Date.now()+'" class="employee-avatar-fallback object-cover" id="previewFoto" alt="Foto '+escapeHtml(p.nama)+'">';
+        btnHapus.classList.remove('hidden');
+    } else {
+        wadah.outerHTML = '<div class="employee-avatar-fallback" id="previewFoto">'+(p ? escapeHtml(p.nama.charAt(0).toUpperCase()) : 'P')+'</div>';
+        btnHapus.classList.add('hidden');
+    }
+}
+
 function bukaTambahPegawai(){
     document.getElementById('formPegawai').reset();
     document.getElementById('pegawai_id').value = '';
@@ -349,6 +365,8 @@ function bukaTambahPegawai(){
     pakDropdownSync('f_departemen_id');
     muatOpsiJabatan();
     pakDropdownSync('f_akses');
+    pegawaiAktif = null;
+    renderPreviewFoto(null);
     pakModalOpen('modalPegawai');
 }
 
@@ -366,7 +384,27 @@ function bukaEditPegawai(p){
     pakDropdownSync('f_akses');
     document.getElementById('f_password').required = false;
     document.getElementById('hintPassword').textContent = 'Kosongkan jika tidak ingin mengubah password.';
+    pegawaiAktif = p;
+    renderPreviewFoto(p);
     pakModalOpen('modalPegawai');
+}
+
+function hapusFotoPegawai(){
+    if(!pegawaiAktif || !pegawaiAktif.id) return;
+    pakKonfirmasi('Yakin ingin menghapus foto profil '+escapeHtml(pegawaiAktif.nama)+'?', function(){
+        tanganiResponse(
+            fetch(ROUTE_PEGAWAI.base + '/' + pegawaiAktif.id + '/foto', {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            }),
+            'pesanPegawai',
+            function(res){
+                pegawaiAktif.foto = null;
+                renderPreviewFoto(pegawaiAktif);
+                loadPegawai();
+            }
+        );
+    }, { judul: 'Hapus Foto' });
 }
 
 function simpanPegawai(){

@@ -226,6 +226,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/', [PegawaiController::class, 'store'])->name('store');
             Route::put('/{pegawai}', [PegawaiController::class, 'update'])->name('update');
             Route::put('/{pegawai}/reset-password', [PegawaiController::class, 'resetPassword'])->name('reset-password');
+            Route::delete('/{pegawai}/foto', [PegawaiController::class, 'destroyFoto'])->name('foto.destroy');
             Route::delete('/{pegawai}', [PegawaiController::class, 'destroy'])->name('destroy');
         });
 

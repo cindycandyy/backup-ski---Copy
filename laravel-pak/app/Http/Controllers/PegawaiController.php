@@ -131,6 +131,19 @@ class PegawaiController extends Controller
         return response()->json(['pesan' => 'berhasil']);
     }
 
+    /** Hapus foto profil pegawai saja (tanpa menghapus akunnya) -- dipakai admin dari tabel/modal Kelola Pengguna. */
+    public function destroyFoto(User $pegawai): JsonResponse
+    {
+        if (! $pegawai->foto) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Pegawai ini tidak punya foto profil.'], 422);
+        }
+
+        Storage::disk('public')->delete('fotoProfil/'.$pegawai->foto);
+        $pegawai->update(['foto' => null]);
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
+
     public function destroy(Request $request, User $pegawai): JsonResponse
     {
         if ($pegawai->id === $request->user()->id) {

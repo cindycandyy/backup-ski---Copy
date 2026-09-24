@@ -725,7 +725,7 @@ function lihatDetail(id){
 }
 
 function hapusKpi(id){
-    pakKonfirmasi('Hapus KPI', 'Yakin ingin menghapus KPI ini? Tindakan ini tidak bisa dibatalkan.', function(){
+    pakKonfirmasi('Yakin ingin menghapus KPI ini? Tindakan ini tidak bisa dibatalkan.', function(){
         tanganiResponse(
             fetch(ROUTE.store + '/' + id, {
                 method: 'DELETE',
@@ -745,7 +745,7 @@ function hapusKpi(id){
 // sebelum upload evidence baru lewat bukaUploadCapaian(). btnEl dipakai buat refresh modal
 // detail KPI yang sedang terbuka setelah hapus sukses.
 function hapusDokumenCapaian(dokumenId, btnEl){
-    pakKonfirmasi('Hapus Dokumen', 'Yakin ingin menghapus file evidence ini? Tindakan ini tidak bisa dibatalkan.', function(){
+    pakKonfirmasi('Yakin ingin menghapus file evidence ini? Tindakan ini tidak bisa dibatalkan.', function(){
         var kpiId = document.getElementById('isiModalDetail').dataset.kpiId;
         tanganiResponse(
             fetch(ROUTE.capaianDokumenBase + '/' + dokumenId, {
