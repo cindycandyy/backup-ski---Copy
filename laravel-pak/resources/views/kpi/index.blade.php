@@ -546,6 +546,8 @@ function renderKartu(k, nomor){
     aksi.append(
         pakTombolIkon('lihat', 'Lihat Detail', function(){ lihatDetail(k.id); }, 'Lihat'),
         pakTombolIkon('edit', 'Edit KPI (akan dinilai ulang)', function(){ bukaIsiKpi(k); }, 'Edit'),
+        pakTombolIkon('hapus', 'Hapus',function(){ hapusKpi(k.id); }, 'Hapus'),
+
         tombolUpload
     );
 
@@ -704,6 +706,21 @@ function lihatDetail(id){
             document.getElementById('isiModalDetail').innerHTML = html;
         });
 }
+
+function hapusKpi(id){
+    pakKonfirmasi('Hapus KPI', 'Yakin ingin menghapus KPI ini? Tindakan ini tidak bisa dibatalkan.', function(){
+        tanganiResponse(
+            fetch(ROUTE.store + '/' + id, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            }),
+            undefined,
+            function(res){
+                pakInfo('Berhasil', 'KPI berhasil dihapus.');
+                loadKpiIndividu();
+            }
+        );
+    });
 
 function bukaIsiKpi(k){
     document.getElementById('pesanIsiKpi').innerHTML = '';
