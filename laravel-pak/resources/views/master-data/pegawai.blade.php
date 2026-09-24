@@ -308,12 +308,17 @@ const tabelPegawai = pakTabel({
             '<td>'+badgeAkses(p.akses)+'</td>' +
             '<td></td>';
         var aksi = tr.querySelector('td:last-child');
-        aksi.className = 'flex gap-1';
+        aksi.className = 'flex flex-wrap gap-1 justify-end';
         aksi.append(
             pakTombolIkon('edit', 'Edit',function(){ bukaEditPegawai(p); }, 'Edit'),
-            pakTombolIkon('kunci', 'Reset Password',function(){ bukaResetPassword(p); }),
-            pakTombolIkon('hapus', 'Hapus',function(){ hapusPegawai(p.id); }, 'Hapus')
+            pakTombolIkon('kunci', 'Reset Password',function(){ bukaResetPassword(p); })
         );
+        // Tombol hapus foto cuma muncul kalau pegawai ini punya foto -- hapus pegawai (tombol
+        // "Hapus" di bawah) menghapus akun sepenuhnya, ini cuma hapus foto profilnya saja.
+        if(p.foto){
+            aksi.append(pakTombolIkon('hapus', 'Hapus Foto Profil', function(){ hapusFotoPegawaiBaris(p); }, 'Hapus Foto'));
+        }
+        aksi.append(pakTombolIkon('hapus', 'Hapus',function(){ hapusPegawai(p.id); }, 'Hapus'));
         return tr;
     },
 });
@@ -389,20 +394,35 @@ function bukaEditPegawai(p){
     pakModalOpen('modalPegawai');
 }
 
+// Dipakai tombol "Hapus Foto" di dalam modal edit (pakai state pegawaiAktif yang sedang dibuka).
 function hapusFotoPegawai(){
     if(!pegawaiAktif || !pegawaiAktif.id) return;
-    pakKonfirmasi('Yakin ingin menghapus foto profil '+escapeHtml(pegawaiAktif.nama)+'?', function(){
+    prosesHapusFotoPegawai(pegawaiAktif, 'pesanPegawai', function(){
+        pegawaiAktif.foto = null;
+        renderPreviewFoto(pegawaiAktif);
+        loadPegawai();
+    });
+}
+
+// Dipakai tombol "Hapus Foto" langsung di baris tabel. Beda dari modal edit (yang punya
+// #pesanPegawai buat nampilin error di tempat), baris tabel tidak punya alert-box sendiri --
+// dipakai kembali #pesanPegawai jadi target tanganiResponse() (aman walau modal-nya tidak
+// sedang terbuka, cuma nulis innerHTML) supaya pola penanganan errornya tetap seragam.
+function hapusFotoPegawaiBaris(p){
+    prosesHapusFotoPegawai(p, 'pesanPegawai', function(){
+        loadPegawai();
+    });
+}
+
+function prosesHapusFotoPegawai(p, elemenPesan, onSukses){
+    pakKonfirmasi('Yakin ingin menghapus foto profil '+escapeHtml(p.nama)+'?', function(){
         tanganiResponse(
-            fetch(ROUTE_PEGAWAI.base + '/' + pegawaiAktif.id + '/foto', {
+            fetch(ROUTE_PEGAWAI.base + '/' + p.id + '/foto', {
                 method: 'DELETE',
                 headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
             }),
-            'pesanPegawai',
-            function(res){
-                pegawaiAktif.foto = null;
-                renderPreviewFoto(pegawaiAktif);
-                loadPegawai();
-            }
+            elemenPesan,
+            onSukses
         );
     }, { judul: 'Hapus Foto' });
 }
