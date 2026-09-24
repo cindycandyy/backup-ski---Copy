@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanKpiIndividuRequest;
 use App\Http\Requests\UploadCapaianKuartalRequest;
+use App\Models\KpiCapaianDokumen;
 use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\Setting;
@@ -12,6 +13,7 @@ use App\Services\PenilaianCapaianResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class KpiIndividuController extends Controller
@@ -153,6 +155,11 @@ class KpiIndividuController extends Controller
             ->where('tahun', $periode)
             ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => [
                 'files' => $c->namaFileDokumen(),
+                // 'files_detail' punya id -- dipakai tombol hapus per file. Cuma dokumen dari
+                // tabel baru (kpi_capaian_dokumen) yang punya id; fallback kolom lama
+                // dokumen_pendukung (data sebelum migrasi multi-file) sengaja tidak disertakan
+                // di sini, jadi tidak dapat tombol hapus (tidak ada row yang bisa dihapus).
+                'files_detail' => $c->dokumen->map(fn ($d) => ['id' => $d->id, 'nama_file' => $d->nama_file])->values(),
                 'tanggal_upload' => $c->tanggal_upload,
             ]]);
 
@@ -298,6 +305,32 @@ class KpiIndividuController extends Controller
         }
 
         $kpi->delete();
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
+
+    /**
+     * Hapus SATU file evidence (bukan seluruh KPI) -- dipakai saat karyawan mau ganti file
+     * sebelum submit ulang, mis. capaiannya baru saja dikembalikan atasan dan evidence lama
+     * sudah tidak relevan. Guard status_penilaian sama seperti uploadCapaian(): cuma boleh
+     * selama capaian masih di tahap yang bisa diedit karyawan (belum_dinilai/menunggu_atasan_1/
+     * dikembalikan) -- begitu atasan mulai memprosesnya, dokumen historis tidak boleh diutak-atik.
+     */
+    public function destroyDokumen(Request $request, KpiCapaianDokumen $dokumen): JsonResponse
+    {
+        $capaian = $dokumen->capaianKuartal;
+        $kpi = $capaian->kpiIndividu;
+
+        if (! $kpi || $kpi->karyawan_id !== $request->user()->nik) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Dokumen tidak ditemukan atau bukan milik Anda'], 404);
+        }
+
+        if (! in_array($capaian->status_penilaian, ['belum_dinilai', 'menunggu_atasan_1', 'dikembalikan'], true)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Capaian ini sudah diproses lebih lanjut oleh atasan, dokumennya tidak bisa dihapus lagi.'], 422);
+        }
+
+        Storage::disk('public')->delete('fileKpiIndividu/'.$dokumen->nama_file);
+        $dokumen->delete();
 
         return response()->json(['pesan' => 'berhasil']);
     }

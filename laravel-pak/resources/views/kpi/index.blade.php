@@ -287,7 +287,8 @@ const ROUTE = {
     data: "{{ route('kpi.data') }}",
     store: "{{ route('kpi.store') }}",
     capaian: "{{ route('kpi.capaian.store') }}",
-    showBase: "{{ url('/kpi-individu') }}"
+    showBase: "{{ url('/kpi-individu') }}",
+    capaianDokumenBase: "{{ url('/kpi-individu/capaian/dokumen') }}"
 };
 
 function warnaSegmenJs(persen){
@@ -515,19 +516,21 @@ function renderKartu(k, nomor){
     statusInfo += renderStatusPenilaianRingkas(k.penilaian);
 
     kartu.innerHTML =
-        '<div class="flex flex-wrap items-start justify-between gap-3">' +
-            '<div class="min-w-0">' +
-                '<div class="flex flex-wrap items-center gap-2">' +
-                    (nomor ? '<span class="text-slate-900 font-bold">'+nomor+'.</span>' : '') +
-                    '<strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
+        '<div class="flex items-start justify-between gap-3">' +
+            '<div class="min-w-0 flex-1">' +
+                '<div class="text-slate-900">' +
+                    (nomor ? '<span class="font-bold">'+nomor+'.</span> ' : '') +
+                    '<strong>'+escapeHtml(k.nama)+'</strong>' +
+                '</div>' +
+                '<div class="flex flex-wrap items-center gap-2 mt-1">' +
                     renderBadgeTipeKpi(k.tipe_kpi) +
                     renderBadgeStatusApproval(k.status_approval) +
                 '</div>' +
-                (k.sub ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(k.sub)+'</div>' : '') +
+                (k.sub ? '<div class="text-sm text-muted mt-1">Sub : '+escapeHtml(k.sub)+'</div>' : '') +
                 '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(k.target || 'Belum diatur')+' &middot; Bobot : '+(parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
                 statusInfo +
             '</div>' +
-            '<div class="flex flex-wrap gap-2 shrink-0" id="aksi-kpi-'+k.id+'"></div>' +
+            '<div class="grid grid-cols-2 gap-2 shrink-0 w-64" id="aksi-kpi-'+k.id+'"></div>' +
         '</div>' +
         '<div class="mt-3">'+renderAvgLabel(k.achievement) + renderProgressBar(k.capaian, k.kuartal_wajib)+'</div>' +
         '<div class="mt-2 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'kartu-'+k.id+'\');">' +
@@ -537,19 +540,22 @@ function renderKartu(k, nomor){
 
     var aksi = kartu.querySelector('#aksi-kpi-'+k.id);
     var kpiAktif = k.status_approval === 'aktif';
+    var tombolLihat = pakTombolIkon('lihat', 'Lihat Detail', function(){ lihatDetail(k.id); }, 'Lihat');
+    var tombolEdit = pakTombolIkon('edit', 'Edit KPI (akan dinilai ulang)', function(){ bukaIsiKpi(k); }, 'Edit');
+    var tombolHapus = pakTombolIkon('hapus', 'Hapus', function(){ hapusKpi(k.id); }, 'Hapus');
     var tombolUpload = kpiAktif
         ? pakTombolIkon('upload', 'Input Capaian', function(){ bukaUploadCapaian(k.id, k.frekuensi); }, 'Upload Evidence')
         : pakTombolIkon('upload', 'Belum Bisa Upload Evidence', function(){ pakInfo('Belum Bisa Upload Evidence', pesanBelumBisaUploadEvidence(k.status_approval)); }, 'Upload Evidence');
     if(!kpiAktif){
         tombolUpload.classList.add('!opacity-40', 'cursor-not-allowed');
     }
-    aksi.append(
-        pakTombolIkon('lihat', 'Lihat Detail', function(){ lihatDetail(k.id); }, 'Lihat'),
-        pakTombolIkon('edit', 'Edit KPI (akan dinilai ulang)', function(){ bukaIsiKpi(k); }, 'Edit'),
-        pakTombolIkon('hapus', 'Hapus',function(){ hapusKpi(k.id); }, 'Hapus'),
-
-        tombolUpload
-    );
+    // Grid 2x2 (Lihat/Edit di baris atas, Hapus/Upload Evidence di bawah) -- tiap tombol
+    // dilebarkan penuh (w-full justify-center) supaya rapi ngisi sel grid-nya, bukan
+    // nge-pack ke kiri spt inline-flex bawaan .btn-ikon-teks.
+    [tombolLihat, tombolEdit, tombolHapus, tombolUpload].forEach(function(btn){
+        btn.classList.add('w-full', 'justify-center');
+    });
+    aksi.append(tombolLihat, tombolEdit, tombolHapus, tombolUpload);
 
     return kartu;
 }
@@ -623,6 +629,7 @@ function loadKpiIndividu(){
 
 function lihatDetail(id){
     document.getElementById('isiModalDetail').innerHTML = 'Memuat...';
+    document.getElementById('isiModalDetail').dataset.kpiId = id;
     pakModalOpen('modalDetail');
     fetch(ROUTE.showBase + '/' + id + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
@@ -678,9 +685,19 @@ function lihatDetail(id){
 
             var dokumenHtml = '';
             kunciTerurut.forEach(function(kunci){
-                var files = res.dokumen[kunci] && res.dokumen[kunci].files ? res.dokumen[kunci].files : [];
-                files.forEach(function(nama, i){
-                    dokumenHtml += '<a href="/storage/fileKpiIndividu/'+nama+'" target="_blank" class="block text-teal-700 hover:underline">'+labelKunciPenilaian(kunci)+' — file '+(i+1)+'</a>';
+                var p = res.penilaian[kunci];
+                // Tombol hapus dokumen cuma muncul selama capaiannya masih bisa diedit karyawan
+                // (belum_dinilai/menunggu_atasan_1/dikembalikan) -- sama seperti guard "Edit" di
+                // statusKuartalHtml, jangan biarkan dokumen historis yang sudah direview diutak-atik.
+                var bisaHapus = p && ['belum_dinilai', 'menunggu_atasan_1', 'dikembalikan'].indexOf(p.status_penilaian) !== -1;
+                var detail = res.dokumen[kunci] && res.dokumen[kunci].files_detail ? res.dokumen[kunci].files_detail : [];
+                detail.forEach(function(f, i){
+                    dokumenHtml += '<div class="flex items-center justify-between gap-2">';
+                    dokumenHtml += '<a href="/storage/fileKpiIndividu/'+f.nama_file+'" target="_blank" class="text-teal-700 hover:underline">'+labelKunciPenilaian(kunci)+' — file '+(i+1)+'</a>';
+                    if(bisaHapus){
+                        dokumenHtml += '<button type="button" class="text-rose-600 hover:underline text-xs shrink-0" onclick="hapusDokumenCapaian('+f.id+', this);">Hapus</button>';
+                    }
+                    dokumenHtml += '</div>';
                 });
             });
             if(!dokumenHtml){ dokumenHtml = '<span class="text-slate-400">Belum ada dokumen diunggah</span>'; }
@@ -721,6 +738,29 @@ function hapusKpi(id){
             }
         );
     });
+}
+
+// Hapus SATU file evidence (bukan seluruh KPI) -- dipakai di modal detail saat capaian
+// masih bisa diedit (mis. baru dikembalikan atasan), supaya karyawan bisa buang file lama
+// sebelum upload evidence baru lewat bukaUploadCapaian(). btnEl dipakai buat refresh modal
+// detail KPI yang sedang terbuka setelah hapus sukses.
+function hapusDokumenCapaian(dokumenId, btnEl){
+    pakKonfirmasi('Hapus Dokumen', 'Yakin ingin menghapus file evidence ini? Tindakan ini tidak bisa dibatalkan.', function(){
+        var kpiId = document.getElementById('isiModalDetail').dataset.kpiId;
+        tanganiResponse(
+            fetch(ROUTE.capaianDokumenBase + '/' + dokumenId, {
+                method: 'DELETE',
+                headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
+            }),
+            undefined,
+            function(res){
+                pakInfo('Berhasil', 'Dokumen berhasil dihapus.');
+                if(kpiId){ lihatDetail(kpiId); }
+                loadKpiIndividu();
+            }
+        );
+    });
+}
 
 function bukaIsiKpi(k){
     document.getElementById('pesanIsiKpi').innerHTML = '';

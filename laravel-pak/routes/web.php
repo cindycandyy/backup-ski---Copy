@@ -69,6 +69,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [KpiIndividuController::class, 'store'])->name('store');
         Route::delete('/{kpi}', [KpiIndividuController::class, 'destroy'])->name('destroy');
         Route::post('/capaian', [KpiIndividuController::class, 'uploadCapaian'])->name('capaian.store');
+        Route::delete('/capaian/dokumen/{dokumen}', [KpiIndividuController::class, 'destroyDokumen'])->name('capaian.dokumen.destroy');
     });
 
     /*

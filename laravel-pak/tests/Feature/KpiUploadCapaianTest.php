@@ -144,4 +144,69 @@ class KpiUploadCapaianTest extends TestCase
             'dokumen_pendukung' => [$this->pdfPalsu('evidence.pdf')],
         ])->assertStatus(404);
     }
+
+    public function test_hapus_dokumen_capaian_yang_masih_bisa_diedit(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($user, now()->year);
+
+        $this->actingAs($user)->post('/kpi-individu/capaian', [
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
+            'persentase_capaian' => 80, 'klaim_skor' => 3,
+            'dokumen_pendukung' => [$this->pdfPalsu('evidence.pdf')],
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $capaian = KpiCapaianKuartal::where('kpi_individu_id', $kpi->id)->first();
+        $dokumen = $capaian->dokumen->first();
+
+        $this->actingAs($user)->deleteJson('/kpi-individu/capaian/dokumen/'.$dokumen->id)
+            ->assertOk()
+            ->assertJson(['pesan' => 'berhasil']);
+
+        Storage::disk('public')->assertMissing('fileKpiIndividu/'.$dokumen->nama_file);
+        $this->assertModelMissing($dokumen);
+    }
+
+    public function test_hapus_dokumen_capaian_yang_sudah_dinilai_ditolak(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($user, now()->year);
+
+        $this->actingAs($user)->post('/kpi-individu/capaian', [
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
+            'persentase_capaian' => 80, 'klaim_skor' => 3,
+            'dokumen_pendukung' => [$this->pdfPalsu('evidence.pdf')],
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $capaian = KpiCapaianKuartal::where('kpi_individu_id', $kpi->id)->first();
+        $capaian->update(['status_penilaian' => 'menunggu_atasan_2']);
+        $dokumen = $capaian->dokumen->first();
+
+        $this->actingAs($user)->deleteJson('/kpi-individu/capaian/dokumen/'.$dokumen->id)
+            ->assertStatus(422);
+
+        Storage::disk('public')->assertExists('fileKpiIndividu/'.$dokumen->nama_file);
+        $this->assertModelExists($dokumen);
+    }
+
+    public function test_hapus_dokumen_capaian_bukan_milik_sendiri_ditolak(): void
+    {
+        Storage::fake('public');
+        $pemilik = User::factory()->create(['akses' => 'user']);
+        $penyerang = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($pemilik, now()->year);
+
+        $this->actingAs($pemilik)->post('/kpi-individu/capaian', [
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
+            'persentase_capaian' => 80, 'klaim_skor' => 3,
+            'dokumen_pendukung' => [$this->pdfPalsu('evidence.pdf')],
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $dokumen = KpiCapaianKuartal::where('kpi_individu_id', $kpi->id)->first()->dokumen->first();
+
+        $this->actingAs($penyerang)->deleteJson('/kpi-individu/capaian/dokumen/'.$dokumen->id)
+            ->assertStatus(404);
+    }
 }

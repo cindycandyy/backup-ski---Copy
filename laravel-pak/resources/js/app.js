@@ -3,6 +3,7 @@ import Alpine from 'alpinejs';
 import { createElement as createIcon, Eye, Pencil, Upload, Trash2, FileText, SquarePen, Check, X, Bell, Search, ChevronLeft, ChevronRight, CircleCheck, ChartColumn, ChartLine, FilePen, Database, Trophy, ShieldCheck, Clock, Users, Calendar, ArrowRight, ArrowUpRight, User, Lock, LogOut, HelpCircle, UserCog, Handshake, RotateCcw, Settings, ClipboardList, PenLine, Timer, LayoutDashboard, Menu, KeyRound } from 'lucide';
 import flatpickr from 'flatpickr';
 import { Indonesian } from 'flatpickr/dist/l10n/id.js';
+import Cropper from 'cropperjs';
 
 window.Alpine = Alpine;
 
@@ -135,5 +136,52 @@ window.pakTanggal = function (selector) {
         if (el._flatpickr) return;
         flatpickr(el, { locale: Indonesian, dateFormat: 'Y-m-d', altInput: true, altFormat: 'd-m-Y' });
     });
+};
+
+/**
+ * Buka modal crop foto (lingkaran, rasio 1:1 -- cocok untuk avatar) atas sebuah <img> yang
+ * sudah menampilkan preview file terpilih. Dipanggil dari halaman profil setelah user pilih
+ * file lewat <input type="file">, sebelum file itu ikut ter-submit form.
+ *
+ * ambilHasil(callback) panggil callback(blob) dengan hasil crop (image/jpeg Blob) begitu user
+ * klik "Pakai Foto Ini" -- pemanggil bertanggung jawab menaruh blob itu balik ke
+ * <input type="file"> (lewat DataTransfer) supaya form submit tetap alami tanpa ubah endpoint
+ * backend.
+ */
+window.pakCropperFoto = function (imgEl) {
+    if (imgEl._cropper) {
+        imgEl._cropper.destroy();
+    }
+    imgEl._cropper = new Cropper(imgEl, {
+        aspectRatio: 1,
+        viewMode: 1,
+        dragMode: 'move',
+        background: false,
+        autoCropArea: 1,
+        cropBoxMovable: true,
+        cropBoxResizable: true,
+    });
+
+    return {
+        ambilHasil: function (callback) {
+            var kanvas = imgEl._cropper.getCroppedCanvas({ width: 480, height: 480 });
+            kanvas.toBlob(function (blob) {
+                if (blob) callback(blob);
+            }, 'image/jpeg', 0.92);
+        },
+        atur: function (persen) {
+            // Zoom relatif: 0 = fit awal, > 0 memperbesar. Dipakai slider zoom di modal.
+            imgEl._cropper.zoomTo(1 + (persen / 100));
+        },
+        putar: function (derajat) {
+            imgEl._cropper.rotate(derajat);
+        },
+        hancurkan: function () {
+            if (imgEl._cropper) {
+                imgEl._cropper.destroy();
+                imgEl._cropper = null;
+            }
+        },
+    };
 };
 
