@@ -7,14 +7,8 @@
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection
 
-{{-- 1. TAMBAHAN CSS CROPPER.JS --}}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css">
-<style>
-    .cropper-view-box,
-    .cropper-face {
-        border-radius: 50%;
-    }
-</style>
+
+
 
 @section('content')
 @if(session('status'))
