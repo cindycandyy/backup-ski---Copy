@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Http\Requests\Concerns\ValidatesFileSignature;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Foundation\Http\FormRequest;
+
+class UploadCapaianKuartalRequest extends FormRequest
+{
+    use ValidatesFileSignature;
+
+    private const MIME_DIIZINKAN = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'image/jpeg',
+        'image/png',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    ];
+
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'kpi_individu_id' => ['required', 'integer', 'exists:kpi_individu,id'],
+            'kuartal' => ['required', 'in:Q1,Q2,Q3,Q4'],
+            'bulan' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'tahun' => ['required', 'digits:4'],
+            'persentase_capaian' => ['required', 'numeric', 'min:0', 'max:100'],
+            'dokumen_pendukung' => ['required', 'array', 'min:1', 'max:10'],
+            'dokumen_pendukung.*' => ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png,xls,xlsx', 'max:5120'],
+            'klaim_skor' => ['required', 'integer', 'min:1', 'max:4'],
+            'catatan_karyawan' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            foreach ($this->file('dokumen_pendukung') ?? [] as $i => $file) {
+                if ($file && $pesan = $this->tolakJikaSignatureTidakCocok($file, self::MIME_DIIZINKAN)) {
+                    $validator->errors()->add("dokumen_pendukung.{$i}", $pesan);
+                }
+            }
+        });
+    }
+}
