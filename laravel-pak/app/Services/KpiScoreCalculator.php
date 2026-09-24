@@ -161,7 +161,7 @@ class KpiScoreCalculator
         $kpiList = KpiIndividu::with('capaianKuartal')
             ->untukKaryawanPeriode($nik, $periode)
             ->aktif()
-            ->orderBy('no_urut')
+            ->urutNoUrut()
             ->orderBy('id')
             ->get();
 

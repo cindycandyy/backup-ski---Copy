@@ -88,7 +88,7 @@ class KpiIndividuController extends Controller
 
         $semuaKpi = KpiIndividu::with('capaianKuartal.dokumen')
             ->untukKaryawanPeriode($nik, $periode)
-            ->orderBy('no_urut')
+            ->urutNoUrut()
             ->orderBy('id')
             ->get();
 

@@ -89,6 +89,7 @@ class LaporanKpiIndividuController extends Controller
             ->where('periode', $periode)
             ->join('users', 'users.nik', '=', 'kpi_individu.karyawan_id')
             ->orderBy('users.nama')
+            ->orderByRaw('CAST(kpi_individu.no_urut AS UNSIGNED) ASC')
             ->orderBy('kpi_individu.no_urut')
             ->get(['kpi_individu.karyawan_id', 'users.nama as karyawan_nama', 'kpi_individu.nama', 'kpi_individu.definisi'])
             ->map(fn (KpiIndividu $k) => [

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\KpiIndividuAdminController;
 use App\Http\Controllers\Admin\KpiPunishmentRewardController;
 use App\Http\Controllers\Admin\PenilaianCapaianApprovalController;
 use App\Http\Controllers\Admin\PermintaanWaktuHardAdminController;
+use App\Http\Controllers\Admin\ResetKpiController;
 use App\Http\Controllers\AtasanKpiApprovalController;
 use App\Http\Controllers\AtasanKpiController;
 use App\Http\Controllers\Auth\LoginController;
@@ -249,6 +250,12 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [ResetPenilaianController::class, 'index'])->name('index');
             Route::get('/pratinjau', [ResetPenilaianController::class, 'pratinjau'])->name('pratinjau');
             Route::post('/', [ResetPenilaianController::class, 'reset'])->name('reset');
+        });
+
+        Route::prefix('kpi-reset')->name('kpi-reset.')->group(function () {
+            Route::get('/', [ResetKpiController::class, 'index'])->name('index');
+            Route::get('/pratinjau', [ResetKpiController::class, 'pratinjau'])->name('pratinjau');
+            Route::post('/', [ResetKpiController::class, 'reset'])->name('reset');
         });
 
         Route::prefix('setting')->name('setting.')->group(function () {

@@ -45,7 +45,6 @@ class KpiIndividu extends Model
 
     protected $casts = [
         'bobot' => 'decimal:2',
-        'no_urut' => 'integer',
         'periode' => 'integer',
         'skor_atasan' => 'integer',
         'skor_atasan_2' => 'integer',
@@ -67,5 +66,15 @@ class KpiIndividu extends Model
     public function scopeUntukKaryawanPeriode($query, string $nik, $periode)
     {
         return $query->where('karyawan_id', $nik)->where('periode', $periode);
+    }
+
+    // no_urut string (bisa "6a"/"10") -- MySQL CAST("6a" AS UNSIGNED) = 6, jadi urutkan
+    // angkanya dulu (biar "10" tidak nyelip sebelum "2" spt sort string biasa), suffix
+    // huruf jadi tie-breaker lewat kolom aslinya ("6" sebelum "6a").
+    public function scopeUrutNoUrut($query)
+    {
+        return $query
+            ->orderByRaw('CAST(no_urut AS UNSIGNED) ASC')
+            ->orderBy('no_urut');
     }
 }

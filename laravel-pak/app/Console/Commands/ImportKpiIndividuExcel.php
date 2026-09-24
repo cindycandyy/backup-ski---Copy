@@ -24,7 +24,7 @@ class ImportKpiIndividuExcel extends Command
     protected $signature = 'kpi:import-excel
         {file : Path ke file .xlsx (formulir KPI per-jabatan, 1 sheet = 1 karyawan)}
         {--dry-run : Tampilkan preview lengkap tanpa insert}
-        {--format=section : "section" (3 section Cascade/Strategis Unit/Wajib, kolom A-Q, spt Administrasi Keuangan), "flat" (1 section polos "KPI 2026", kolom geser 1 ke kiri A-M, tanpa KPI Wajib, spt Outbond Logistik & Daan-Inbound), atau "section-flat" (section spt Cascade/Strategis Unit/Wajib/Operasional TAPI kolom di posisi flat A-L, spt Riset & Pengembangan/SPM PPM/Hukum & Tata Kelola)}
+        {--format=section : "section" (3 section Cascade/Strategis Unit/Wajib, kolom A-Q, spt Administrasi Keuangan), "flat" (1 section polos "KPI 2026", kolom geser 1 ke kiri A-M, tanpa KPI Wajib, spt Outbond Logistik & Daan-Inbound), "section-flat" (section spt Cascade/Strategis Unit/Wajib/Operasional TAPI kolom di posisi flat A-L, spt Riset & Pengembangan/SPM PPM/Hukum & Tata Kelola), atau "matriks-vam" (section spt "section" TAPI kolom Frekuensi di I bukan J krn ada kolom Data Konsolidasi/Producer sisipan, Target di L, skor 4-1 di M-P, spt Dept. SDM & Tata Kelola)}
         {--nik-override=* : Isi NIK utk sheet yg NIK-nya kosong di Excel, format "Nama Sheet=NIK" (bisa diulang utk beberapa sheet)}
         {--skip-sheet=* : Lewati sheet tertentu dari import (mis. data Excel-nya bermasalah/perlu dikonfirmasi HR dulu), isi nama sheet persis, bisa diulang}
         {--stop-before-row=* : Berhenti parsing SEBELUM baris tertentu di sheet tsb (mis. blok KPI di bawahnya salah tempel dari sheet lain), format "Nama Sheet=NomorBaris", bisa diulang}';
@@ -45,6 +45,12 @@ class ImportKpiIndividuExcel extends Command
      *  user: diperlakukan sama persis spt KPI STRATEGIS UNIT (individual, tidak diturunkan). */
     private const SECTION_OPERASIONAL = 'KPI OPERASIONAL';
 
+    /** Section satu-satunya di 2 sheet SVP ATM/TAR (Riset & Pengembangan) -- tidak ada
+     *  pemisahan Cascade/Strategis/Wajib sama sekali. Dikonfirmasi user: masukin apa adanya,
+     *  diperlakukan spt KPI STRATEGIS UNIT (individual, tidak diturunkan). KPI Wajib sheet ini
+     *  ditambahkan manual terpisah krn sheetnya sendiri tidak punya section KPI Wajib. */
+    private const SECTION_KINERJA = 'KPI KINERJA';
+
     /** Baris penjumlahan section WAJIB (isi kolom Bobot cuma formula =SUM(...), bukan data) --
      *  dilewati spt section header, bukan diproses jadi baris KPI. */
     private const SENTINEL_SUBTOTAL = 'SUB TOTAL KPI';
@@ -63,6 +69,7 @@ class ImportKpiIndividuExcel extends Command
         self::SECTION_WAJIB => ['tipe_kpi' => 'Kepemimpinan', 'sub' => 'KPI Wajib', 'tipe_cascade' => 'Direct'],
         self::SECTION_WAJIB_ALT => ['tipe_kpi' => 'Kepemimpinan', 'sub' => 'KPI Wajib', 'tipe_cascade' => 'Direct'],
         self::SECTION_OPERASIONAL => ['tipe_kpi' => 'Teknis Individu', 'sub' => 'KPI Operasional', 'tipe_cascade' => 'Direct'],
+        self::SECTION_KINERJA => ['tipe_kpi' => 'Teknis Individu', 'sub' => 'KPI Strategis Unit', 'tipe_cascade' => 'Direct'],
     ];
 
     /** Section mana saja yg baris datanya diproses lewat parseBarisWajib() (kolom D/E/F,
@@ -92,8 +99,8 @@ class ImportKpiIndividuExcel extends Command
 
         $format = $this->option('format');
 
-        if (! in_array($format, ['section', 'flat', 'section-flat'], true)) {
-            $this->error("Format tidak dikenali: '{$format}'. Gunakan 'section', 'flat', atau 'section-flat'.");
+        if (! in_array($format, ['section', 'flat', 'section-flat', 'matriks-vam'], true)) {
+            $this->error("Format tidak dikenali: '{$format}'. Gunakan 'section', 'flat', 'section-flat', atau 'matriks-vam'.");
 
             return self::FAILURE;
         }
@@ -203,6 +210,7 @@ class ImportKpiIndividuExcel extends Command
         } else {
             // format 'section' & 'section-flat' sama-sama pakai C4/D4 terpisah utk nama/NIK --
             // cuma posisi kolom baris KPI (A-Q vs A-L) yg beda, ditangani di bawah.
+            // format 'matriks-vam' juga pakai C4/D4 spt 'section', kolom baris KPI-nya saja yg beda.
             $namaExcel = trim((string) $sheet->getCell('C4')->getValue());
             $namaExcel = ltrim($namaExcel, ": \t");
             $nikMentah = trim((string) $sheet->getCell('D4')->getValue());
@@ -256,7 +264,7 @@ class ImportKpiIndividuExcel extends Command
         }
 
         $section = $format === 'flat' ? self::SECTION_FLAT : null;
-        $noUrutTerakhir = 0;
+        $noUrutTerakhir = '';
         $maxRow = $sheet->getHighestRow();
         $adaSectionTerdeteksi = false;
 
@@ -268,7 +276,7 @@ class ImportKpiIndividuExcel extends Command
             $kolomB = trim((string) $sheet->getCell("B{$row}")->getValue());
             $kolomBUpper = strtoupper($kolomB);
 
-            if (in_array($format, ['section', 'section-flat'], true) && isset(self::MAPPING_SECTION[$kolomBUpper])) {
+            if (in_array($format, ['section', 'section-flat', 'matriks-vam'], true) && isset(self::MAPPING_SECTION[$kolomBUpper])) {
                 $section = $kolomBUpper;
                 $adaSectionTerdeteksi = true;
 
@@ -300,7 +308,9 @@ class ImportKpiIndividuExcel extends Command
                     ? $this->parseBarisKpiFlat($sheet, $row, $nik, $periode, $noUrutTerakhir)
                     : ($format === 'section-flat'
                         ? $this->parseBarisKpiFlat($sheet, $row, $nik, $periode, $noUrutTerakhir, $section)
-                        : $this->parseBarisKpi($sheet, $row, $section, $nik, $periode, $noUrutTerakhir)));
+                        : ($format === 'matriks-vam'
+                            ? $this->parseBarisKpiMatriksVam($sheet, $row, $section, $nik, $periode, $noUrutTerakhir)
+                            : $this->parseBarisKpi($sheet, $row, $section, $nik, $periode, $noUrutTerakhir))));
 
             if ($baris === null) {
                 continue;
@@ -342,6 +352,49 @@ class ImportKpiIndividuExcel extends Command
         return $hasil;
     }
 
+    /**
+     * Nomor KPI disimpan APA ADANYA dari kolom A (bisa "6", "6a", "1B", dll) -- tidak
+     * boleh dipaksa jadi urutan baru sendiri, krn itu bikin sub-item ikut kehitung sbg
+     * KPI baru & total jumlah KPI jadi salah (dikonfirmasi kasus Roys: "a. Tingkat
+     * Ketersediaan Perjanjian" adalah anak dari KPI No 6, tapi sempat ke-generate jadi
+     * "7" tersendiri krn kolom A-nya kosong di Excel).
+     *
+     * 2 pola anak-tanpa-nomor-induk yg ditemukan di file HR:
+     * - Kolom A kosong (nama barisnya sendiri sudah berprefix "a."/"b." di teks, mis.
+     *   sheet ROYS) -> turunkan huruf dari nomor induk terakhir ("6" -> "6a" -> "6b").
+     * - Kolom A cuma huruf polos "a"/"b"/"c" tanpa angka (mis. sheet NOVI: baris "6
+     *   Internal Service..." lalu anaknya ditulis 'a' polos di kolom A, bukan "6a") --
+     *   digabung dgn ANGKA dari no_urut terakhir jadi "6a", bukan disimpan "a" polos
+     *   (yg bakal tabrakan sesama "a" antar kelompok berbeda, dikonfirmasi kasus NOVI:
+     *   3 baris "a" independen dlm 1 section yg sama).
+     * Kolom A kosong tanpa induk numerik (jarang terjadi) -> fallback urut+1 spt sebelumnya.
+     */
+    private function bacaNoUrut(Worksheet $sheet, int $row, string $noUrutTerakhir): string
+    {
+        $mentah = trim((string) $sheet->getCell("A{$row}")->getValue());
+
+        preg_match('/^(\d+)([a-z]?)$/i', $noUrutTerakhir, $indukMatch);
+        $indukAngka = $indukMatch[1] ?? null;
+
+        // Kolom A huruf polos ("a"/"b") -- gabung ke angka induk terakhir, BUKAN dipakai
+        // apa adanya, krn huruf polos tanpa angka gampang tabrakan antar kelompok beda.
+        if ($mentah !== '' && preg_match('/^[a-z]$/i', $mentah) && $indukAngka !== null) {
+            return $indukAngka.strtolower($mentah);
+        }
+
+        if ($mentah !== '') {
+            return $mentah;
+        }
+
+        if ($indukAngka !== null) {
+            $hurufTerakhir = $indukMatch[2];
+
+            return $indukAngka.($hurufTerakhir === '' ? 'a' : chr(ord($hurufTerakhir) + 1));
+        }
+
+        return $noUrutTerakhir !== '' ? $noUrutTerakhir.'a' : '1';
+    }
+
     private function ambilPeriode(Worksheet $sheet): int
     {
         $judul = (string) $sheet->getCell('B1')->getValue();
@@ -356,7 +409,7 @@ class ImportKpiIndividuExcel extends Command
     /**
      * @return array<string, mixed>|null null kalau baris kosong/bukan data KPI valid.
      */
-    private function parseBarisKpi(Worksheet $sheet, int $row, string $section, string $nik, int $periode, int $noUrutTerakhir): ?array
+    private function parseBarisKpi(Worksheet $sheet, int $row, string $section, string $nik, int $periode, string $noUrutTerakhir): ?array
     {
         $nama = trim((string) $sheet->getCell("B{$row}")->getValue());
 
@@ -364,8 +417,7 @@ class ImportKpiIndividuExcel extends Command
             return null;
         }
 
-        $noUrutMentah = trim((string) $sheet->getCell("A{$row}")->getValue());
-        $noUrut = is_numeric($noUrutMentah) ? (int) $noUrutMentah : $noUrutTerakhir + 1;
+        $noUrut = $this->bacaNoUrut($sheet, $row, $noUrutTerakhir);
 
         $definisi = trim((string) $sheet->getCell("D{$row}")->getValue());
         $formulasi = trim((string) $sheet->getCell("E{$row}")->getValue());
@@ -389,14 +441,20 @@ class ImportKpiIndividuExcel extends Command
             ? "Frekuensi asli Excel: {$frekuensiExcel}"
             : null;
 
-        if ($frekuensi === null) {
+        $bobot = $this->bacaBobotPersen($sheet, "H{$row}");
+
+        // Dikonfirmasi user: HR kadang nulis nama+bobot tapi belum sempat isi frekuensi/detail
+        // lainnya sama sekali (spt parseBarisKpiFlat()) -- bobotnya nyata & harus tetap
+        // terhitung ke total, bukan didiamkan hilang krn baris di-skip.
+        if ($frekuensi === null && $bobot > 0) {
+            $frekuensi = 'Monthly';
+            $catatanFrekuensi = 'Frekuensi belum ditentukan HR, default Monthly. Detail KPI ini juga belum lengkap di Excel sumber.';
+        } elseif ($frekuensi === null) {
             return [
                 'no_urut' => $noUrut,
                 '_warning' => "Baris {$row} ({$nama}): frekuensi '{$frekuensiExcel}' tidak dikenali, baris dilewati",
             ];
         }
-
-        $bobot = $this->bacaBobotPersen($sheet, "H{$row}");
 
         $mapping = self::MAPPING_SECTION[$section];
 
@@ -423,12 +481,79 @@ class ImportKpiIndividuExcel extends Command
     }
 
     /**
+     * Format matriks-vam (Dept. SDM & Tata Kelola): sama spt parseBarisKpi() (section
+     * Cascade/Strategis Unit/Wajib) tapi ada kolom sisipan Data Konsolidasi (I)/Data Producer (J)
+     * shg Frekuensi geser dari J ke I, Target dari M ke L, dan skor 4-1 dari N-Q ke M-P.
+     */
+    private function parseBarisKpiMatriksVam(Worksheet $sheet, int $row, string $section, string $nik, int $periode, string $noUrutTerakhir): ?array
+    {
+        $nama = trim((string) $sheet->getCell("B{$row}")->getValue());
+
+        if ($nama === '') {
+            return null;
+        }
+
+        $noUrut = $this->bacaNoUrut($sheet, $row, $noUrutTerakhir);
+
+        $definisi = trim((string) $sheet->getCell("D{$row}")->getValue());
+        $formulasi = trim((string) $sheet->getCell("E{$row}")->getValue());
+        $kriteria = trim((string) $sheet->getCell("F{$row}")->getValue());
+        $polaritas = trim((string) $sheet->getCell("H{$row}")->getValue()) ?: 'Maximize';
+        $frekuensiExcel = strtoupper(trim((string) $sheet->getCell("I{$row}")->getValue()));
+        $target = trim((string) $sheet->getCell("L{$row}")->getFormattedValue());
+
+        $frekuensiKataPertama = trim(explode('/', $frekuensiExcel)[0]);
+        $frekuensi = self::MAPPING_FREKUENSI[$frekuensiExcel] ?? self::MAPPING_FREKUENSI[$frekuensiKataPertama] ?? null;
+        $catatanFrekuensi = $frekuensiExcel !== $frekuensiKataPertama && $frekuensi !== null
+            ? "Frekuensi asli Excel: {$frekuensiExcel}"
+            : null;
+
+        $bobot = $this->bacaBobotPersen($sheet, "G{$row}");
+
+        // Dikonfirmasi user: HR kadang nulis nama+bobot tapi belum sempat isi frekuensi/detail
+        // lainnya sama sekali -- bobotnya nyata & harus tetap terhitung ke total, bukan
+        // didiamkan hilang krn baris di-skip (sama spt parseBarisKpi()/parseBarisKpiFlat()).
+        if ($frekuensi === null && $bobot > 0) {
+            $frekuensi = 'Monthly';
+            $catatanFrekuensi = 'Frekuensi belum ditentukan HR, default Monthly. Detail KPI ini juga belum lengkap di Excel sumber.';
+        } elseif ($frekuensi === null) {
+            return [
+                'no_urut' => $noUrut,
+                '_warning' => "Baris {$row} ({$nama}): frekuensi '{$frekuensiExcel}' tidak dikenali, baris dilewati",
+            ];
+        }
+
+        $mapping = self::MAPPING_SECTION[$section];
+
+        return [
+            'karyawan_id' => $nik,
+            'no_urut' => $noUrut,
+            'nama' => $nama,
+            'sub' => $mapping['sub'],
+            'tipe_kpi' => $mapping['tipe_kpi'],
+            'target' => $target !== '' ? mb_substr($target, 0, 255) : null,
+            'bobot' => $bobot,
+            'polaritas' => in_array($polaritas, ['Minimize', 'Maximize'], true) ? $polaritas : 'Maximize',
+            'tipe_cascade' => $mapping['tipe_cascade'],
+            'tipe_target_bulanan' => 'Take Last Known',
+            'frekuensi' => $frekuensi,
+            'definisi' => $definisi !== '' ? $definisi : null,
+            'tipe_validitas' => 'DOKUMEN',
+            'formula_penilaian' => $this->rangkaiFormulaFlat($sheet, $row, $formulasi, $kriteria, $catatanFrekuensi),
+            ...$this->bacaKriteriaSkor($sheet, $row, 'M', 'N', 'O', 'P'),
+            'status' => 'aktif',
+            'status_approval' => 'aktif',
+            'periode' => $periode,
+        ];
+    }
+
+    /**
      * Format flat (Outbond Logistik, Daan-Inbound): kolom geser 1 posisi ke kiri dibanding
      * format section -- A=No, B=Nama, C=Definisi, D=Formulasi, E=Kriteria, F=Satuan, G=Bobot,
      * H=Polaritas, I=Frekuensi, J=Konsolidasi, K=Producer, L=Target, M-P=threshold skor 4-1.
      * Tidak ada section WAJIB di format ini, semua baris dipetakan sama (MAPPING_FLAT).
      */
-    private function parseBarisKpiFlat(Worksheet $sheet, int $row, string $nik, int $periode, int $noUrutTerakhir, ?string $section = null): ?array
+    private function parseBarisKpiFlat(Worksheet $sheet, int $row, string $nik, int $periode, string $noUrutTerakhir, ?string $section = null): ?array
     {
         // format 'flat' murni tidak punya section (selalu null di sini -> MAPPING_FLAT);
         // format 'section-flat' meneruskan section aktif (KPI CASCADE/STRATEGIS UNIT/
@@ -442,8 +567,7 @@ class ImportKpiIndividuExcel extends Command
             return null;
         }
 
-        $noUrutMentah = trim((string) $sheet->getCell("A{$row}")->getValue());
-        $noUrut = is_numeric($noUrutMentah) ? (int) $noUrutMentah : $noUrutTerakhir + 1;
+        $noUrut = $this->bacaNoUrut($sheet, $row, $noUrutTerakhir);
 
         $definisi = trim((string) $sheet->getCell("C{$row}")->getValue());
         $formulasi = trim((string) $sheet->getCell("D{$row}")->getValue());
@@ -592,7 +716,7 @@ class ImportKpiIndividuExcel extends Command
     /**
      * @return array<string, mixed>|null
      */
-    private function parseBarisWajib(Worksheet $sheet, int $row, string $nik, int $periode, int $noUrutTerakhir): ?array
+    private function parseBarisWajib(Worksheet $sheet, int $row, string $nik, int $periode, string $noUrutTerakhir): ?array
     {
         $nama = trim((string) $sheet->getCell("B{$row}")->getValue());
 
@@ -600,8 +724,7 @@ class ImportKpiIndividuExcel extends Command
             return null;
         }
 
-        $noUrutMentah = trim((string) $sheet->getCell("A{$row}")->getValue());
-        $noUrut = is_numeric($noUrutMentah) ? (int) $noUrutMentah : $noUrutTerakhir + 1;
+        $noUrut = $this->bacaNoUrut($sheet, $row, $noUrutTerakhir);
 
         $definisi = trim((string) $sheet->getCell("D{$row}")->getValue());
         $tipe = trim((string) $sheet->getCell("E{$row}")->getValue());
@@ -609,115 +732,7 @@ class ImportKpiIndividuExcel extends Command
 
         $mapping = self::MAPPING_SECTION[self::SECTION_WAJIB];
 
-        $definisiLengkap = $
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        
-        definisi;
+        $definisiLengkap = $definisi;
         if ($rewardPunishment !== '') {
             $definisiLengkap .= " [{$rewardPunishment}]";
         }

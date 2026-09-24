@@ -88,7 +88,7 @@ class PenilaianCapaianController extends Controller
         $kpiList = KpiIndividu::with('capaianKuartal.dokumen')
             ->untukKaryawanPeriode($nik, $periode)
             ->aktif()
-            ->orderBy('no_urut')
+            ->urutNoUrut()
             ->orderBy('id')
             ->get()
             ->map(function (KpiIndividu $kpi) use ($periode) {
