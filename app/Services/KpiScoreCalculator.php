@@ -237,6 +237,39 @@ class KpiScoreCalculator
     }
 
     /**
+     * Status pengisian KPI semua karyawan aktif pada satu periode -- siapa yang sudah dan
+     * belum input KPI, dikelompokkan per departemen. Beda dgn rekapSemuaKaryawan() yang
+     * hanya mendaftar karyawan yang SUDAH punya KPI, ini mulai dari seluruh karyawan aktif.
+     *
+     * @return Collection<int, array{departemen: string, sudah_isi: int, belum_isi: int, karyawan: Collection}>
+     */
+    public function statusPengisianKpi(int $periode): Collection
+    {
+        $nikSudahIsi = KpiIndividu::where('periode', $periode)->aktif()->distinct()->pluck('karyawan_id')->all();
+
+        return User::where('aktif', true)
+            ->orderBy('departemen')
+            ->orderBy('nama')
+            ->get(['nik', 'nama', 'jabatan', 'departemen'])
+            ->map(fn (User $u) => [
+                'nik' => $u->nik,
+                'nama' => $u->nama,
+                'jabatan' => $u->jabatan ?? '-',
+                'departemen' => $u->departemen ?? '-',
+                'sudah_isi' => in_array($u->nik, $nikSudahIsi, true),
+            ])
+            ->groupBy('departemen')
+            ->map(fn (Collection $karyawan, string $departemen) => [
+                'departemen' => $departemen,
+                'sudah_isi' => $karyawan->where('sudah_isi', true)->count(),
+                'belum_isi' => $karyawan->where('sudah_isi', false)->count(),
+                'karyawan' => $karyawan->sortBy('nama')->values(),
+            ])
+            ->sortBy('departemen')
+            ->values();
+    }
+
+    /**
      * Rincian per-KPI (termasuk capaian Q1-Q4 & achievement) untuk 1 karyawan.
      * Dipakai panel detail Laporan KPI Individu admin (progress bar per KPI).
      *

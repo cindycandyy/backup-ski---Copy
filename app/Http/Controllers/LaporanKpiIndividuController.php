@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\LaporanKpiIndividuExport;
+use App\Exports\StatusPengisianKpiExport;
 use App\Models\KpiIndividu;
 use App\Models\Setting;
 use App\Models\User;
@@ -100,6 +101,27 @@ class LaporanKpiIndividuController extends Controller
             ]);
 
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);
+    }
+
+    /** Status pengisian KPI semua karyawan per departemen -- siapa sudah/belum input. */
+    public function statusPengisian(Request $request): View
+    {
+        $periode = (int) $request->query('periode', now()->year);
+
+        return view('laporan.kpi-individu.status-pengisian', [
+            'periodeAktif' => $periode,
+            'opsiPeriode' => $this->opsiPeriode(),
+            'data' => $this->calculator->statusPengisianKpi($periode),
+        ]);
+    }
+
+    /** Export Excel status pengisian KPI, satu baris per karyawan. */
+    public function exportStatusPengisianExcel(Request $request): BinaryFileResponse
+    {
+        $periode = (int) $request->query('periode', now()->year);
+        $data = $this->calculator->statusPengisianKpi($periode)->flatMap(fn ($grup) => $grup['karyawan']);
+
+        return Excel::download(new StatusPengisianKpiExport($data), "status-pengisian-kpi-{$periode}.xlsx");
     }
 
     /** Rincian per-KPI (progress bar Q1-Q4) untuk 1 karyawan -- panel detail. */

@@ -5,6 +5,7 @@
 @section('page-title', 'Laporan KPI Individu')
 @section('page-subtitle', 'Rekap capaian KPI Individu seluruh karyawan. Klik baris untuk lihat rincian & kelola KPI.')
 @section('page-actions')
+    <a href="{{ route('laporan.kpi.status-pengisian') }}" class="btn-outline-primary btn-sm">Status Pengisian KPI</a>
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection
 

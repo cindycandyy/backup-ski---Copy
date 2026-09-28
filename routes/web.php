@@ -305,6 +305,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/kpi-wajib', [LaporanKpiIndividuController::class, 'kpiWajib'])->name('kpi-wajib');
         Route::get('/export/pdf', [LaporanKpiIndividuController::class, 'exportPdf'])->name('export.pdf');
         Route::get('/export/excel', [LaporanKpiIndividuController::class, 'exportExcel'])->name('export.excel');
+        Route::get('/status-pengisian', [LaporanKpiIndividuController::class, 'statusPengisian'])->name('status-pengisian');
+        Route::get('/status-pengisian/export/excel', [LaporanKpiIndividuController::class, 'exportStatusPengisianExcel'])->name('status-pengisian.export.excel');
     });
 
     // Laporan Penilaian Gabungan (PAK) = KPI Individu + Soft Comp + Hard Comp, admin-only.
