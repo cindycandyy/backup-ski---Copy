@@ -1,0 +1,1850 @@
+[
+    {
+        "id": 1,
+        "atasan_nik": "2115300",
+        "karyawan_nik": "TP03196",
+        "periode": 2026,
+        "created_at": "2026-08-19T19:10:55.000000Z",
+        "updated_at": "2026-08-20T00:42:43.000000Z"
+    },
+    {
+        "id": 2,
+        "atasan_nik": "2115300",
+        "karyawan_nik": "TP11225",
+        "periode": 2026,
+        "created_at": "2026-08-19T19:10:55.000000Z",
+        "updated_at": "2026-08-20T00:42:43.000000Z"
+    },
+    {
+        "id": 3,
+        "atasan_nik": "2115300",
+        "karyawan_nik": "TP18367",
+        "periode": 2026,
+        "created_at": "2026-08-19T19:10:55.000000Z",
+        "updated_at": "2026-08-20T00:42:43.000000Z"
+    },
+    {
+        "id": 4,
+        "atasan_nik": "2115300",
+        "karyawan_nik": "TP19411",
+        "periode": 2026,
+        "created_at": "2026-08-19T19:10:55.000000Z",
+        "updated_at": "2026-08-20T00:42:43.000000Z"
+    },
+    {
+        "id": 5,
+        "atasan_nik": "2115300",
+        "karyawan_nik": "TP12242",
+        "periode": 2026,
+        "created_at": "2026-08-19T19:10:55.000000Z",
+        "updated_at": "2026-08-20T00:42:43.000000Z"
+    },
+    {
+        "id": 6,
+        "atasan_nik": "TP07204",
+        "karyawan_nik": "2115300",
+        "periode": 2026,
+        "created_at": "2026-08-19T19:10:56.000000Z",
+        "updated_at": "2026-08-26T19:41:56.000000Z"
+    },
+    {
+        "id": 14,
+        "atasan_nik": "T484823",
+        "karyawan_nik": "2125364",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 15,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP11223",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 16,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP12238",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 17,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP13247",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 18,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP13260",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 19,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP16323",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 20,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP16338",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 21,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP16339",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 22,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP19408",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 23,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP19421",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 24,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP19423",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 25,
+        "atasan_nik": "2125364",
+        "karyawan_nik": "TP94176",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 26,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "2166527",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 27,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP07203",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 28,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP07210",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 29,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP07211",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 30,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP11218",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 31,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP11221",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 32,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP11222",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 33,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP11232",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 34,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP11233",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 35,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP11234",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 36,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP12239",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 37,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP13243",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 38,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP14261",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 39,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP14272",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 40,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP14273",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 41,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP14276",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 42,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP14279",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 43,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15282",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 44,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15286",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 45,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15288",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 46,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15291",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 47,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15292",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 48,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15294",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 49,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15296",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 50,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15299",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 51,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15303",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 52,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15306",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 53,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP15307",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 54,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP16312",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 55,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP16318",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 56,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP16321",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 57,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP16331",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 58,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP16332",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 59,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP16333",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 60,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP16334",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 61,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP16335",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 62,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP16343",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 63,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP17345",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 64,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP17349",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 65,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18350",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 66,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18351",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 67,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18352",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 68,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18365",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 69,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18374",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 70,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18377",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 71,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18383",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 72,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18386",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 73,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18393",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 74,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP18395",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 75,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19396",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 76,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19398",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 77,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19399",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 78,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19402",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 79,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19404",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 80,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19405",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 81,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19410",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 82,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19416",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 83,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19432",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 84,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19434",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 85,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19443",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 86,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19452",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 87,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP19453",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 88,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP20456",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 89,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP20458",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 90,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP20459",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 91,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP25460",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 92,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP25461",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 93,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP26462",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 94,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP26463",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 95,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP97188",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 96,
+        "atasan_nik": "2166527",
+        "karyawan_nik": "TP97191",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 97,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "TP07207",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 98,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP07208",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 99,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP11226",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 100,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP12237",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 101,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP13249",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 102,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP13255",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 103,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP13256",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 104,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP13259",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 105,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP14265",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 106,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP14266",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 107,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP14268",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 108,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP14269",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 109,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP14271",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 110,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP14277",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 111,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP14280",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 112,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP15281",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 113,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP15284",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 114,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP15298",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 115,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP15300",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 116,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP15302",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 117,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP15304",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 118,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP16311",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 119,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP16316",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 120,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP16317",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 121,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP16319",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 122,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP16330",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 123,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP16337",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 124,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18358",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 125,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18359",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 126,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18360",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 127,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18361",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 128,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18362",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 129,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18363",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 130,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18369",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 131,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18375",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 132,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18376",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 133,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18381",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 134,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18382",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 135,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18385",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 136,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18388",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 137,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18391",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 138,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP18394",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 139,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19406",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 140,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19424",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 141,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19435",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 142,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19437",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 143,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19438",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 144,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19439",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 145,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19440",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 146,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19441",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 147,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19446",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 148,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19448",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 149,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19449",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 150,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP19451",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 151,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP20457",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 152,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP95180",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 153,
+        "atasan_nik": "TP07207",
+        "karyawan_nik": "TP97190",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 154,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TK25307",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 155,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP09215",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 156,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP11219",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 157,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP12235",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 158,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP12236",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 159,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP13245",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 160,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP13248",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 161,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP14267",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 162,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP14274",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 163,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP14278",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 164,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP15285",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 165,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP15289",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 166,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP15308",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 167,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP16325",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 168,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP16342",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 169,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP18353",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 170,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP18364",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 171,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP18368",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 172,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP18384",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 173,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP19401",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 174,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP19419",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 175,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP19427",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 176,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP19429",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 177,
+        "atasan_nik": "T484823",
+        "karyawan_nik": "TP97187",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 178,
+        "atasan_nik": "TP97187",
+        "karyawan_nik": "TP97192",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 179,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP07206",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 180,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "TP07212",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 181,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP10217",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 182,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP11220",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 183,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP13250",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 184,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP14263",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 185,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP14264",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 186,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP14270",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 187,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP15301",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 188,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP15310",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 189,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP16327",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 190,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP16328",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 191,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP16336",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 192,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP18357",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 193,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP18373",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 194,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP18379",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 195,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP18380",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 196,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP19403",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 197,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP19412",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 198,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP19414",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 199,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP19418",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 200,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP19433",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 201,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP19442",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 202,
+        "atasan_nik": "TP07212",
+        "karyawan_nik": "TP19444",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 203,
+        "atasan_nik": "T484823",
+        "karyawan_nik": "TP03195",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 204,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP09216",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 205,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP11227",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 206,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP13252",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 207,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP13253",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 208,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP13254",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 209,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP13257",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 210,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP14262",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 211,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP15295",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 212,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP16315",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 213,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP16326",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 214,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP16340",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 215,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP16341",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 216,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP17344",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 217,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP18355",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 218,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP18356",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 219,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP18366",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 220,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP18378",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 221,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP18392",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 222,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP19417",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 223,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP19430",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 224,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP19431",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 225,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP19450",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 226,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP19454",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 227,
+        "atasan_nik": "TP03195",
+        "karyawan_nik": "TP95178",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 228,
+        "atasan_nik": "T434800",
+        "karyawan_nik": "TP03198",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 229,
+        "atasan_nik": "T434800",
+        "karyawan_nik": "TP17348",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 230,
+        "atasan_nik": "T434800",
+        "karyawan_nik": "TP07204",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 231,
+        "atasan_nik": "T484823",
+        "karyawan_nik": "TP06202",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 232,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "TP01194",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 233,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "TP11224",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 234,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "TP13246",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 235,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "TP13258",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 236,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "TP15283",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 237,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "TP18372",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    },
+    {
+        "id": 238,
+        "atasan_nik": "2115308",
+        "karyawan_nik": "TP97186",
+        "periode": 2026,
+        "created_at": null,
+        "updated_at": null
+    }
+]
