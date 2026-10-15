@@ -11,6 +11,7 @@ use App\Http\Controllers\AtasanKpiApprovalController;
 use App\Http\Controllers\AtasanKpiController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DirekturDashboardController;
 use App\Http\Controllers\HasilHardCompController;
 use App\Http\Controllers\HasilPenilaianSoftCompController;
 use App\Http\Controllers\JabatanController;
@@ -304,6 +305,13 @@ Route::middleware('auth')->group(function () {
         Route::get('/kpi-wajib', [LaporanKpiIndividuController::class, 'kpiWajib'])->name('kpi-wajib');
         Route::get('/export/pdf', [LaporanKpiIndividuController::class, 'exportPdf'])->name('export.pdf');
         Route::get('/export/excel', [LaporanKpiIndividuController::class, 'exportExcel'])->name('export.excel');
+    });
+
+    // Dashboard capaian KPI per departemen & individu, khusus Direktur (role:atasan + jabatan.urutan=1 dicek di controller).
+    Route::middleware('role:atasan')->prefix('direktur/dashboard')->name('direktur.dashboard.')->group(function () {
+        Route::get('/', [DirekturDashboardController::class, 'index'])->name('index');
+        Route::get('/data', [DirekturDashboardController::class, 'data'])->name('data');
+        Route::get('/detail-departemen', [DirekturDashboardController::class, 'detailDepartemen'])->name('detail-departemen');
     });
 
     // Laporan Penilaian Gabungan (PAK) = KPI Individu + Soft Comp + Hard Comp, admin-only.

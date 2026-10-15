@@ -197,6 +197,27 @@ class KpiScoreCalculator
         ];
     }
 
+    /** Agregasi rekapSemuaKaryawan() per departemen -- rata-rata capaian & jumlah karyawan. Dipakai Dashboard Direktur. */
+    public function rekapPerDepartemen(int $periode): Collection
+    {
+        return $this->rekapSemuaKaryawan($periode)
+            ->groupBy('departemen')
+            ->map(function (Collection $items, string $departemen) {
+                $rataPencapaian = $items->avg(fn ($r) => $r['total_bobot'] > 0
+                    ? ($r['total_pencapaian'] / $r['total_bobot']) * 100
+                    : 0);
+
+                return [
+                    'departemen' => $departemen,
+                    'jumlah_karyawan' => $items->count(),
+                    'rata_pencapaian' => round($rataPencapaian, 1),
+                    'warna' => $this->warnaSegmen($rataPencapaian),
+                ];
+            })
+            ->sortByDesc('rata_pencapaian')
+            ->values();
+    }
+
     /** Record punishment/reward aktif utk 1 karyawan/periode -- prioritas: khusus karyawan > berlaku semua. */
     public function punishmentRewardAktif(string $nik, int $periode): ?KpiPunishmentReward
     {

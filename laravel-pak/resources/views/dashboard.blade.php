@@ -127,7 +127,7 @@ $barisProgres = [
                 <div>
                     <div class="stat-card-head">
                         <span class="stat-icon stat-icon-neutral" data-ikon="ChartColumn"></span>
-                        <span class="stat-label">Total Pencapaian KPI {{ $periode }}</span>
+                        <span class="stat-label">Total Pencapaian KPI Individu {{ $periode }}</span>
                     </div>
                     <div class="stat-value">{{ number_format($kpiSummary['total_pencapaian'], 1) }}%</div>
                     <p class="stat-desc mb-3">dari total bobot {{ number_format($kpiSummary['total_bobot'], 0) }}%</p>
@@ -234,6 +234,30 @@ $barisProgres = [
                 @endif
                 <a href="{{ route('atasan.kpi.index') }}" class="stat-link !mt-0 shrink-0">
                     Lihat Persetujuan Kinerja <span class="ikon-stat" data-ikon="ArrowRight"></span>
+                </a>
+            </div>
+        </div>
+        @endif
+
+        @if(auth()->user()->isDirektur())
+        <div class="stat-card md:col-span-3"
+             x-data="{ show: false }" x-init="setTimeout(() => show = true, 170)" x-show="show"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-2"
+             x-transition:enter-end="opacity-100 translate-y-0"
+             x-cloak>
+            <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
+                <div class="flex items-center gap-3 shrink-0">
+                    <span class="stat-icon stat-icon-neutral" data-ikon="ChartColumn"></span>
+                    <div>
+                        <span class="stat-label block">Perkembangan KPI per Departemen</span>
+                    </div>
+                </div>
+                <p class="stat-desc flex-1 min-w-[12rem] !mt-0">
+                    Pantau progres capaian KPI tiap departemen, lalu lihat rincian per individu di dalamnya
+                </p>
+                <a href="{{ route('direktur.dashboard.index') }}" class="stat-link !mt-0 shrink-0">
+                    Lihat Perkembangan KPI <span class="ikon-stat" data-ikon="ArrowRight"></span>
                 </a>
             </div>
         </div>

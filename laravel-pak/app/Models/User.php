@@ -64,6 +64,12 @@ class User extends Authenticatable
         return $this->akses === $role;
     }
 
+    /** Direktur/Direktur Utama -- akses='atasan' sama seperti SVP/VP, dibedakan via jabatan.urutan=1 (lihat ImportPegawai.php). */
+    public function isDirektur(): bool
+    {
+        return $this->hasRole('atasan') && $this->jabatanRef?->urutan === 1;
+    }
+
     public function departemenRef(): BelongsTo
     {
         return $this->belongsTo(Departemen::class, 'departemen_id');
