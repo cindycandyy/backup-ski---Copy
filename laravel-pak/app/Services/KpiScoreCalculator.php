@@ -247,6 +247,7 @@ class KpiScoreCalculator
                     'nama' => $pegawai->nama ?? '-',
                     'jabatan' => $pegawai->jabatan ?? '-',
                     'departemen' => $pegawai->departemen ?? '-',
+                    'foto' => $pegawai->foto ?? null,
                     'total_bobot' => $hasil['total_bobot'],
                     'total_pencapaian' => $hasil['total_pencapaian'],
                     'punishment_reward' => $hasil['punishment_reward'],

@@ -52,7 +52,9 @@
             <table class="table-modern" id="drillTable">
                 <thead>
                     <tr>
+                        <th></th>
                         <th>Nama</th>
+                        <th>NIK</th>
                         <th>Jabatan</th>
                         <th class="text-right">Bobot</th>
                         <th class="text-right">Capaian</th>
@@ -169,7 +171,7 @@ function renderChartDept(departemen) {
 }
 
 function bukaDrill(departemen) {
-    document.getElementById('drillTitle').textContent = 'Rincian Individu — ' + departemen;
+    document.getElementById('drillTitle').textContent = 'Rincian Individu: ' + departemen;
     document.getElementById('drillPanel').classList.remove('hidden');
     document.getElementById('drillPesan').textContent = 'Memuat...';
     document.getElementById('drillBody').innerHTML = '';
@@ -182,8 +184,13 @@ function bukaDrill(departemen) {
             document.getElementById('drillBody').innerHTML = res.data.map(r => {
                 const persen = r.total_bobot > 0 ? (r.total_pencapaian / r.total_bobot) * 100 : 0;
                 const status = persen < 60 ? ['Rendah', 'badge-danger'] : persen < 80 ? ['Cukup', 'badge-warning'] : ['Baik', 'badge-success'];
+                const foto = r.foto
+                    ? `<img src="/storage/fotoProfil/${r.foto}" class="w-9 h-9 rounded-full object-cover" alt="Foto ${escapeHtml(r.nama)}">`
+                    : `<div class="employee-avatar-fallback" style="width:2.25rem;height:2.25rem;font-size:0.9rem;">${escapeHtml(r.nama.charAt(0).toUpperCase())}</div>`;
                 return `<tr>
+                    <td>${foto}</td>
                     <td>${escapeHtml(r.nama)}</td>
+                    <td>${escapeHtml(r.nik)}</td>
                     <td>${escapeHtml(r.jabatan)}</td>
                     <td class="text-right">${r.total_bobot.toFixed(0)}</td>
                     <td class="text-right">${persen.toFixed(1)}%</td>
