@@ -69,11 +69,12 @@ memang acak, bukan deterministik.
 
 Kalau bukan posisi atasan (Jalur 1 menang duluan kalau overlap) DAN departemennya Komersial DAN
 punya bawahan tercatat di `atasan_karyawan` (dibalik arahnya: siapa saja yang mencatat orang ini
-sebagai `atasan_nik` mereka) — penilai diambil **hanya** dari bawahan langsung itu, meniru
-struktur berjenjang penjualan (mis. Area Manager cukup dinilai staf area-nya, bukan rekan Area
-Manager lain). **Tidak dialihkan** ke kategori lain kalau bawahan kurang dari 8 — sengaja
-dibiarkan kurang, karena tujuannya memang spesifik menilai jenjang di bawahnya, bukan mengejar 8
-penuh dengan cara lain.
+sebagai `atasan_nik` mereka) — bawahan langsung itu **diprioritaskan** jadi penilai, meniru
+struktur berjenjang penjualan (mis. Area Manager dinilai staf area-nya). Kalau bawahan kurang dari
+8, sisa slot diisi **rekan satu Departemen Komersial secara acak** — seluruh Komersial dianggap
+saling kenal walau beda wilayah (mis. Sumatra & Manado), sesuai keputusan atasan. (Sebelumnya
+penilai dibatasi hanya bawahan dan tidak dialihkan, sehingga banyak Area Manager hanya dapat 0-5
+penilai.) Tetap tunduk pada cap 10 → 8 kali jadi penilai.
 
 **Prasyarat data**: jalur ini baru berfungsi kalau tabel `atasan_karyawan` sudah diisi untuk
 struktur berjenjang Komersial (VP Wilayah → Area Manager → Asisten Area Manager → staf). Data

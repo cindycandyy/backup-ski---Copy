@@ -21,12 +21,11 @@ use Illuminate\Support\Facades\DB;
  * 1. Posisi atasan/manajerial (jabatan.urutan <= URUTAN_MAX_ATASAN, yaitu Direktur/SVP/VP-AVP):
  *    8 penilai diambil RANDOM dari seluruh karyawan aktif, tanpa cek eligibility "kenal" sama
  *    sekali -- level ini dianggap cukup luas jaringannya utk dinilai siapa saja.
- * 2. Departemen Komersial (penjualan) yang punya bawahan tercatat di atasan_karyawan: penilai
- *    diambil HANYA dari bawahan langsung (dibalik arah dari atasan_karyawan: siapa yg mencatat
- *    org ini sbg atasan_nik mereka) -- meniru struktur berjenjang penjualan (mis. VP Wilayah
- *    cukup dinilai bawahan area-nya, bukan rekan VP lain). TIDAK dialihkan ke kategori lain
- *    kalau bawahan < 8 -- sengaja dibiarkan kurang, krn tujuannya memang spesifik menilai
- *    jenjang di bawahnya, bukan mengejar 8 penuh dgn cara lain.
+ * 2. Departemen Komersial (penjualan) yang punya bawahan tercatat di atasan_karyawan: bawahan
+ *    langsung (dibalik arah dari atasan_karyawan: siapa yg mencatat org ini sbg atasan_nik
+ *    mereka) DIPRIORITASKAN, meniru struktur berjenjang penjualan. Sisa slot sampai 8 diisi
+ *    rekan 1 Departemen Komersial secara acak -- seluruh Komersial dianggap saling kenal
+ *    walau beda wilayah (mis. Sumatra & Manado), sesuai keputusan atasan.
  * 3. Selain 1 & 2 di atas (aturan umum): kelompok "Atasan+Departemen" digabung jadi 1 (bukan
  *    jatah terpisah kaku) dgn total JATAH_ATASAN_DEPT slot -- ambil semua atasan tercatat
  *    (biasanya cuma 1), sisanya diisi rekan 1 departemen. Ditambah JATAH_LINTAS_DIREKTORAT
@@ -199,7 +198,8 @@ class GeneratePenilaiSoftComp extends Command
 
     /**
      * Dispatcher urutan prioritas 3 jalur (lihat docblock class): posisi atasan -> random;
-     * Komersial dgn bawahan tercatat -> bawahan saja; selain itu -> aturan umum 5+3.
+     * Komersial dgn bawahan tercatat -> bawahan dulu, sisanya rekan Komersial; selain itu ->
+     * aturan umum 5+3.
      *
      * @param  \Illuminate\Support\Collection<int, User>  $semuaKaryawan
      * @return array<int, string>
@@ -213,7 +213,7 @@ class GeneratePenilaiSoftComp extends Command
         $bawahan = $this->bawahanDari[$target->nik] ?? [];
 
         if ($target->departemen_id === $this->departemenKomersialId && ! empty($bawahan)) {
-            return $this->pilihPenilaiBawahan($bawahan);
+            return $this->pilihPenilaiBawahan($bawahan, $target, $semuaKaryawan);
         }
 
         return $this->pilihPenilai($target, $semuaKaryawan);
@@ -248,23 +248,31 @@ class GeneratePenilaiSoftComp extends Command
     }
 
     /**
-     * Jalur 2: Departemen Komersial dgn bawahan tercatat -- penilai HANYA dari bawahan
-     * langsung, TIDAK dialihkan ke kategori lain kalau kurang dari 8 (sengaja dibiarkan
-     * kurang, tujuannya memang spesifik menilai jenjang di bawahnya sendiri).
+     * Jalur 2: Departemen Komersial dgn bawahan tercatat -- bawahan langsung diprioritaskan,
+     * sisa slot sampai MAX_SLOT diisi rekan 1 Departemen Komersial (acak, supaya beban
+     * cap tidak menumpuk di nama-nama awal alfabet).
      *
      * @param  array<int, string>  $bawahan
+     * @param  \Illuminate\Support\Collection<int, User>  $semuaKaryawan
      * @return array<int, string>
      */
-    private function pilihPenilaiBawahan(array $bawahan): array
+    private function pilihPenilaiBawahan(array $bawahan, User $target, \Illuminate\Support\Collection $semuaKaryawan): array
     {
+        $rekan = $semuaKaryawan
+            ->where('departemen_id', $target->departemen_id)
+            ->where('nik', '!=', $target->nik)
+            ->pluck('nik')
+            ->shuffle()
+            ->all();
+
         $slot = [];
 
-        foreach ($bawahan as $nik) {
+        foreach ([...$bawahan, ...$rekan] as $nik) {
             if (count($slot) >= self::MAX_SLOT) {
                 break;
             }
 
-            if (($this->hitungPenilai[$nik] ?? 0) >= self::MAX_JADI_PENILAI) {
+            if (in_array($nik, $slot, true) || ($this->hitungPenilai[$nik] ?? 0) >= self::MAX_JADI_PENILAI) {
                 continue;
             }
 

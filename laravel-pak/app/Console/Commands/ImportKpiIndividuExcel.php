@@ -27,7 +27,8 @@ class ImportKpiIndividuExcel extends Command
         {--format=section : "section" (3 section Cascade/Strategis Unit/Wajib, kolom A-Q, spt Administrasi Keuangan), "flat" (1 section polos "KPI 2026", kolom geser 1 ke kiri A-M, tanpa KPI Wajib, spt Outbond Logistik & Daan-Inbound), "section-flat" (section spt Cascade/Strategis Unit/Wajib/Operasional TAPI kolom di posisi flat A-L, spt Riset & Pengembangan/SPM PPM/Hukum & Tata Kelola), atau "matriks-vam" (section spt "section" TAPI kolom Frekuensi di I bukan J krn ada kolom Data Konsolidasi/Producer sisipan, Target di L, skor 4-1 di M-P, spt Dept. SDM & Tata Kelola)}
         {--nik-override=* : Isi NIK utk sheet yg NIK-nya kosong di Excel, format "Nama Sheet=NIK" (bisa diulang utk beberapa sheet)}
         {--skip-sheet=* : Lewati sheet tertentu dari import (mis. data Excel-nya bermasalah/perlu dikonfirmasi HR dulu), isi nama sheet persis, bisa diulang}
-        {--stop-before-row=* : Berhenti parsing SEBELUM baris tertentu di sheet tsb (mis. blok KPI di bawahnya salah tempel dari sheet lain), format "Nama Sheet=NomorBaris", bisa diulang}';
+        {--stop-before-row=* : Berhenti parsing SEBELUM baris tertentu di sheet tsb (mis. blok KPI di bawahnya salah tempel dari sheet lain), format "Nama Sheet=NomorBaris", bisa diulang}
+        {--start-row=* : Mulai parsing DARI baris tertentu di sheet tsb (default 10; mis. sheet yg header-nya naik 3 baris krn tanpa baris Nama/NIK/Jabatan), format "Nama Sheet=NomorBaris", bisa diulang}';
 
     protected $description = 'Import KPI Individu dari formulir Excel HR (--format=section utk Cascade/Strategis Unit/Wajib, --format=flat utk 1 section polos)';
 
@@ -129,6 +130,17 @@ class ImportKpiIndividuExcel extends Command
             $stopBeforeRow[trim($namaSheet)] = (int) $baris;
         }
 
+        $startRow = [];
+        foreach ($this->option('start-row') as $entri) {
+            [$namaSheet, $baris] = array_pad(explode('=', $entri, 2), 2, null);
+            if ($namaSheet === null || ! is_numeric($baris)) {
+                $this->error("Format --start-row tidak valid: '{$entri}'. Gunakan \"Nama Sheet=NomorBaris\".");
+
+                return self::FAILURE;
+            }
+            $startRow[trim($namaSheet)] = (int) $baris;
+        }
+
         $spreadsheet = IOFactory::load($path);
         $hasil = collect();
 
@@ -141,7 +153,8 @@ class ImportKpiIndividuExcel extends Command
                 $sheet,
                 $format,
                 $nikOverride[$sheet->getTitle()] ?? null,
-                $stopBeforeRow[$sheet->getTitle()] ?? null
+                $stopBeforeRow[$sheet->getTitle()] ?? null,
+                $startRow[$sheet->getTitle()] ?? 10
             ));
         }
 
@@ -198,7 +211,7 @@ class ImportKpiIndividuExcel extends Command
      *     warning: array<int, string>, total_bobot: float,
      * }
      */
-    private function parseSheet(Worksheet $sheet, string $format, ?string $nikOverride = null, ?int $stopBeforeRow = null): array
+    private function parseSheet(Worksheet $sheet, string $format, ?string $nikOverride = null, ?int $stopBeforeRow = null, int $startRow = 10): array
     {
         if ($format === 'flat') {
             // Format flat: "Nama / NIK" digabung 1 sel C4 (kadang tanpa NIK sama sekali,
@@ -268,7 +281,7 @@ class ImportKpiIndividuExcel extends Command
         $maxRow = $sheet->getHighestRow();
         $adaSectionTerdeteksi = false;
 
-        for ($row = 10; $row <= $maxRow; $row++) {
+        for ($row = $startRow; $row <= $maxRow; $row++) {
             if ($stopBeforeRow !== null && $row >= $stopBeforeRow) {
                 break;
             }
