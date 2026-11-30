@@ -712,9 +712,15 @@ function loadNilaiPanel(){
                 html += '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-nilai-'+kpi.id+'">&#9656;</span> Lihat rumus lengkap';
                 html += '</div>';
                 html += renderRumusPerhitungan('nilai-'+kpi.id, capaianAngka, kpi.kuartal_wajib, kpi.bobot, kpi.achievement, kpi.kontribusi);
+                // Yang tampil hanya kuartal yang perlu dinilai (kalau tidak ada: yang sudah diisi),
+                // sisanya dilipat supaya halaman tidak panjang.
+                var perluDinilai = kpi.kuartal_wajib.filter(function(q){ return kpi.capaian[q] && kpi.capaian[q].status_penilaian === 'menunggu_atasan_1'; });
+                var tampil = perluDinilai.length ? perluDinilai : kpi.kuartal_wajib.filter(function(q){ var c = kpi.capaian[q]; return c && c.persentase_capaian !== null && c.persentase_capaian !== undefined; });
+                var dilipat = kpi.kuartal_wajib.filter(function(q){ return tampil.indexOf(q) === -1; });
+                var awalHtml = html, bagian = {};
                 kpi.kuartal_wajib.forEach(function(q){
                     var c = kpi.capaian[q];
-                    html += '<div class="mt-3 pt-3 border-t border-slate-100">';
+                    html = '<div class="mt-3 pt-3 border-t border-slate-100">';
                     html += '<div class="flex items-center justify-between gap-2">';
                     html += '<span class="text-sm font-semibold text-slate-700">'+q+'</span>';
                     html += (c ? badgeStatusPenilaian(c.status_penilaian) : '<span class="badge-secondary">Belum Diisi</span>');
@@ -728,14 +734,20 @@ function loadNilaiPanel(){
                         if(c.skor_final){ html += '<div class="text-sm text-slate-600 mt-1">Skor final: <strong>'+c.skor_final+' / 4</strong></div>'; }
                         if(c.catatan_pengembalian){ html += '<div class="text-sm text-rose-600 mt-1">Catatan pengembalian: '+escapeHtml(c.catatan_pengembalian)+'</div>'; }
                         if(c.status_penilaian === 'menunggu_atasan_1'){
-                            html += '<div class="flex gap-2 mt-2">';
-                            html += '<button type="button" class="btn-success btn-sm" data-kriteria=\''+escapeHtml(JSON.stringify({4: kpi.kriteria_skor_4, 3: kpi.kriteria_skor_3, 2: kpi.kriteria_skor_2, 1: kpi.kriteria_skor_1}))+'\' onclick="bukaNilai('+c.id+', \''+escapeHtml(kpi.nama)+'\', \''+q+'\', '+c.persentase_capaian+', this);">Approve</button>';
+                            html += '<div class="flex justify-end gap-3 mt-4 pt-3 border-t border-slate-100">';
                             html += '<button type="button" class="btn-danger btn-sm" onclick="bukaKembalikan('+c.id+', \'nilai\');">Kembalikan</button>';
+                            html += '<button type="button" class="btn-success btn-sm" data-kriteria=\''+escapeHtml(JSON.stringify({4: kpi.kriteria_skor_4, 3: kpi.kriteria_skor_3, 2: kpi.kriteria_skor_2, 1: kpi.kriteria_skor_1}))+'\' onclick="bukaNilai('+c.id+', \''+escapeHtml(kpi.nama)+'\', \''+q+'\', '+c.persentase_capaian+', this);">Approve</button>';
                             html += '</div>';
                         }
                     }
                     html += '</div>';
+                    bagian[q] = html;
                 });
+                var gabung = function(daftar){ return daftar.map(function(q){ return bagian[q]; }).join(''); };
+                html = awalHtml + gabung(tampil);
+                if(dilipat.length){
+                    html += '<details class="mt-3 pt-3 border-t border-slate-100"><summary class="text-sm text-teal-700 cursor-pointer">Lihat kuartal lain ('+dilipat.join(', ')+')</summary>'+gabung(dilipat)+'</details>';
+                }
                 html += '</div>';
             });
             document.getElementById('isiNilaiPanel').innerHTML = html;
@@ -946,13 +958,15 @@ const tabelPersetujuanTargetKpi = pakTabel({
         var kartu = document.createElement('div');
         kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
         var detailHtml = k.kpi_list.map(function(kpi){
-            return '<div class="pb-2 border-b border-slate-100 last:border-0 last:pb-0">' +
+            return '<div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-slate-100 last:border-0 last:pb-0">' +
+                '<div class="min-w-0 flex-1">' +
                 '<strong class="text-slate-800">'+escapeHtml(kpi.nama)+'</strong>' +
                 '<div class="text-xs text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
                 (kpi.definisi ? '<div class="text-xs text-muted mt-0.5">Definisi : '+escapeHtml(kpi.definisi)+'</div>' : '') +
                 '<div class="text-xs text-slate-600 mt-0.5">Skor dari Reviewer 1 : <strong>'+(kpi.skor_atasan ?? '-')+' / 4</strong></div>' +
                 '<div class="text-xs text-teal-700 mt-0.5 cursor-pointer hover:underline" onclick="event.stopPropagation(); bukaRiwayat(\'target-kpi\', '+kpi.id+');">Lihat riwayat keputusan</div>' +
-                '<button type="button" class="btn-secondary btn-sm mt-2 !border-amber-400 !text-amber-700" onclick="bukaRevisi2('+kpi.id+');">Revisi</button>' +
+                '</div>' +
+                '<button type="button" class="btn-secondary btn-sm shrink-0 !border-amber-400 !text-amber-700" onclick="bukaRevisi2('+kpi.id+');">Revisi</button>' +
             '</div>';
         }).join('');
         kartu.innerHTML =
