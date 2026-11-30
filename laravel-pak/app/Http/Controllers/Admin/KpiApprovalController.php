@@ -62,6 +62,53 @@ class KpiApprovalController extends Controller
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);
     }
 
+    /** Kembalikan SATU KPI untuk direvisi; KPI lain milik karyawan itu tetap menunggu admin. */
+    public function revisi(Request $request, KpiIndividu $kpi): JsonResponse
+    {
+        $validated = $request->validate(
+            ['catatan' => ['required', 'string', 'max:1000']],
+            ['catatan.required' => 'Isi dulu apa yang perlu diperbaiki.'],
+        );
+
+        if ($alasan = $this->jadwal->alasanTertutup('admin')) {
+            return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
+        }
+
+        $berhasil = DB::transaction(function () use ($kpi, $request, $validated) {
+            $terkunci = KpiIndividu::whereKey($kpi->id)->lockForUpdate()->first();
+
+            if (! $terkunci || $terkunci->status_approval !== 'menunggu_admin') {
+                return false;
+            }
+
+            $terkunci->update([
+                'status_approval' => 'revisi',
+                'catatan_penolakan' => $validated['catatan'],
+                'ditolak_oleh' => $request->user()->nik,
+            ]);
+
+            KpiRiwayatApproval::create([
+                'kpi_individu_id' => $kpi->id,
+                'fase' => 'target_kpi',
+                'aksi' => 'kembalikan',
+                'tingkat' => 'admin',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan'],
+                'created_at' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini sudah diproses sebelumnya'], 404);
+        }
+
+        Log::info('KPI target diminta revisi admin', ['kpi_id' => $kpi->id, 'karyawan' => $kpi->karyawan_id, 'oleh' => $request->user()->nik]);
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
+
     public function approve(Request $request, string $nik): JsonResponse
     {
         $validated = $request->validate([

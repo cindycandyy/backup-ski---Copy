@@ -104,6 +104,25 @@ class LaporanKpiIndividuController extends Controller
     }
 
     /** Rincian per-KPI (progress bar Q1-Q4) untuk 1 karyawan -- panel detail. */
+    public function lihatKpi(KpiIndividu $kpi): JsonResponse
+    {
+        return response()->json([
+            'pesan' => 'berhasil',
+            'kpi' => $kpi,
+            'karyawan_nama' => User::firstWhere('nik', $kpi->karyawan_id)->nama ?? '-',
+            'capaian' => $kpi->capaianKuartal()->with('dokumen')->where('tahun', $kpi->periode)->orderBy('kuartal')->get()
+                ->map(fn ($c) => [
+                    'kuartal' => $c->kuartal,
+                    'persentase' => $c->persentase_capaian,
+                    'status' => $c->status_penilaian,
+                    'skor_final' => $c->skor_final,
+                    'catatan_karyawan' => $c->catatan_karyawan,
+                    'catatan_atasan_2' => $c->catatan_atasan_2,
+                    'dokumen' => $c->namaFileDokumen(),
+                ]),
+        ]);
+    }
+
     public function detail(Request $request): JsonResponse
     {
         $validated = $request->validate([

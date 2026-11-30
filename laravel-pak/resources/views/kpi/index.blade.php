@@ -32,6 +32,7 @@
             <span class="font-semibold text-slate-900">Detail KPI</span>
             <span class="badge-success" id="badgeStatusKeseluruhan"></span>
         </div>
+        <p class="text-sm font-semibold text-slate-900 mt-2" id="ringkasanApproval"></p>
         <p class="text-sm text-slate-500 mt-1">Pastikan setiap KPI di bawah ini sesuai dengan target yang ditetapkan unit kerja Anda</p>
     </div>
     <div class="p-5" x-data="{ tab: 'kinerja' }">
@@ -94,115 +95,7 @@
       </div>
       <div class="modal-body !p-5">
         <form id="formIsiKpi">
-            <input type="hidden" id="kpi_id" name="id" value="">
-
-            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Informasi Dasar</div>
-            <div class="space-y-4">
-                <div>
-                    <label class="form-label">Nama KPI</label>
-                    <input class="form-input" id="f_nama" name="nama" type="text" placeholder="Contoh: Peningkatan Kualitas Layanan Unit Kerja" required>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div class="relative" x-data="pakDropdown('f_tipe_kpi', '-- Pilih Tipe KPI --')" @click.outside="open = false">
-                        <label class="form-label">Tipe KPI</label>
-                        <select class="sr-only" id="f_tipe_kpi" name="tipe_kpi" required>
-                            <option value="">-- Pilih Tipe KPI --</option>
-                            <option value="Teknis Unit Kerja">Teknis Unit Kerja</option>
-                            <option value="Teknis Individu">Teknis Individu</option>
-                            <option value="Kepemimpinan">Kepemimpinan</option>
-                        </select>
-                        <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
-                            <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
-                        </button>
-                        <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                            <li class="px-2 py-1.5" @click.stop><input type="text" x-model="cari" data-pak-dropdown-cari placeholder="Cari nama..." class="form-input !py-1 !text-sm" @keydown.stop></li>
-                            <template x-for="opt in opsiTersaring" :key="opt.value">
-                                <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                            </template>
-                        </ul>
-                    </div>
-                    <div>
-                        <label class="form-label">Bobot (%)</label>
-                        <input class="form-input" id="f_bobot" name="bobot" type="number" min="0" max="100" step="0.01" placeholder="Contoh: 25" required>
-                    </div>
-                </div>
-                <div class="relative" x-data="pakDropdown('f_frekuensi')" @click.outside="open = false">
-                    <label class="form-label">Frekuensi Penilaian</label>
-                    <select class="sr-only" id="f_frekuensi" name="frekuensi" required>
-                        <option value="Quarterly">Quarterly — Dinilai tiap kuartal (Q1-Q4)</option>
-                        <option value="Yearly">Yearly — Dinilai 1x setahun (Q4 saja)</option>
-                        <option value="Semesteran">Semesteran — Dinilai 2x setahun</option>
-                        <option value="Monthly">Monthly — Dinilai tiap bulan</option>
-                    </select>
-                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
-                        <span x-text="label"></span>
-                    </button>
-                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                        <template x-for="opt in options" :key="opt.value">
-                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                        </template>
-                    </ul>
-                    <p class="text-xs text-slate-400 mt-1">Mengubah ini bisa mengubah kuartal mana yang ditampilkan di progress bar.</p>
-                </div>
-            </div>
-
-            <hr class="my-5 border-slate-200">
-
-            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Detail &amp; Formula Penilaian</div>
-            <div class="space-y-4">
-                <div>
-                    <label class="form-label">Definisi</label>
-                    <textarea class="form-input" id="f_definisi" name="definisi" rows="2" placeholder="Jelaskan secara singkat apa yang diukur oleh KPI ini"></textarea>
-                </div>
-                <div>
-                    <label class="form-label">Tujuan KPI</label>
-                    <textarea class="form-input" id="f_tujuan_kpi" name="tujuan_kpi" rows="2" placeholder="Hasil apa yang ingin dicapai dengan KPI ini"></textarea>
-                </div>
-                <div class="relative" x-data="pakDropdown('f_tipe_validitas', '-- Pilih Tipe Validitas --')" @click.outside="open = false">
-                    <label class="form-label">Tipe Validitas</label>
-                    <select class="sr-only" id="f_tipe_validitas" name="tipe_validitas" required>
-                        <option value="">-- Pilih Tipe Validitas --</option>
-                        <option value="ACTIVITY">ACTIVITY — dinilai dari aktivitas yang dilakukan</option>
-                        <option value="DOKUMEN">DOKUMEN — dinilai dari dokumen bukti pendukung</option>
-                        <option value="SISTEM">SISTEM — dinilai otomatis dari data sistem</option>
-                    </select>
-                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
-                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
-                    </button>
-                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                        <li class="px-2 py-1.5" @click.stop><input type="text" x-model="cari" data-pak-dropdown-cari placeholder="Cari nama..." class="form-input !py-1 !text-sm" @keydown.stop></li>
-                        <template x-for="opt in opsiTersaring" :key="opt.value">
-                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                        </template>
-                    </ul>
-                </div>
-                <div>
-                    <label class="form-label">Formula Penilaian</label>
-                    <textarea class="form-input" id="f_formula_penilaian" name="formula_penilaian" rows="2" placeholder="Cara menghitung capaian, mis. Rata-rata skor survei per kuartal"></textarea>
-                </div>
-                <div>
-                    <label class="form-label">Kriteria Penilaian per Skor</label>
-                    <p class="text-xs text-slate-500 mb-2">Rentang capaian untuk tiap skor 4-1, mis. "&ge;100%", "80-89%", "16 hari". Ditampilkan sbg acuan saat atasan menilai.</p>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <div>
-                            <label class="text-xs text-slate-500">Skor 4</label>
-                            <input class="form-input" id="f_kriteria_skor_4" name="kriteria_skor_4" type="text" placeholder="mis. ≥100%">
-                        </div>
-                        <div>
-                            <label class="text-xs text-slate-500">Skor 3</label>
-                            <input class="form-input" id="f_kriteria_skor_3" name="kriteria_skor_3" type="text" placeholder="mis. 80-99%">
-                        </div>
-                        <div>
-                            <label class="text-xs text-slate-500">Skor 2</label>
-                            <input class="form-input" id="f_kriteria_skor_2" name="kriteria_skor_2" type="text" placeholder="mis. 60-79%">
-                        </div>
-                        <div>
-                            <label class="text-xs text-slate-500">Skor 1</label>
-                            <input class="form-input" id="f_kriteria_skor_1" name="kriteria_skor_1" type="text" placeholder="mis. <60%">
-                        </div>
-                    </div>
-                </div>
-            </div>
+            @include('kpi._form-kpi')
         </form>
         <div id="pesanIsiKpi" class="mt-4"></div>
       </div>
@@ -389,6 +282,7 @@ const PETA_STATUS_APPROVAL = {
     menunggu_admin: ['badge-info', 'Menunggu Admin'],
     aktif: ['badge-success', 'Disetujui'],
     ditolak: ['badge-danger', 'Ditolak'],
+    revisi: ['badge-warning', 'Perlu Revisi'],
     draft: ['badge-secondary', 'Draft'],
 };
 
@@ -401,6 +295,7 @@ function renderBadgeStatusApproval(status){
    status yang butuh tindakan (ditolak/menunggu) langsung terlihat tanpa baca teks. */
 function warnaTepiKartu(status){
     if(status === 'ditolak') return 'border-l-rose-400';
+    if(status === 'revisi') return 'border-l-amber-400';
     if(status === 'menunggu_atasan' || status === 'menunggu_atasan_2') return 'border-l-amber-400';
     if(status === 'menunggu_admin') return 'border-l-sky-400';
     return 'border-l-transparent';
@@ -409,11 +304,21 @@ function warnaTepiKartu(status){
 /* Badge ringkasan status keseluruhan di header card -- dipilih dari status terburuk
    yang muncul di antara semua KPI (ditolak > menunggu > disetujui), supaya karyawan
    langsung tahu ada yang butuh tindakan tanpa scroll ke tiap kartu. */
+function renderRingkasanApproval(semuaKpi){
+    var jml = function(){ var s = Array.prototype.slice.call(arguments); return semuaKpi.filter(function(k){ return s.indexOf(k.status_approval) !== -1; }).length; };
+    var rincian = [
+        [jml('aktif'), 'disetujui final'], [jml('menunggu_atasan_2', 'menunggu_admin'), 'menunggu tahap berikutnya'],
+        [jml('menunggu_atasan'), 'menunggu Atasan 1'], [jml('revisi'), 'perlu revisi'], [jml('ditolak'), 'ditolak'],
+    ].filter(function(r){ return r[0] > 0; }).map(function(r){ return r[0] + ' ' + r[1]; });
+    document.getElementById('ringkasanApproval').textContent = semuaKpi.length === 0 ? '' :
+        'Sudah di-approve ' + jml('aktif', 'menunggu_atasan_2', 'menunggu_admin') + ' dari ' + semuaKpi.length + ' KPI (' + rincian.join(', ') + ')';
+}
+
 function renderBadgeKeseluruhan(semuaKpi){
     var badge = document.getElementById('badgeStatusKeseluruhan');
     if(!badge) return;
     if(semuaKpi.length === 0){ badge.outerHTML = ''; return; }
-    var prioritas = ['ditolak', 'menunggu_atasan', 'menunggu_atasan_2', 'menunggu_admin', 'draft', 'aktif'];
+    var prioritas = ['ditolak', 'revisi', 'menunggu_atasan', 'menunggu_atasan_2', 'menunggu_admin', 'draft', 'aktif'];
     var terburuk = prioritas.find(function(s){ return semuaKpi.some(function(k){ return k.status_approval === s; }); }) || 'aktif';
     var b = PETA_STATUS_APPROVAL[terburuk] || ['badge-secondary', terburuk];
     badge.className = b[0];
@@ -498,6 +403,7 @@ function pesanBelumBisaUploadEvidence(statusApproval){
         menunggu_atasan_2: 'Target KPI ini masih dalam proses persetujuan, belum bisa diisi evidence-nya. Coba lagi setelah disetujui, ya. Kalau menurutmu ini kelamaan atau ada kendala, hubungi admin.',
         menunggu_admin: 'Target KPI ini masih dalam proses persetujuan, belum bisa diisi evidence-nya. Coba lagi setelah disetujui, ya. Kalau menurutmu ini kelamaan atau ada kendala, hubungi admin.',
         ditolak: 'Target KPI ini ditolak dan perlu direvisi dulu sebelum bisa diisi evidence. Cek catatan penolakan di bagian Lihat Detail, lalu edit & ajukan ulang. Ada pertanyaan? Hubungi admin.',
+        revisi: 'Target KPI ini diminta direvisi atasan. Cek catatannya di bagian Lihat Detail, lalu edit & ajukan ulang.',
         draft: 'KPI ini masih draft, belum diajukan ke atasan. Selesaikan pengajuannya dulu sebelum bisa diisi evidence.',
     };
     return peta[statusApproval] || 'KPI ini belum bisa diisi evidence saat ini. Hubungi admin kalau menurutmu ini keliru.';
@@ -509,7 +415,7 @@ function renderKartu(k, nomor){
     kartu.setAttribute('data-kpi-id', k.id);
 
     var statusInfo = '';
-    if(k.status_approval === 'ditolak' && k.catatan_penolakan){
+    if(['ditolak', 'revisi'].indexOf(k.status_approval) !== -1 && k.catatan_penolakan){
         statusInfo += '<div class="text-xs text-rose-600 mt-1">Catatan: '+escapeHtml(k.catatan_penolakan)+'</div>';
     }
     statusInfo += renderStatusPenilaianRingkas(k.penilaian);
@@ -611,6 +517,7 @@ function loadKpiIndividu(){
                 tabelKpi.set(res.data.filter(function(k){ return k.sub !== 'KPI Wajib'; }));
                 renderKpiWajib(res.data);
                 renderBadgeKeseluruhan(res.data);
+                renderRingkasanApproval(res.data);
                 // Total tetap dari respons server (seluruh data), BUKAN dihitung dari
                 // baris yang tampil -- ini total capaian setahun, bukan subtotal halaman.
                 document.getElementById('totalBobot').textContent = parseFloat(res.total_bobot).toFixed(2)+'%';
@@ -632,8 +539,8 @@ function lihatDetail(id){
             var k = res.kpi;
 
             var ringkasan = baris('Status Approval', renderBadgeStatusApproval(res.status_approval));
-            if(res.status_approval === 'ditolak' && res.catatan_penolakan){
-                ringkasan += baris('Catatan Penolakan', '<span class="text-rose-600">'+escapeHtml(res.catatan_penolakan)+'</span>');
+            if(['ditolak', 'revisi'].indexOf(res.status_approval) !== -1 && res.catatan_penolakan){
+                ringkasan += baris('Catatan Atasan', '<span class="text-rose-600">'+escapeHtml(res.catatan_penolakan)+'</span>');
             }
 
             var infoDasar =
@@ -643,6 +550,9 @@ function lihatDetail(id){
                 baris('Target', escapeHtml(k.target||'Belum diatur')) +
                 baris('Bobot', parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(2)+'%' : 'Belum ditentukan') +
                 baris('Polaritas', k.polaritas) +
+                baris('Satuan', escapeHtml(k.satuan||'Belum diisi')) +
+                baris('Data Konsolidasi', escapeHtml(k.data_konsolidasi||'Belum diisi')) +
+                baris('Data Producer', escapeHtml(k.data_producer||'Belum diisi')) +
                 baris('Tipe Cascade', k.tipe_cascade) +
                 baris('Tipe Target Bulanan', k.tipe_target_bulanan) +
                 baris('Frekuensi', k.frekuensi);
@@ -651,7 +561,8 @@ function lihatDetail(id){
                 baris('Definisi', escapeHtml(k.definisi||'Belum diisi')) +
                 baris('Tujuan KPI', escapeHtml(k.tujuan_kpi||'Belum diisi')) +
                 baris('Tipe Validitas', k.tipe_validitas) +
-                baris('Formula Penilaian', escapeHtml(k.formula_penilaian||'Belum diisi'));
+                baris('Formulasi', escapeHtml(k.formula_penilaian||'Belum diisi')) +
+                baris('Kriteria Penilaian', escapeHtml(k.kriteria_penilaian||'Belum diisi'));
 
             // Kunci "Q1".."Q4" (KPI biasa) ATAU "Q1-3" kuartal-bulan (KPI Monthly) -- iterasi
             // semua kunci yang ADA di respons, jangan asumsikan cuma 4 kuartal (bug lama:
@@ -677,9 +588,7 @@ function lihatDetail(id){
             var dokumenHtml = '';
             kunciTerurut.forEach(function(kunci){
                 var files = res.dokumen[kunci] && res.dokumen[kunci].files ? res.dokumen[kunci].files : [];
-                files.forEach(function(nama, i){
-                    dokumenHtml += '<a href="/storage/fileKpiIndividu/'+nama+'" target="_blank" class="block text-teal-700 hover:underline">'+labelKunciPenilaian(kunci)+' — file '+(i+1)+'</a>';
-                });
+                if(files.length){ dokumenHtml += '<div class="mb-2"><div class="text-xs text-slate-500 mb-1">'+labelKunciPenilaian(kunci)+'</div>'+pakTombolEvidence(files)+'</div>'; }
             });
             if(!dokumenHtml){ dokumenHtml = '<span class="text-slate-400">Belum ada dokumen diunggah</span>'; }
 
@@ -705,60 +614,39 @@ function lihatDetail(id){
         });
 }
 
+/** Isi semua field form dari data KPI berdasarkan atribut name; dropdown ikut disinkronkan. */
+function isiFormKpi(k){
+    var form = document.getElementById('formIsiKpi');
+    form.reset();
+    Array.prototype.forEach.call(form.elements, function(el){
+        if(!el.name){ return; }
+        el.value = k && k[el.name] != null ? k[el.name] : '';
+        if(el.tagName === 'SELECT'){
+            // nilai lama yang sudah tidak ada di pilihan (Monthly/SISTEM) dibiarkan kosong, jangan diganti diam-diam
+            if(el.selectedIndex < 0 && !(k && k[el.name])){ el.selectedIndex = 0; }
+            pakDropdownSync(el.id);
+        }
+    });
+}
+
 function bukaIsiKpi(k){
     document.getElementById('pesanIsiKpi').innerHTML = '';
-    document.getElementById('formIsiKpi').reset();
-    pakDropdownSync('f_tipe_kpi');
-    pakDropdownSync('f_tipe_validitas');
-    pakDropdownSync('f_frekuensi');
     document.getElementById('judulModalIsiKpi').textContent = k ? 'Edit KPI' : 'Tambah KPI Baru';
+    isiFormKpi(null);
     if(k){
-        document.getElementById('kpi_id').value = k.id;
-        document.getElementById('f_nama').value = k.nama;
-        document.getElementById('f_tipe_kpi').value = k.tipe_kpi;
-        pakDropdownSync('f_tipe_kpi');
-        document.getElementById('f_bobot').value = k.bobot;
+        // detail lengkap diambil terpisah -- data daftar tidak membawa semua kolom
         fetch(ROUTE.showBase + '/' + k.id + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
             .then(r => r.json())
             .then(res => {
-                if(res.pesan === 'berhasil'){
-                    document.getElementById('f_definisi').value = res.kpi.definisi || '';
-                    document.getElementById('f_tujuan_kpi').value = res.kpi.tujuan_kpi || '';
-                    document.getElementById('f_tipe_validitas').value = res.kpi.tipe_validitas || '';
-                    pakDropdownSync('f_tipe_validitas');
-                    document.getElementById('f_frekuensi').value = res.kpi.frekuensi || 'Quarterly';
-                    pakDropdownSync('f_frekuensi');
-                    document.getElementById('f_formula_penilaian').value = res.kpi.formula_penilaian || '';
-                    document.getElementById('f_kriteria_skor_4').value = res.kpi.kriteria_skor_4 || '';
-                    document.getElementById('f_kriteria_skor_3').value = res.kpi.kriteria_skor_3 || '';
-                    document.getElementById('f_kriteria_skor_2').value = res.kpi.kriteria_skor_2 || '';
-                    document.getElementById('f_kriteria_skor_1').value = res.kpi.kriteria_skor_1 || '';
-                }
+                if(res.pesan === 'berhasil'){ isiFormKpi(res.kpi); }
             });
-    }else{
-        document.getElementById('kpi_id').value = '';
-        document.getElementById('f_frekuensi').value = 'Quarterly';
-        pakDropdownSync('f_frekuensi');
     }
     pakModalOpen('modalIsiKpi');
 }
 
 function simpanKpi(btnEl){
     kosongkanPesan('pesanIsiKpi');
-    var body = new URLSearchParams();
-    body.append('id', document.getElementById('kpi_id').value);
-    body.append('nama', document.getElementById('f_nama').value);
-    body.append('definisi', document.getElementById('f_definisi').value);
-    body.append('tujuan_kpi', document.getElementById('f_tujuan_kpi').value);
-    body.append('tipe_kpi', document.getElementById('f_tipe_kpi').value);
-    body.append('bobot', document.getElementById('f_bobot').value);
-    body.append('tipe_validitas', document.getElementById('f_tipe_validitas').value);
-    body.append('frekuensi', document.getElementById('f_frekuensi').value);
-    body.append('formula_penilaian', document.getElementById('f_formula_penilaian').value);
-    body.append('kriteria_skor_4', document.getElementById('f_kriteria_skor_4').value);
-    body.append('kriteria_skor_3', document.getElementById('f_kriteria_skor_3').value);
-    body.append('kriteria_skor_2', document.getElementById('f_kriteria_skor_2').value);
-    body.append('kriteria_skor_1', document.getElementById('f_kriteria_skor_1').value);
+    var body = new URLSearchParams(new FormData(document.getElementById('formIsiKpi')));
     body.append('periode', PERIODE_AKTIF);
 
     tanganiResponse(

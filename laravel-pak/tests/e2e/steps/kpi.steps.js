@@ -102,15 +102,15 @@ when('atasan 1 membuka tab Persetujuan Target KPI', async ({ page }) => {
 });
 
 when('atasan 1 menyetujui KPI tersebut', async ({ page }) => {
-  await page.locator('#isiApprovePanel').getByRole('button', { name: 'Approve' }).first().click();
-  await page.click('#modalApprove button:has-text("Approve")');
+  await page.locator('#isiApprovePanel').getByRole('button', { name: /Tinjau/ }).first().click();
+  await page.click('#modalReview button:has-text("Approve")');
 });
 
 when('atasan 1 menolak KPI tersebut dengan alasan {string}', async ({ page }, alasan) => {
   await bukaPanelApproveKaryawan(page, nikKaryawanAktif);
-  await page.locator('#isiApprovePanel').getByRole('button', { name: 'Tolak' }).first().click();
-  await page.fill('#reject_catatan', alasan);
-  await page.click('#modalReject button:has-text("Tolak")');
+  await page.locator('#isiApprovePanel').getByRole('button', { name: /Tinjau/ }).first().click();
+  await page.fill('#review_catatan', alasan);
+  await page.click('#modalReview button:has-text("Tolak")');
 });
 
 // ---------------------------------------------------------------------------
@@ -198,9 +198,6 @@ when('karyawan mengupload capaian kuartal {string} sebesar {string} persen', asy
   await bukaKpiIndividu(page);
   await kartuKpiUjiAktif(page).locator('[title="Input Capaian"]').click();
   await page.selectOption('#upload_kuartal', { value: kuartal });
-  // KPI seed pakai frekuensi 'Monthly' -- form upload wajib pilih minimal 1 checkbox bulan
-  // (renderPilihanBulan(), muncul begitu kuartal dipilih), gak cuma isi kuartal & persentase.
-  await page.locator('#pilihanBulan .chk-bulan').first().check();
   await page.fill('#persentase_capaian_input', persen);
 });
 
@@ -221,7 +218,7 @@ then('capaian tersimpan dengan status penilaian {string}', async ({ page }, stat
 // ---------------------------------------------------------------------------
 // 6. Atasan 1 menilai capaian -- resources/views/atasan/kpi/index.blade.php, tab
 //    "Daftar Rekan" -> tombol "Menilai" pada kartu karyawan -> panel #panelNilai ->
-//    tombol "Acc" per-kuartal -> modal #modalNilai (bukaNilai/konfirmasiNilai).
+//    tombol "Approve" per-kuartal -> modal #modalNilai (bukaNilai/konfirmasiNilai).
 // ---------------------------------------------------------------------------
 
 when('atasan 1 membuka daftar penilaian karyawan', async ({ page }) => {
@@ -232,9 +229,9 @@ when('atasan 1 membuka daftar penilaian karyawan', async ({ page }) => {
 });
 
 when('atasan 1 memberi skor {string} untuk capaian tersebut', async ({ page }, skor) => {
-  await page.locator('#isiNilaiPanel').getByRole('button', { name: 'Acc' }).first().click();
+  await page.locator('#isiNilaiPanel').getByRole('button', { name: 'Approve' }).first().click();
   await page.click(`#pilihanSkorFinal [data-skor="${skor}"]`);
-  await page.click('#modalNilai button:has-text("Acc")');
+  await page.click('#modalNilai button:has-text("Approve")');
 });
 
 when('atasan 1 mengembalikan capaian tersebut dengan catatan {string}', async ({ page }, catatan) => {
@@ -451,13 +448,13 @@ when('atasan 1 menilai capaian KPI rantai penuh dengan skor {string}', async ({ 
   await kartu.getByRole('button', { name: /^Menilai/ }).click();
   await page.waitForSelector('#isiNilaiPanel', { state: 'visible' });
   const baris = page.locator('#isiNilaiPanel', { hasText: namaKpiRantaiPenuh });
-  await baris.getByRole('button', { name: 'Acc' }).click();
+  await baris.getByRole('button', { name: 'Approve' }).click();
   await page.waitForSelector('#modalNilai.modal', { state: 'visible' });
   await page.click(`#pilihanSkorFinal [data-skor="${skor}"]`);
-  await page.click('#modalNilai button:has-text("Acc")');
-  // Tunggu tombol "Acc" hilang dari baris ini (diganti info skor final) -- konfirmasi submit
+  await page.click('#modalNilai button:has-text("Approve")');
+  // Tunggu tombol "Approve" hilang dari baris ini (diganti info skor final) -- konfirmasi submit
   // beneran ke-apply sebelum lanjut step berikutnya (atasan 2 approve).
-  await expect(baris.getByRole('button', { name: 'Acc' })).not.toBeVisible({ timeout: 10000 });
+  await expect(baris.getByRole('button', { name: 'Approve' })).not.toBeVisible({ timeout: 10000 });
 });
 
 when('atasan 2 approve capaian KPI rantai penuh', async ({ page }) => {

@@ -60,6 +60,7 @@ function loadSoal(){
             Object.keys(res.data).forEach(function(kategori){
                 res.data[kategori].forEach(function(soal){
                     soal.kategori = kategori;
+                    acak(soal.opsi);
                     daftarSoal.push(soal);
                 });
             });
@@ -120,6 +121,26 @@ function renderHeader(){
         '<p class="text-xs text-slate-500 mt-2">' + terjawab + ' dari ' + total + ' soal terjawab</p>';
 }
 
+/* Seperti sistem lama: pilihan berupa kalimat pendek berhuruf A-F sesuai urutan tampil (diacak
+   sekali tiap halaman dibuka), penjelasan panjangnya baru muncul saat diklik. */
+var penjelasanTerbuka = new Set();
+
+function hurufOpsi(soal, opsiId){
+    return 'ABCDEF'.charAt(soal.opsi.findIndex(function(o){ return o.id === opsiId; }));
+}
+
+function acak(daftar){
+    for(var i = daftar.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1)), t = daftar[i];
+        daftar[i] = daftar[j]; daftar[j] = t;
+    }
+}
+
+function bukaPenjelasan(opsiId){
+    if(penjelasanTerbuka.has(opsiId)){ penjelasanTerbuka.delete(opsiId); } else { penjelasanTerbuka.add(opsiId); }
+    renderSoal();
+}
+
 function renderSoal(){
     var soal = daftarSoal[langkahAktif];
     var html = '<div class="py-2">' +
@@ -130,12 +151,22 @@ function renderSoal(){
     html += '<div class="space-y-2.5">';
     soal.opsi.forEach(function(o){
         var terpilih = soal.jawaban_terpilih === o.id;
-        html += '<button type="button" class="wizard-opsi' + (terpilih ? ' terpilih' : '') + '"' +
-            (sudahFinal ? ' disabled' : '') +
-            ' onclick="pilihJawaban(' + soal.soal_soft_comp_id + ',' + o.id + ')">' +
-            '<span class="wizard-opsi-bobot">' + o.bobot + '</span>' +
-            '<span class="text-sm text-slate-700">' + escapeHtml(o.jawaban) + '</span>' +
-        '</button>';
+        var terbuka = penjelasanTerbuka.has(o.id);
+        html += '<div>' +
+            '<button type="button" class="wizard-opsi' + (terpilih ? ' terpilih' : '') + '"' +
+                (sudahFinal ? ' disabled' : '') +
+                ' onclick="pilihJawaban(' + soal.soal_soft_comp_id + ',' + o.id + ')">' +
+                '<span class="wizard-opsi-bobot">' + hurufOpsi(soal, o.id) + '</span>' +
+                '<span class="text-sm text-slate-700">' + escapeHtml(o.jawaban) + '</span>' +
+            '</button>';
+        if(o.keterangan){
+            html += '<button type="button" class="text-sm text-teal-700 hover:underline mt-1 ml-1" aria-expanded="' + terbuka + '" onclick="bukaPenjelasan(' + o.id + ')">' +
+                (terbuka ? 'Tutup penjelasan' : 'Lihat penjelasan') + '</button>';
+            if(terbuka){
+                html += '<div class="text-sm text-slate-700 whitespace-pre-line bg-amber-50 border border-amber-200 rounded-lg p-3 mt-1">' + escapeHtml(o.keterangan) + '</div>';
+            }
+        }
+        html += '</div>';
     });
     html += '</div></div>';
     document.getElementById('wizardSoal').innerHTML = html;
@@ -152,7 +183,7 @@ function renderReview(){
                 '<span class="block text-sm font-medium text-slate-800 truncate">' + escapeHtml(s.kompetensi) + '</span>' +
             '</span>' +
             (opsi
-                ? '<span class="badge-success shrink-0">Bobot ' + opsi.bobot + '</span>'
+                ? '<span class="badge-success shrink-0">Jawaban ' + hurufOpsi(s, opsi.id) + '</span>'
                 : '<span class="badge-warning shrink-0">Belum dijawab</span>') +
         '</button>';
     });
@@ -199,7 +230,10 @@ function lompatKe(i){
 function pilihJawaban(soalId, jawabanId){
     kosongkanPesan('pesanHalaman');
     var soal = daftarSoal.find(function(s){ return s.soal_soft_comp_id === soalId; });
-    if(soal) soal.jawaban_terpilih = jawabanId; // optimistic, biar klik terasa instan
+    var sebelumnya = soal ? soal.jawaban_terpilih : null;
+    // tandai terpilih SEKARANG, jangan tunggu server -- kalau gagal disimpan, dikembalikan lagi
+    if(soal) soal.jawaban_terpilih = jawabanId;
+    render();
 
     var body = new URLSearchParams();
     body.append('soal_soft_comp_id', soalId);
@@ -212,7 +246,8 @@ function pilihJawaban(soalId, jawabanId){
             body: body
         }),
         'pesanHalaman',
-        function(res){ render(); }
+        function(){},
+        function(){ if(soal){ soal.jawaban_terpilih = sebelumnya; render(); } }
     );
 }
 

@@ -61,7 +61,7 @@ class AtasanKpiController extends Controller
 
         $data = KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)
-            ->whereIn('status_approval', ['menunggu_atasan_2', 'menunggu_admin', 'aktif', 'ditolak'])
+            ->whereIn('status_approval', ['menunggu_atasan_2', 'menunggu_admin', 'aktif', 'ditolak', 'revisi'])
             ->orderByDesc('updated_at')
             ->get()
             ->map(fn (KpiIndividu $kpi) => $this->formatKpi($kpi, $pegawaiByNik));
@@ -117,6 +117,7 @@ class AtasanKpiController extends Controller
     {
         $validated = $request->validate([
             'catatan_penolakan' => ['required', 'string', 'max:1000'],
+            'jenis' => ['nullable', 'in:revisi,tolak'],
         ]);
 
         if (! $this->bolehDiproses($request, $kpi)) {
@@ -127,9 +128,11 @@ class AtasanKpiController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
         }
 
-        DB::transaction(function () use ($kpi, $request, $validated) {
+        $revisi = ($validated['jenis'] ?? 'tolak') === 'revisi';
+
+        DB::transaction(function () use ($kpi, $request, $validated, $revisi) {
             $kpi->update([
-                'status_approval' => 'ditolak',
+                'status_approval' => $revisi ? 'revisi' : 'ditolak',
                 'catatan_penolakan' => $validated['catatan_penolakan'],
                 'ditolak_oleh' => $request->user()->nik,
             ]);
@@ -137,7 +140,7 @@ class AtasanKpiController extends Controller
             KpiRiwayatApproval::create([
                 'kpi_individu_id' => $kpi->id,
                 'fase' => 'target_kpi',
-                'aksi' => 'reject',
+                'aksi' => $revisi ? 'kembalikan' : 'reject',
                 'tingkat' => 'atasan_1',
                 'oleh' => $request->user()->nik,
                 'catatan' => $validated['catatan_penolakan'],
@@ -188,6 +191,10 @@ class AtasanKpiController extends Controller
             'definisi' => $kpi->definisi,
             'tujuan_kpi' => $kpi->tujuan_kpi,
             'formula_penilaian' => $kpi->formula_penilaian,
+            ...$kpi->only([
+                'kriteria_penilaian', 'satuan', 'data_konsolidasi', 'data_producer', 'frekuensi', 'tipe_validitas',
+                'kriteria_skor_4', 'kriteria_skor_3', 'kriteria_skor_2', 'kriteria_skor_1',
+            ]),
             'status_approval' => $kpi->status_approval,
             'skor_atasan' => $kpi->skor_atasan,
             'skor_atasan_2' => $kpi->skor_atasan_2,

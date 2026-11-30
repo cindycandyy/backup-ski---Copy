@@ -63,7 +63,7 @@ Route::middleware('auth')->group(function () {
     // mencabut kemampuan isi KPI sendiri sbg karyawan (kasus Widodo Heru Sulistyo: begitu
     // akses-nya naik ke 'atasan' krn di-assign jadi atasan orang lain, dia malah kena 403
     // di sini kalau daftar role tidak ikut memasukkan 'atasan').
-    Route::middleware('role:user,atasan,admin', 'throttle:30,1')->prefix('kpi-individu')->name('kpi.')->group(function () {
+    Route::middleware('role:user,atasan,admin', 'throttle:90,1,kpi-sendiri')->prefix('kpi-individu')->name('kpi.')->group(function () {
         Route::get('/', [KpiIndividuController::class, 'index'])->name('index');
         Route::get('/data', [KpiIndividuController::class, 'data'])->name('data');
         Route::get('/{kpi}', [KpiIndividuController::class, 'show'])->name('show');
@@ -306,6 +306,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [LaporanKpiIndividuController::class, 'index'])->name('index');
         Route::get('/data', [LaporanKpiIndividuController::class, 'data'])->name('data');
         Route::get('/detail', [LaporanKpiIndividuController::class, 'detail'])->name('detail');
+        Route::get('/kpi/{kpi}', [LaporanKpiIndividuController::class, 'lihatKpi'])->name('lihat-kpi');
         Route::get('/kpi-wajib', [LaporanKpiIndividuController::class, 'kpiWajib'])->name('kpi-wajib');
         Route::get('/export/pdf', [LaporanKpiIndividuController::class, 'exportPdf'])->name('export.pdf');
         Route::get('/export/excel', [LaporanKpiIndividuController::class, 'exportExcel'])->name('export.excel');
@@ -323,10 +324,11 @@ Route::middleware('auth')->group(function () {
     // Admin: gate akhir approval KPI Individu (setelah disetujui atasan). Per-orang, bukan per-KPI.
     // Limit GET (baca/polling) dipisah dari POST (mutasi) -- keduanya berbagi kuota kalau
     // digabung dalam 1 middleware instance, bikin aktivitas baca normal bisa kena limit mutasi.
-    Route::middleware('role:admin', 'throttle:120,1')->prefix('kpi-approval')->name('kpi-approval.')->group(function () {
+    Route::middleware('role:admin', 'throttle:120,1,baca')->prefix('kpi-approval')->name('kpi-approval.')->group(function () {
         Route::get('/pending', [KpiApprovalController::class, 'dataPending'])->name('pending');
     });
-    Route::middleware('role:admin', 'throttle:30,1')->prefix('kpi-approval')->name('kpi-approval.')->group(function () {
+    Route::middleware('role:admin', 'throttle:30,1,tulis')->prefix('kpi-approval')->name('kpi-approval.')->group(function () {
+        Route::post('/kpi/{kpi}/revisi', [KpiApprovalController::class, 'revisi'])->name('revisi');
         Route::post('/{nik}/approve', [KpiApprovalController::class, 'approve'])->name('approve');
         Route::post('/{nik}/reject', [KpiApprovalController::class, 'reject'])->name('reject');
     });
@@ -340,50 +342,51 @@ Route::middleware('auth')->group(function () {
     // Dashboard Atasan: approve/reject usulan KPI karyawan bawahan + skor 1-4.
     // Limit GET (baca/polling) dipisah dari POST (mutasi) -- keduanya berbagi kuota kalau
     // digabung dalam 1 middleware instance, bikin aktivitas baca normal bisa kena limit mutasi.
-    Route::middleware('role:atasan,admin', 'throttle:120,1')->prefix('atasan/kpi')->name('atasan.kpi.')->group(function () {
+    Route::middleware('role:atasan,admin', 'throttle:120,1,baca')->prefix('atasan/kpi')->name('atasan.kpi.')->group(function () {
         Route::get('/', [AtasanKpiController::class, 'index'])->name('index');
         Route::get('/pending', [AtasanKpiController::class, 'dataPending'])->name('pending');
         Route::get('/riwayat', [AtasanKpiController::class, 'dataRiwayat'])->name('riwayat');
         Route::get('/rekap-karyawan', [AtasanKpiController::class, 'dataRekapKaryawan'])->name('rekap');
     });
-    Route::middleware('role:atasan,admin', 'throttle:30,1')->prefix('atasan/kpi')->name('atasan.kpi.')->group(function () {
+    Route::middleware('role:atasan,admin', 'throttle:30,1,tulis')->prefix('atasan/kpi')->name('atasan.kpi.')->group(function () {
         Route::post('/{kpi}/approve', [AtasanKpiController::class, 'approve'])->name('approve');
         Route::post('/{kpi}/reject', [AtasanKpiController::class, 'reject'])->name('reject');
     });
 
     // Atasan dari atasan (C): gate ke-2 approval target KPI, setelah disetujui atasan langsung (B). Per-orang, bukan per-KPI.
-    Route::middleware('role:atasan,admin', 'throttle:120,1')->prefix('atasan/kpi-persetujuan')->name('atasan.kpi-persetujuan.')->group(function () {
+    Route::middleware('role:atasan,admin', 'throttle:120,1,baca')->prefix('atasan/kpi-persetujuan')->name('atasan.kpi-persetujuan.')->group(function () {
         Route::get('/pending', [AtasanKpiApprovalController::class, 'dataPendingAtasan2'])->name('pending');
     });
-    Route::middleware('role:atasan,admin', 'throttle:30,1')->prefix('atasan/kpi-persetujuan')->name('atasan.kpi-persetujuan.')->group(function () {
+    Route::middleware('role:atasan,admin', 'throttle:30,1,tulis')->prefix('atasan/kpi-persetujuan')->name('atasan.kpi-persetujuan.')->group(function () {
+        Route::post('/kpi/{kpi}/revisi', [AtasanKpiApprovalController::class, 'revisiKpi'])->name('revisi');
         Route::post('/{nik}/approve', [AtasanKpiApprovalController::class, 'approveAtasan2'])->name('approve');
         Route::post('/{nik}/reject', [AtasanKpiApprovalController::class, 'rejectAtasan2'])->name('reject');
     });
 
     // Atasan langsung (B): menilai capaian kuartal karyawan (evidence + klaim skor -> acc/kembalikan).
-    Route::middleware('role:atasan,admin', 'throttle:120,1')->prefix('atasan/penilaian')->name('atasan.penilaian.')->group(function () {
+    Route::middleware('role:atasan,admin', 'throttle:120,1,baca')->prefix('atasan/penilaian')->name('atasan.penilaian.')->group(function () {
         Route::get('/karyawan', [PenilaianCapaianController::class, 'dataKaryawan'])->name('karyawan');
         Route::get('/karyawan/{nik}', [PenilaianCapaianController::class, 'dataCapaianKaryawan'])->name('karyawan.data');
     });
-    Route::middleware('role:atasan,admin', 'throttle:30,1')->prefix('atasan/penilaian')->name('atasan.penilaian.')->group(function () {
+    Route::middleware('role:atasan,admin', 'throttle:30,1,tulis')->prefix('atasan/penilaian')->name('atasan.penilaian.')->group(function () {
         Route::post('/{capaian}/nilai', [PenilaianCapaianController::class, 'nilai'])->name('nilai');
         Route::post('/{capaian}/kembalikan', [PenilaianCapaianController::class, 'kembalikan'])->name('kembalikan');
     });
 
     // Atasan dari atasan (C): approve/kembalikan hasil penilaian B.
-    Route::middleware('role:atasan,admin', 'throttle:120,1')->prefix('atasan/penilaian-approval')->name('atasan.penilaian-approval.')->group(function () {
+    Route::middleware('role:atasan,admin', 'throttle:120,1,baca')->prefix('atasan/penilaian-approval')->name('atasan.penilaian-approval.')->group(function () {
         Route::get('/pending', [PenilaianCapaianApprovalController::class, 'dataPendingAtasan2'])->name('pending');
     });
-    Route::middleware('role:atasan,admin', 'throttle:30,1')->prefix('atasan/penilaian-approval')->name('atasan.penilaian-approval.')->group(function () {
+    Route::middleware('role:atasan,admin', 'throttle:30,1,tulis')->prefix('atasan/penilaian-approval')->name('atasan.penilaian-approval.')->group(function () {
         Route::post('/{capaian}/approve', [PenilaianCapaianApprovalController::class, 'approveAtasan2'])->name('approve');
         Route::post('/{capaian}/kembalikan', [PenilaianCapaianApprovalController::class, 'kembalikanAtasan2'])->name('kembalikan');
     });
 
     // Admin: gate akhir rantai penilaian capaian.
-    Route::middleware('role:admin', 'throttle:120,1')->prefix('penilaian-capaian-approval')->name('penilaian-capaian-approval.')->group(function () {
+    Route::middleware('role:admin', 'throttle:120,1,baca')->prefix('penilaian-capaian-approval')->name('penilaian-capaian-approval.')->group(function () {
         Route::get('/pending', [PenilaianCapaianApprovalController::class, 'dataPendingAdmin'])->name('pending');
     });
-    Route::middleware('role:admin', 'throttle:30,1')->prefix('penilaian-capaian-approval')->name('penilaian-capaian-approval.')->group(function () {
+    Route::middleware('role:admin', 'throttle:30,1,tulis')->prefix('penilaian-capaian-approval')->name('penilaian-capaian-approval.')->group(function () {
         Route::post('/{capaian}/approve', [PenilaianCapaianApprovalController::class, 'approveAdmin'])->name('approve');
         Route::post('/{capaian}/kembalikan', [PenilaianCapaianApprovalController::class, 'kembalikanAdmin'])->name('kembalikan');
     });

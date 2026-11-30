@@ -53,8 +53,12 @@ class KpiRiwayatController extends Controller
             return true;
         }
 
-        return AtasanKaryawan::where('atasan_nik', $request->user()->nik)
-            ->where('karyawan_nik', $karyawanNik)
+        $nik = $request->user()->nik;
+        $atasan1 = AtasanKaryawan::where('karyawan_nik', $karyawanNik)->where('periode', $periode)->pluck('atasan_nik');
+
+        // atasan langsung, atau atasannya atasan (Atasan 2 juga memutuskan, jadi perlu melihat jejaknya)
+        return $atasan1->contains($nik) || AtasanKaryawan::where('atasan_nik', $nik)
+            ->whereIn('karyawan_nik', $atasan1)
             ->where('periode', $periode)
             ->exists();
     }

@@ -124,6 +124,13 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            // Bukan error tak terduga -- biarkan Laravel balas 422/401 dengan pesan aslinya.
+            if ($e instanceof \Illuminate\Validation\ValidationException
+                || $e instanceof \Illuminate\Auth\AuthenticationException
+                || $e instanceof \Illuminate\Http\Exceptions\HttpResponseException) {
+                return null;
+            }
+
             return response()->json([
                 'pesan' => 'gagal',
                 'error' => 'Terjadi kesalahan pada sistem. Silakan coba lagi atau hubungi admin.',

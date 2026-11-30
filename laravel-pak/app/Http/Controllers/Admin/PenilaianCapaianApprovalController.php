@@ -242,6 +242,7 @@ class PenilaianCapaianApprovalController extends Controller
 
                 return [
                     'id' => $c->id,
+                    'kpi_individu_id' => $kpi->id,
                     'kuartal' => $c->kuartal,
                     'tahun' => $c->tahun,
                     'karyawan_nik' => $kpi->karyawan_id,

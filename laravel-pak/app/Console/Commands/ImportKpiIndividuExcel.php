@@ -80,7 +80,7 @@ class ImportKpiIndividuExcel extends Command
 
     private const MAPPING_FREKUENSI = [
         'TAHUNAN' => 'Yearly',
-        'BULANAN' => 'Monthly',
+        'BULANAN' => 'Quarterly',
         'TRIWULANAN' => 'Quarterly',
         'SEMESTERAN' => 'Semesteran',
     ];
@@ -446,7 +446,7 @@ class ImportKpiIndividuExcel extends Command
 
         // Beberapa baris punya frekuensi gabungan spt "Bulanan/Sesuai Audit" atau
         // "Bulanan / Sesuai Jadwal Rapat" -- dikonfirmasi user: kata pertama ("Bulanan")
-        // dipakai sbg basis (Monthly), sisanya cuma keterangan kapan persisnya dlm bulan itu,
+        // dipakai sbg basis (Quarterly), sisanya cuma keterangan kapan persisnya dlm bulan itu,
         // disimpan di formula_penilaian supaya info tidak hilang begitu saja.
         $frekuensiKataPertama = trim(explode('/', $frekuensiExcel)[0]);
         $frekuensi = self::MAPPING_FREKUENSI[$frekuensiExcel] ?? self::MAPPING_FREKUENSI[$frekuensiKataPertama] ?? null;
@@ -460,8 +460,8 @@ class ImportKpiIndividuExcel extends Command
         // lainnya sama sekali (spt parseBarisKpiFlat()) -- bobotnya nyata & harus tetap
         // terhitung ke total, bukan didiamkan hilang krn baris di-skip.
         if ($frekuensi === null && $bobot > 0) {
-            $frekuensi = 'Monthly';
-            $catatanFrekuensi = 'Frekuensi belum ditentukan HR, default Monthly. Detail KPI ini juga belum lengkap di Excel sumber.';
+            $frekuensi = 'Quarterly';
+            $catatanFrekuensi = 'Frekuensi belum ditentukan HR, default Quarterly. Detail KPI ini juga belum lengkap di Excel sumber.';
         } elseif ($frekuensi === null) {
             return [
                 'no_urut' => $noUrut,
@@ -527,8 +527,8 @@ class ImportKpiIndividuExcel extends Command
         // lainnya sama sekali -- bobotnya nyata & harus tetap terhitung ke total, bukan
         // didiamkan hilang krn baris di-skip (sama spt parseBarisKpi()/parseBarisKpiFlat()).
         if ($frekuensi === null && $bobot > 0) {
-            $frekuensi = 'Monthly';
-            $catatanFrekuensi = 'Frekuensi belum ditentukan HR, default Monthly. Detail KPI ini juga belum lengkap di Excel sumber.';
+            $frekuensi = 'Quarterly';
+            $catatanFrekuensi = 'Frekuensi belum ditentukan HR, default Quarterly. Detail KPI ini juga belum lengkap di Excel sumber.';
         } elseif ($frekuensi === null) {
             return [
                 'no_urut' => $noUrut,
@@ -608,10 +608,10 @@ class ImportKpiIndividuExcel extends Command
         // Kadang HR nulis nama+bobot tapi belum sempat isi detail (definisi/formula/frekuensi)
         // sama sekali -- beda dari baris judul kelompok tanpa bobot sendiri (yg memang harus
         // di-skip). Baris berbobot ttp diimport (bobotnya nyata & harus terhitung ke total 100%)
-        // dgn frekuensi default Monthly, ditandai jelas di formula_penilaian.
+        // dgn frekuensi default Quarterly, ditandai jelas di formula_penilaian.
         if ($frekuensi === null && $bobot > 0) {
-            $frekuensi = 'Monthly';
-            $catatanFrekuensi = 'Frekuensi belum ditentukan HR, default Monthly. Detail KPI ini juga belum lengkap di Excel sumber.';
+            $frekuensi = 'Quarterly';
+            $catatanFrekuensi = 'Frekuensi belum ditentukan HR, default Quarterly. Detail KPI ini juga belum lengkap di Excel sumber.';
         } elseif ($frekuensi === null) {
             return [
                 'no_urut' => $noUrut,

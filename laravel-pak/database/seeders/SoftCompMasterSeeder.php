@@ -70,6 +70,9 @@ class SoftCompMasterSeeder extends Seeder
 
     public function run(): void
     {
+        // penjelasan panjang (indikator perilaku) per pilihan
+        $panjang = json_decode(file_get_contents(__DIR__.'/data/soft_comp_jawaban_panjang.json'), true);
+
         $urutanKategori = ['Kompetensi Inti' => 1, 'Kompetensi Peran' => 2, 'Kompetensi Pendukung' => 3];
         $soalTersimpan = [];
 
@@ -93,7 +96,7 @@ class SoftCompMasterSeeder extends Seeder
                 foreach (self::OPSI_JAWABAN as $bobot => $teks) {
                     JawabanSoftComp::updateOrCreate(
                         ['soal_soft_comp_id' => $soal->id, 'bobot' => $bobot],
-                        ['jawaban' => $teks, 'nourut' => 6 - $bobot]
+                        ['jawaban' => $teks, 'keterangan' => $panjang[$kompetensi][$bobot] ?? null, 'nourut' => 6 - $bobot]
                     );
                 }
             }

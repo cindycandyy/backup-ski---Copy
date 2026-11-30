@@ -40,10 +40,21 @@ class StandarSoftCompController extends Controller
         ]);
     }
 
+    private const MAKS_BARIS_PDF = 1300;
+
     public function exportPdf(Request $request): Response
     {
         $data = $this->rows($request->query('departemen_id'));
         $departemen = $this->namaDepartemen($request->query('departemen_id'));
+
+        // ponytail: dompdf kehabisan memori pada ribuan baris (3.500 baris > 1GB). Batas ini
+        // cukup utk departemen terbesar; semua departemen sekaligus lewat Export Excel.
+        if (count($data) > self::MAKS_BARIS_PDF) {
+            // teks biasa: halaman error bawaan tidak menampilkan pesannya saat debug mati
+            return response('Data terlalu banyak untuk PDF. Pilih satu departemen dulu, atau pakai Export Excel.', 422, ['Content-Type' => 'text/plain; charset=utf-8']);
+        }
+        ini_set('memory_limit', '512M');
+        set_time_limit(180);
 
         return Pdf::loadView('soft-comp.standar.pdf', compact('data', 'departemen'))
             ->download('standar-kkj.pdf');

@@ -141,6 +141,7 @@ class PenilaianSoftCompController extends Controller
                         'opsi' => $soal->jawaban->map(fn (JawabanSoftComp $j) => [
                             'id' => $j->id,
                             'jawaban' => $j->jawaban,
+                            'keterangan' => $j->keterangan,
                             'bobot' => $j->bobot,
                         ]),
                         'jawaban_terpilih' => $jawabanTersimpan->get($soal->id),

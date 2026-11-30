@@ -91,27 +91,20 @@
 
         <div x-show="tab === 'riwayat'" x-cloak>
             <div id="kontrolRiwayat"></div>
-            <div class="overflow-x-auto">
-            <table class="table-modern">
-                <thead><tr><th>Karyawan</th><th>KPI</th><th>Status</th><th>Catatan</th></tr></thead>
-                <tbody id="bodyRiwayat"></tbody>
-            </table>
-            </div>
+            <div id="bodyRiwayat"></div>
             <div id="navRiwayat"></div>
         </div>
     </div>
 </div>
 
 <!-- Panel: KPI karyawan terpilih -- tampil sesuai tombol yg diklik dari kartu (Approve atau Menilai), tanpa tab. Tutup panel & klik tombol lain dr kartu utk ganti konteks. -->
-<div class="bg-white rounded-2xl border border-slate-200 shadow-md mt-6" id="panelKaryawan" style="display:none;">
-    <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200">
+<div class="mt-4 border-t border-slate-200" id="panelKaryawan" style="display:none;">
+    <div class="flex items-center justify-between pt-3 pb-2">
         <div>
-            <span class="font-semibold text-slate-900" id="judulPanelKaryawan">Detail Karyawan</span>
-            <span class="text-sm text-muted ml-2" id="labelKonteksPanel"></span>
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500" id="labelKonteksPanel"></span>
         </div>
-        <button type="button" class="btn-secondary btn-sm" onclick="tutupPanelKaryawan();">Tutup</button>
     </div>
-    <div class="p-5">
+    <div>
         <div id="panelApprove">
             <div id="pesanApprovePanel" class="mb-3"></div>
             <div id="isiApprovePanel"><p class="text-muted">Memuat...</p></div>
@@ -124,44 +117,51 @@
     </div>
 </div>
 
-<!-- Modal Approve target KPI (input skor 1-4) -->
-<div class="modal" id="modalApprove" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
-  <div class="modal-dialog">
+<!-- Pop up review target KPI (reviewer 1): baca isinya dulu, tombol keputusan ada di paling bawah -->
+<div class="modal" id="modalReview" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+  <div class="modal-dialog modal-lg">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
-        <h5 class="modal-title !font-semibold !text-slate-900">Approve Usulan KPI</h5>
+        <h5 class="modal-title !font-semibold !text-slate-900">Tinjau Usulan KPI</h5>
         <button type="button" class="btn-close" @click="open = false"></button>
       </div>
-      <div class="modal-body !p-5">
-        <input type="hidden" id="approve_kpi_id" value="">
-        <p class="text-sm text-slate-600">Setujui usulan target KPI ini? Karyawan akan lanjut ke tahap persetujuan berikutnya.</p>
-        <div id="pesanApprove" class="mt-3"></div>
-      </div>
-      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
-        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-success" onclick="konfirmasiApprove(this);">Approve</button>
+      <div class="modal-body !p-5" id="badanReview" style="max-height:calc(100vh - 200px);overflow-y:auto;">
+        <input type="hidden" id="review_kpi_id" value="">
+        <div id="isiReview"></div>
+        <div class="mt-6 pt-5 border-t border-slate-200">
+            <label class="form-label" for="review_catatan">Catatan <span class="text-slate-400 font-normal">(wajib untuk Revisi dan Tolak)</span></label>
+            <textarea class="form-input" id="review_catatan" rows="3" placeholder="Jelaskan apa yang perlu diperbaiki atau alasan ditolak"></textarea>
+            <div id="pesanReview" class="mt-3"></div>
+            <div class="flex flex-wrap justify-end gap-2 mt-4">
+                <button type="button" class="btn-danger" onclick="putuskanReview('tolak', this);">Tolak</button>
+                <button type="button" class="btn-secondary !border-amber-400 !text-amber-700" onclick="putuskanReview('revisi', this);">Revisi</button>
+                <button type="button" class="btn-success" onclick="putuskanReview('approve', this);">Approve</button>
+            </div>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- Modal Reject target KPI (skor + catatan) -->
-<div class="modal" id="modalReject" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+<!-- Modal revisi 1 KPI (reviewer 2) -->
+<div class="modal" id="modalRevisi2" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
   <div class="modal-dialog">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
-        <h5 class="modal-title !font-semibold !text-slate-900">Tolak Usulan KPI</h5>
+        <h5 class="modal-title !font-semibold !text-slate-900">Minta Revisi KPI</h5>
         <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5">
-        <input type="hidden" id="reject_kpi_id" value="">
-        <label class="form-label">Catatan Penolakan</label>
-        <textarea class="form-input" id="reject_catatan" rows="3" placeholder="Jelaskan alasan penolakan supaya karyawan bisa revisi" required></textarea>
-        <div id="pesanReject" class="mt-3"></div>
+        <input type="hidden" id="revisi2_id" value="">
+        <p class="text-sm font-semibold text-slate-900" id="revisi2_nama"></p>
+        <p class="text-sm text-slate-600 mt-1">Hanya KPI ini yang dikembalikan ke karyawan. KPI lainnya tetap bisa di-approve.</p>
+        <label class="form-label mt-3" for="revisi2_catatan">Apa yang perlu diperbaiki? (wajib)</label>
+        <textarea class="form-input" id="revisi2_catatan" rows="3"></textarea>
+        <div id="pesanRevisi2" class="mt-3"></div>
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-danger" onclick="konfirmasiReject(this);">Tolak</button>
+        <button type="button" class="btn-success" onclick="konfirmasiRevisi2(this);">Kirim Revisi</button>
       </div>
     </div>
   </div>
@@ -236,7 +236,7 @@
   </div>
 </div>
 
-<!-- Modal Nilai Capaian (acc dgn skor final sendiri) -->
+<!-- Modal Nilai Capaian (approve dgn skor final sendiri) -->
 <div class="modal" id="modalNilai" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
   <div class="modal-dialog">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
@@ -259,7 +259,7 @@
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-success" onclick="konfirmasiNilai(this);">Acc</button>
+        <button type="button" class="btn-success" onclick="konfirmasiNilai(this);">Approve</button>
       </div>
     </div>
   </div>
@@ -346,6 +346,7 @@ function badgeStatus(status){
         menunggu_admin: ['badge-info', 'Menunggu Admin'],
         aktif: ['badge-success', 'Disetujui'],
         ditolak: ['badge-danger', 'Ditolak'],
+        revisi: ['badge-warning', 'Perlu Revisi'],
         draft: ['badge-secondary', 'Draft'],
     };
     var b = peta[status] || ['badge-secondary', status];
@@ -502,19 +503,36 @@ const tabelKaryawan = pakTabel({
     baris: function(k){
         var kartu = document.createElement('div');
         var adaPending = k.jumlah_pending_approve > 0 || k.jumlah_pending_nilai > 0;
-        kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3 border-l-4 ' + (adaPending ? 'border-l-amber-400' : 'border-l-transparent') + ' flex items-center justify-between gap-3';
+        kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
+        kartu.setAttribute('data-nik', k.nik);
         var tombolApprove = k.jumlah_pending_approve > 0
             ? '<button type="button" class="btn-primary btn-sm w-28 flex items-center justify-center gap-1.5" onclick="bukaPanelKaryawan(\''+k.nik+'\', \''+escapeHtml(k.nama)+'\', \'approve\');">Approve <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-white/25 text-xs font-semibold">'+k.jumlah_pending_approve+'</span></button>'
-            : '<button type="button" class="btn-secondary btn-sm w-28" disabled title="Tidak ada usulan KPI yang menunggu approval">Approve</button>';
+            : '';
         var tombolNilai = k.jumlah_pending_nilai > 0
             ? '<button type="button" class="btn-teal-soft btn-sm w-28 flex items-center justify-center gap-1.5" onclick="bukaPanelKaryawan(\''+k.nik+'\', \''+escapeHtml(k.nama)+'\', \'nilai\');">Menilai <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-teal-700/15 text-xs font-semibold">'+k.jumlah_pending_nilai+'</span></button>'
-            : '<button type="button" class="btn-secondary btn-sm w-28" disabled title="Tidak ada capaian yang menunggu penilaian">Menilai</button>';
+            : '';
         kartu.innerHTML =
-            '<div>' +
-                '<strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
-                '<div class="text-sm text-muted mt-0.5">'+escapeHtml(k.nik)+' &middot; '+escapeHtml(k.jabatan||'-')+' &middot; '+escapeHtml(k.departemen||'-')+'</div>' +
-            '</div>' +
-            '<div class="flex gap-2 shrink-0">'+tombolApprove+tombolNilai+'</div>';
+            '<div class="flex flex-wrap items-center justify-between gap-3">' +
+                '<button type="button" class="flex items-center gap-3 text-left min-w-0 flex-1" aria-expanded="false" data-buka>' +
+                    '<span class="text-slate-400 transition-transform inline-block" data-panah>&#9656;</span>' +
+                    '<span class="min-w-0">' +
+                        '<strong class="block text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
+                        '<span class="block text-sm text-muted mt-0.5">'+escapeHtml(k.nik)+' &middot; '+escapeHtml(k.jabatan||'-')+' &middot; '+escapeHtml(k.departemen||'-')+'</span>' +
+                    '</span>' +
+                '</button>' +
+                '<div class="flex gap-2 shrink-0">'+tombolApprove+tombolNilai+'</div>' +
+            '</div>';
+        var buka = kartu.querySelector('[data-buka]');
+        buka.disabled = !adaPending;
+        buka.addEventListener('click', function(){
+            if(nikAktif === k.nik){ tutupPanelKaryawan(); return; }
+            bukaPanelKaryawan(k.nik, k.nama, k.jumlah_pending_approve > 0 ? 'approve' : 'nilai');
+        });
+        // daftar digambar ulang (setelah keputusan/cari/ganti halaman) -- dropdown yang terbuka ikut dipasang lagi
+        if(nikAktif === k.nik){
+            kartu.appendChild(panelKaryawan);
+            tandaiKartu(kartu, true);
+        }
         return kartu;
     },
 });
@@ -527,26 +545,51 @@ function loadKaryawan(){
         });
 }
 
+var panelKaryawan = document.getElementById('panelKaryawan');
+var rumahPanel = panelKaryawan.parentNode;
+
+// Kalau kartu pemilik dropdown hilang dari daftar, panelnya dikembalikan (tersembunyi) ke tempat asal.
+new MutationObserver(function(){
+    if(!panelKaryawan.isConnected){
+        panelKaryawan.style.display = 'none';
+        rumahPanel.appendChild(panelKaryawan);
+        nikAktif = null;
+    }
+}).observe(document.getElementById('isiKaryawan'), { childList: true, subtree: true });
+
+function tandaiKartu(kartu, terbuka){
+    kartu.querySelector('[data-panah]').style.transform = terbuka ? 'rotate(90deg)' : '';
+    kartu.querySelector('[data-buka]').setAttribute('aria-expanded', terbuka ? 'true' : 'false');
+}
+
 function bukaPanelKaryawan(nik, nama, subtabAwal){
+    tutupPanelKaryawan();
+    var kartu = document.querySelector('#isiKaryawan [data-nik="'+CSS.escape(nik)+'"]');
+    if(!kartu) return;
     nikAktif = nik;
-    document.getElementById('panelKaryawan').style.display = '';
-    document.getElementById('judulPanelKaryawan').textContent = nama + ' (' + nik + ')';
+    kartu.appendChild(panelKaryawan);
+    tandaiKartu(kartu, true);
+    panelKaryawan.style.display = '';
 
     var isApprove = subtabAwal === 'approve';
-    document.getElementById('labelKonteksPanel').innerHTML = '&middot; ' + (isApprove ? 'Approve Target KPI' : 'Menilai Capaian');
+    document.getElementById('labelKonteksPanel').textContent = isApprove ? 'Usulan target KPI' : 'Menilai capaian';
     document.getElementById('panelApprove').style.display = isApprove ? '' : 'none';
     document.getElementById('panelNilai').style.display = isApprove ? 'none' : '';
+    document.getElementById(isApprove ? 'isiApprovePanel' : 'isiNilaiPanel').innerHTML = '<p class="text-muted">Memuat...</p>';
 
     if(isApprove){ loadApprovePanel(); } else { loadNilaiPanel(); }
-    document.getElementById('panelKaryawan').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function tutupPanelKaryawan(){
-    document.getElementById('panelKaryawan').style.display = 'none';
+    var kartu = panelKaryawan.closest('[data-nik]');
+    if(kartu){ tandaiKartu(kartu, false); }
+    panelKaryawan.style.display = 'none';
     nikAktif = null;
 }
 
 /* ---------------- Panel Karyawan / Approve Target KPI ---------------- */
+
+var usulanTarget = {};
 
 function loadApprovePanel(){
     if(!nikAktif) return;
@@ -554,78 +597,82 @@ function loadApprovePanel(){
         .then(r => r.json())
         .then(res => {
             var data = res.pesan === 'berhasil' ? res.data : [];
+            usulanTarget = {};
             if(data.length === 0){
                 document.getElementById('isiApprovePanel').innerHTML = '<p class="text-muted">Tidak ada usulan KPI yang menunggu approval untuk karyawan ini.</p>';
                 return;
             }
-            var html = '';
+            var html = '<div class="divide-y divide-slate-100">';
             data.forEach(function(k){
-                html += '<div class="border border-slate-200 rounded-lg p-4 mb-3">';
-                html += '<div class="flex items-start justify-between gap-3">';
-                html += '<div>';
-                html += '<strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>';
-                html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(k.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>';
-                if(k.definisi){ html += '<div class="text-sm text-muted mt-0.5">Definisi : '+escapeHtml(k.definisi)+'</div>'; }
+                usulanTarget[k.id] = k;
+                var rincian = [];
+                if(parseFloat(k.bobot) > 0){ rincian.push('Bobot ' + parseFloat(k.bobot).toFixed(0) + '%'); }
+                if(k.target){ rincian.push('Target ' + escapeHtml(k.target)); }
+                html += '<div class="flex flex-wrap items-center justify-between gap-3 py-3 pl-7">';
+                html += '<div class="min-w-0 flex-1">';
+                html += '<div class="text-sm font-semibold text-slate-900">'+escapeHtml(k.nama)+'</div>';
+                html += '<div class="text-sm text-muted mt-0.5">'+rincian.join(' &middot; ')+'</div>';
                 html += '</div>';
-                html += '<div class="flex gap-2 shrink-0">';
-                html += '<button type="button" class="btn-success btn-sm" onclick="bukaApprove('+k.id+');">Approve</button>';
-                html += '<button type="button" class="btn-danger btn-sm" onclick="bukaReject('+k.id+');">Tolak</button>';
+                html += '<button type="button" class="btn-secondary btn-sm shrink-0" onclick="bukaReview('+k.id+');">Tinjau</button>';
                 html += '</div>';
-                html += '</div></div>';
             });
-            document.getElementById('isiApprovePanel').innerHTML = html;
+            document.getElementById('isiApprovePanel').innerHTML = html + '</div>';
         });
 }
 
-function bukaApprove(id){
-    document.getElementById('approve_kpi_id').value = id;
-    document.getElementById('pesanApprove').innerHTML = '';
-    pakModalOpen('modalApprove');
+function bukaReview(id){
+    var k = usulanTarget[id];
+    if(!k) return;
+    // urutan mengikuti formulir KPI Excel
+    var isian = [
+        ['Karyawan', k.karyawan_nama + ' (' + k.karyawan_nik + ')'], ['Nama KPI', k.nama], ['Tipe KPI', k.tipe_kpi],
+        ['Definisi', k.definisi], ['Tujuan KPI', k.tujuan_kpi], ['Formulasi', k.formula_penilaian],
+        ['Kriteria Penilaian', k.kriteria_penilaian],
+        ['Skor 4', k.kriteria_skor_4], ['Skor 3', k.kriteria_skor_3], ['Skor 2', k.kriteria_skor_2], ['Skor 1', k.kriteria_skor_1],
+        ['Satuan', k.satuan], ['Bobot', parseFloat(k.bobot) + '%'], ['Polaritas', k.polaritas], ['Periode Penilaian', k.frekuensi],
+        ['Data Konsolidasi', k.data_konsolidasi], ['Data Producer', k.data_producer], ['Target', k.target],
+        ['Tipe Validitas', k.tipe_validitas],
+    ];
+    document.getElementById('isiReview').innerHTML = isian.map(function(b){
+        var nilai = b[1] ? escapeHtml(String(b[1])) : '<span class="text-slate-400">Belum diisi</span>';
+        return '<div class="flex flex-col sm:flex-row gap-0.5 sm:gap-3 py-2.5 border-b border-slate-100 last:border-0">' +
+            '<div class="sm:w-40 shrink-0 text-xs font-semibold text-slate-500 uppercase tracking-wide">'+b[0]+'</div>' +
+            '<div class="min-w-0 flex-1 text-sm text-slate-800 whitespace-pre-line">'+nilai+'</div></div>';
+    }).join('');
+    document.getElementById('review_kpi_id').value = id;
+    document.getElementById('review_catatan').value = '';
+    document.getElementById('pesanReview').innerHTML = '';
+    pakModalOpen('modalReview');
+    // selalu mulai dari atas, spy isinya terbaca dulu sebelum sampai ke tombol keputusan
+    requestAnimationFrame(function(){ document.getElementById('badanReview').scrollTop = 0; });
 }
 
-function konfirmasiApprove(btnEl){
-    kosongkanPesan('pesanApprove');
-    var id = document.getElementById('approve_kpi_id').value;
-
-    tanganiResponse(
-        fetch(ROUTE.approveBase + '/' + id + '/approve', {
-            method: 'POST',
-            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
-        }),
-        'pesanApprove',
-        function(res){
-            pakModalClose('modalApprove');
-            loadApprovePanel();
-            loadRiwayat();
-        },
-        undefined,
-        btnEl
-    );
-}
-
-function bukaReject(id){
-    document.getElementById('reject_kpi_id').value = id;
-    document.getElementById('reject_catatan').value = '';
-    document.getElementById('pesanReject').innerHTML = '';
-    pakModalOpen('modalReject');
-}
-
-function konfirmasiReject(btnEl){
-    kosongkanPesan('pesanReject');
-    var id = document.getElementById('reject_kpi_id').value;
+function putuskanReview(keputusan, btnEl){
+    kosongkanPesan('pesanReview');
+    var id = document.getElementById('review_kpi_id').value;
+    var catatan = document.getElementById('review_catatan').value.trim();
     var body = new URLSearchParams();
-    body.append('catatan_penolakan', document.getElementById('reject_catatan').value);
+    if(keputusan !== 'approve'){
+        if(!catatan){
+            tampilkanError('pesanReview', 'Isi catatan dulu untuk ' + (keputusan === 'revisi' ? 'meminta revisi.' : 'menolak.'));
+            document.getElementById('badanReview').scrollTop = document.getElementById('badanReview').scrollHeight;
+            return;
+        }
+        body.append('jenis', keputusan);
+        body.append('catatan_penolakan', catatan);
+    }
 
     tanganiResponse(
-        fetch(ROUTE.approveBase + '/' + id + '/reject', {
+        fetch(ROUTE.approveBase + '/' + id + (keputusan === 'approve' ? '/approve' : '/reject'), {
             method: 'POST',
             headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
             body: body
         }),
-        'pesanReject',
+        'pesanReview',
         function(res){
-            pakModalClose('modalReject');
+            pakModalClose('modalReview');
             loadApprovePanel();
+            loadKaryawan();
             loadRiwayat();
         },
         undefined,
@@ -677,20 +724,12 @@ function loadNilaiPanel(){
                     } else {
                         html += '<div class="text-sm text-slate-600 mt-1">Persentase capaian (klaim karyawan): <strong>'+parseFloat(c.persentase_capaian).toFixed(2)+'%</strong> ('+labelBucketProgres(c.klaim_skor)+')</div>';
                         if(c.catatan_karyawan){ html += '<div class="text-sm text-muted mt-1">Catatan karyawan: '+escapeHtml(c.catatan_karyawan)+'</div>'; }
-                        if(c.dokumen && c.dokumen.length > 0){
-                            html += '<div class="text-sm mt-1 flex flex-wrap gap-x-3 gap-y-1">';
-                            c.dokumen.forEach(function(nama, i){
-                                html += '<a href="/storage/fileKpiIndividu/'+nama+'" target="_blank" class="text-teal-700 hover:underline">Bukti '+(i+1)+'</a>';
-                            });
-                            html += '</div>';
-                        } else {
-                            html += '<div class="text-sm text-muted mt-1">Tidak ada dokumen bukti diunggah.</div>';
-                        }
+                        html += '<div class="mt-2">'+pakTombolEvidence(c.dokumen)+'</div>';
                         if(c.skor_final){ html += '<div class="text-sm text-slate-600 mt-1">Skor final: <strong>'+c.skor_final+' / 4</strong></div>'; }
                         if(c.catatan_pengembalian){ html += '<div class="text-sm text-rose-600 mt-1">Catatan pengembalian: '+escapeHtml(c.catatan_pengembalian)+'</div>'; }
                         if(c.status_penilaian === 'menunggu_atasan_1'){
                             html += '<div class="flex gap-2 mt-2">';
-                            html += '<button type="button" class="btn-success btn-sm" data-kriteria=\''+escapeHtml(JSON.stringify({4: kpi.kriteria_skor_4, 3: kpi.kriteria_skor_3, 2: kpi.kriteria_skor_2, 1: kpi.kriteria_skor_1}))+'\' onclick="bukaNilai('+c.id+', \''+escapeHtml(kpi.nama)+'\', \''+q+'\', '+c.persentase_capaian+', this);">Acc</button>';
+                            html += '<button type="button" class="btn-success btn-sm" data-kriteria=\''+escapeHtml(JSON.stringify({4: kpi.kriteria_skor_4, 3: kpi.kriteria_skor_3, 2: kpi.kriteria_skor_2, 1: kpi.kriteria_skor_1}))+'\' onclick="bukaNilai('+c.id+', \''+escapeHtml(kpi.nama)+'\', \''+q+'\', '+c.persentase_capaian+', this);">Approve</button>';
                             html += '<button type="button" class="btn-danger btn-sm" onclick="bukaKembalikan('+c.id+', \'nilai\');">Kembalikan</button>';
                             html += '</div>';
                         }
@@ -814,22 +853,14 @@ const tabelPersetujuan = pakTabel({
     navigasi: 'navPersetujuan',
     kosong: 'Tidak ada penilaian yang menunggu persetujuan Anda.',
     kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
-    baris: function(c){
+    baris: pakKartuKaryawan(function(c){
         var kartu = document.createElement('div');
-        kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
+        kartu.className = 'py-3 pl-7';
         var selisih = kelasSelisihKlaim(c.klaim_skor, c.skor_final);
         var klaimHtml = 'Klaim karyawan: <strong>'+labelBucketProgres(c.klaim_skor)+'</strong> &middot; Skor final dari Reviewer 1: <strong>'+(c.skor_final ?? '-')+' / 4</strong>';
         var klaimBaris = selisih.signifikan
             ? '<div class="text-sm mt-1 pl-5 bg-amber-50 border-l-2 border-amber-400 rounded px-2 py-1">&#9888; Selisih besar dengan klaim karyawan: '+klaimHtml+'</div>'
             : '<div class="text-sm text-slate-600 mt-1 pl-5">'+klaimHtml+'</div>';
-        var dokumenHtml = '';
-        if(c.dokumen && c.dokumen.length > 0){
-            dokumenHtml = '<div class="text-sm flex flex-wrap gap-x-3 gap-y-1">' +
-                c.dokumen.map(function(nama, i){
-                    return '<a href="/storage/fileKpiIndividu/'+nama+'" target="_blank" class="text-teal-700 hover:underline">Bukti '+(i+1)+'</a>';
-                }).join('') +
-                '</div>';
-        }
         kartu.innerHTML =
             '<div class="flex items-start justify-between gap-3">' +
                 '<div class="min-w-0 flex-1 cursor-pointer" onclick="toggleDetailCapaian('+c.id+');">' +
@@ -837,9 +868,9 @@ const tabelPersetujuan = pakTabel({
                         '<span class="text-slate-400 transition-transform inline-block" id="panah-capaian-'+c.id+'">&#9656;</span>' +
                         '<strong class="text-slate-900">'+escapeHtml(c.kpi_nama)+'</strong>, '+c.kuartal +
                     '</div>' +
-                    '<div class="text-sm text-muted mt-0.5 pl-5">'+escapeHtml(c.karyawan_nama)+' ('+escapeHtml(c.karyawan_nik)+')</div>' +
                     klaimBaris +
                     '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib)+renderAvgLabel(c.achievement)+'</div>' +
+                    '<div class="pl-5 mt-2">'+pakTombolEvidence(c.dokumen)+'</div>' +
                 '</div>' +
                 '<div class="flex gap-2 shrink-0">' +
                     '<button type="button" class="btn-success btn-sm" onclick="bukaApproveCapaian('+c.id+');">Approve</button>' +
@@ -848,11 +879,10 @@ const tabelPersetujuan = pakTabel({
             '</div>' +
             '<div class="hidden mt-3 pl-5 pt-3 border-t border-slate-100 text-sm space-y-2" id="detail-capaian-'+c.id+'">' +
                 (c.catatan_karyawan ? '<div class="text-sm text-muted">Penjelasan evidence karyawan: '+escapeHtml(c.catatan_karyawan)+'</div>' : '') +
-                dokumenHtml +
                 '<div class="text-xs text-teal-700 cursor-pointer hover:underline" onclick="bukaRiwayat(\'capaian\', '+c.id+');">Lihat riwayat keputusan</div>' +
             '</div>';
         return kartu;
-    },
+    }),
 });
 
 function loadPersetujuan(){
@@ -863,7 +893,7 @@ function loadPersetujuan(){
             persetujuanData = data;
             document.getElementById('badgeJumlahPersetujuan').textContent = data.length;
             document.getElementById('tabPersetujuanTim').style.display = data.length > 0 ? '' : 'none';
-            tabelPersetujuan.set(data);
+            tabelPersetujuan.set(pakKelompokKaryawan(data));
         });
 }
 
@@ -922,6 +952,7 @@ const tabelPersetujuanTargetKpi = pakTabel({
                 (kpi.definisi ? '<div class="text-xs text-muted mt-0.5">Definisi : '+escapeHtml(kpi.definisi)+'</div>' : '') +
                 '<div class="text-xs text-slate-600 mt-0.5">Skor dari Reviewer 1 : <strong>'+(kpi.skor_atasan ?? '-')+' / 4</strong></div>' +
                 '<div class="text-xs text-teal-700 mt-0.5 cursor-pointer hover:underline" onclick="event.stopPropagation(); bukaRiwayat(\'target-kpi\', '+kpi.id+');">Lihat riwayat keputusan</div>' +
+                '<button type="button" class="btn-secondary btn-sm mt-2 !border-amber-400 !text-amber-700" onclick="bukaRevisi2('+kpi.id+');">Revisi</button>' +
             '</div>';
         }).join('');
         kartu.innerHTML =
@@ -934,11 +965,11 @@ const tabelPersetujuanTargetKpi = pakTabel({
                     '<div class="text-sm text-muted mt-0.5 pl-5">'+escapeHtml(k.karyawan_nik)+' &middot; '+k.jumlah_kpi+' KPI menunggu persetujuan</div>' +
                 '</div>' +
                 '<div class="flex gap-2 shrink-0">' +
-                    '<button type="button" class="btn-success btn-sm" onclick="bukaApprove2(\''+k.karyawan_nik+'\');">Approve</button>' +
+                    '<button type="button" class="btn-success btn-sm" onclick="bukaApprove2(\''+k.karyawan_nik+'\');">Approve '+k.jumlah_kpi+' KPI</button>' +
                     '<button type="button" class="btn-danger btn-sm" onclick="bukaReject2(\''+k.karyawan_nik+'\');">Tolak</button>' +
                 '</div>' +
             '</div>' +
-            '<div class="hidden mt-3 pl-5 pt-3 border-t border-slate-100 text-sm space-y-2" id="detail-persetujuan-target-'+k.karyawan_nik+'">' +
+            '<div class="hidden mt-4 pl-7 pt-3 border-t border-slate-200 text-sm space-y-3" id="detail-persetujuan-target-'+k.karyawan_nik+'">' +
                 detailHtml +
             '</div>';
         return kartu;
@@ -953,7 +984,9 @@ function loadPersetujuanTargetKpi(){
             persetujuanTargetKpiData = data;
             document.getElementById('badgeJumlahPersetujuanTargetKpi').textContent = data.length;
             document.getElementById('tabPersetujuanTargetKpi').style.display = data.length > 0 ? '' : 'none';
+            var terbuka = Array.prototype.map.call(document.querySelectorAll('[id^="detail-persetujuan-target-"]:not(.hidden)'), function(e){ return e.id.replace('detail-persetujuan-target-', ''); });
             tabelPersetujuanTargetKpi.set(data);
+            terbuka.forEach(toggleDetailPersetujuanTargetKpi);
         });
 }
 
@@ -964,6 +997,37 @@ function toggleDetailPersetujuanTargetKpi(nik){
     var terbuka = !detail.classList.contains('hidden');
     detail.classList.toggle('hidden', terbuka);
     panah.style.transform = terbuka ? '' : 'rotate(90deg)';
+}
+
+function bukaRevisi2(id){
+    var nama = '';
+    persetujuanTargetKpiData.forEach(function(k){ k.kpi_list.forEach(function(kpi){ if(kpi.id === id){ nama = kpi.nama; } }); });
+    document.getElementById('revisi2_id').value = id;
+    document.getElementById('revisi2_nama').textContent = nama;
+    document.getElementById('revisi2_catatan').value = '';
+    document.getElementById('pesanRevisi2').innerHTML = '';
+    pakModalOpen('modalRevisi2');
+}
+
+function konfirmasiRevisi2(btnEl){
+    kosongkanPesan('pesanRevisi2');
+    var body = new URLSearchParams();
+    body.append('catatan', document.getElementById('revisi2_catatan').value.trim());
+
+    tanganiResponse(
+        fetch(ROUTE.persetujuanTargetKpiBase + '/kpi/' + document.getElementById('revisi2_id').value + '/revisi', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanRevisi2',
+        function(){
+            pakModalClose('modalRevisi2');
+            loadPersetujuanTargetKpi();
+        },
+        undefined,
+        btnEl
+    );
 }
 
 function bukaApprove2(nik){
@@ -1069,18 +1133,39 @@ const tabelRiwayat = pakTabel({
     body: 'bodyRiwayat',
     kontrol: 'kontrolRiwayat',
     navigasi: 'navRiwayat',
-    kolom: 4,
     kosong: 'Belum ada riwayat',
-    baris: function(k){
-        var tr = document.createElement('tr');
-        tr.innerHTML =
-            '<td>'+escapeHtml(k.karyawan_nama)+' ('+escapeHtml(k.karyawan_nik)+')</td>' +
-            '<td>'+escapeHtml(k.nama)+'</td>' +
-            '<td>'+badgeStatus(k.status_approval)+'</td>' +
-            '<td>'+escapeHtml(k.catatan_penolakan || '-')+'</td>';
-        return tr;
+    kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
+    // satu baris = satu karyawan; <details> bawaan browser jadi dropdown-nya
+    baris: function(g){
+        var el = document.createElement('details');
+        el.className = 'group border border-slate-200 rounded-lg mb-3';
+        el.innerHTML =
+            '<summary class="flex items-center gap-3 p-4 cursor-pointer list-none">' +
+                '<span class="text-slate-400 transition-transform group-open:rotate-90">&#9656;</span>' +
+                '<span class="min-w-0 flex-1"><strong class="text-slate-900">'+escapeHtml(g.nama)+'</strong> <span class="text-sm text-muted">'+escapeHtml(g.nik)+'</span></span>' +
+                '<span class="text-sm text-muted shrink-0">'+g.kpi.length+' KPI</span>' +
+            '</summary>' +
+            '<ol class="list-decimal pl-14 pr-4 pb-3 divide-y divide-slate-100 text-sm text-slate-800">' +
+                g.kpi.map(function(k){
+                    return '<li class="py-2.5">' +
+                        '<div class="flex flex-wrap items-start justify-between gap-2"><span class="min-w-0 flex-1">'+escapeHtml(k.nama)+'</span>'+badgeStatus(k.status_approval)+'</div>' +
+                        (k.catatan_penolakan ? '<div class="text-xs text-muted mt-1">Catatan: '+escapeHtml(k.catatan_penolakan)+'</div>' : '') +
+                    '</li>';
+                }).join('') +
+            '</ol>';
+        return el;
     },
 });
+
+function kelompokkanPerKaryawan(daftar){
+    var peta = {};
+    daftar.forEach(function(k){
+        var g = peta[k.karyawan_nik] || (peta[k.karyawan_nik] = { nik: k.karyawan_nik, nama: k.karyawan_nama, teks: k.karyawan_nama+' '+k.karyawan_nik, kpi: [] });
+        g.kpi.push(k);
+        g.teks += ' ' + k.nama; // kotak "Cari" hanya membaca teks di level baris
+    });
+    return Object.values(peta).sort(function(a, b){ return a.nama.localeCompare(b.nama); });
+}
 
 var dataRiwayatSemua = [];
 
@@ -1111,6 +1196,7 @@ function sisipkanFilterRiwayat(){
                 '<option value="menunggu_admin">Menunggu Admin</option>' +
                 '<option value="aktif">Disetujui</option>' +
                 '<option value="ditolak">Ditolak</option>' +
+                '<option value="revisi">Perlu Revisi</option>' +
             '</select>' +
             '<button type="button" class="form-select w-36 !py-1 !text-xs flex items-center justify-between" @click="toggle()"><span :class="{ \'form-select-placeholder\': !label }" x-text="label || placeholder"></span></button>' +
             '<ul class="dropdown-panel" x-show="open" x-transition x-cloak><template x-for="opt in options" :key="opt.value"><li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li></template></ul>' +
@@ -1151,7 +1237,7 @@ function terapkanFilterRiwayat(){
         return (!nik || k.karyawan_nik === nik) && (!status || k.status_approval === status);
     });
 
-    tabelRiwayat.set(hasil);
+    tabelRiwayat.set(kelompokkanPerKaryawan(hasil));
 }
 
 function loadRiwayat(){
@@ -1159,7 +1245,7 @@ function loadRiwayat(){
         .then(r => r.json())
         .then(res => {
             dataRiwayatSemua = res.pesan === 'berhasil' ? res.data : [];
-            tabelRiwayat.set(dataRiwayatSemua);
+            tabelRiwayat.set(kelompokkanPerKaryawan(dataRiwayatSemua));
             sisipkanFilterRiwayat();
             isiOpsiKaryawanRiwayat(dataRiwayatSemua);
             terapkanFilterRiwayat();

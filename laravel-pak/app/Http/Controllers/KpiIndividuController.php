@@ -293,7 +293,7 @@ class KpiIndividuController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan milik Anda'], 404);
         }
 
-        if (! $isAdmin && ! in_array($kpi->status_approval, ['menunggu_atasan', 'ditolak'], true)) {
+        if (! $isAdmin && ! in_array($kpi->status_approval, ['menunggu_atasan', 'ditolak', 'revisi'], true)) {
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini sudah diproses atasan/admin, tidak bisa dihapus sendiri.'], 422);
         }
 

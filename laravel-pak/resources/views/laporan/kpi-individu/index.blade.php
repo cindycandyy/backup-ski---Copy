@@ -183,7 +183,7 @@
         <div id="kontrolRekap"></div>
         <div class="overflow-x-auto">
         <table class="table-modern">
-            <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Total Bobot</th><th>Total Pencapaian</th></tr></thead>
+            <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Total Bobot</th><th>Total Pencapaian</th><th>Penilaian</th></tr></thead>
             <tbody id="bodyRekap"></tbody>
         </table>
         </div>
@@ -227,81 +227,53 @@
       </div>
       <div class="modal-body !p-5">
         <form id="formIsiKpi">
-            <input type="hidden" id="kpi_id" name="id" value="">
-
-            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Informasi Dasar</div>
-            <div class="space-y-4">
-                <div>
-                    <label class="form-label">Nama KPI</label>
-                    <input class="form-input" id="f_nama" name="nama" type="text" placeholder="Contoh: Peningkatan Kualitas Layanan Unit Kerja" required>
-                </div>
-                <div class="grid grid-cols-2 gap-4">
-                    <div class="relative" x-data="pakDropdown('f_tipe_kpi', '-- Pilih Tipe KPI --')" @click.outside="open = false">
-                        <label class="form-label">Tipe KPI</label>
-                        <select class="sr-only" id="f_tipe_kpi" name="tipe_kpi" required>
-                            <option value="">-- Pilih Tipe KPI --</option>
-                            <option value="Teknis Unit Kerja">Teknis Unit Kerja</option>
-                            <option value="Teknis Individu">Teknis Individu</option>
-                            <option value="Kepemimpinan">Kepemimpinan</option>
-                        </select>
-                        <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
-                            <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
-                        </button>
-                        <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                            <li class="px-2 py-1.5" @click.stop><input type="text" x-model="cari" data-pak-dropdown-cari placeholder="Cari nama..." class="form-input !py-1 !text-sm" @keydown.stop></li>
-                            <template x-for="opt in opsiTersaring" :key="opt.value">
-                                <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                            </template>
-                        </ul>
-                    </div>
-                    <div>
-                        <label class="form-label">Bobot (%)</label>
-                        <input class="form-input" id="f_bobot" name="bobot" type="number" min="0" max="100" step="0.01" placeholder="Contoh: 25" required>
-                    </div>
-                </div>
-            </div>
-
-            <hr class="my-5 border-slate-200">
-
-            <div class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">Detail &amp; Formula Penilaian</div>
-            <div class="space-y-4">
-                <div>
-                    <label class="form-label">Definisi</label>
-                    <textarea class="form-input" id="f_definisi" name="definisi" rows="2" placeholder="Jelaskan secara singkat apa yang diukur oleh KPI ini"></textarea>
-                </div>
-                <div>
-                    <label class="form-label">Tujuan KPI</label>
-                    <textarea class="form-input" id="f_tujuan_kpi" name="tujuan_kpi" rows="2" placeholder="Hasil apa yang ingin dicapai dengan KPI ini"></textarea>
-                </div>
-                <div class="relative" x-data="pakDropdown('f_tipe_validitas', '-- Pilih Tipe Validitas --')" @click.outside="open = false">
-                    <label class="form-label">Tipe Validitas</label>
-                    <select class="sr-only" id="f_tipe_validitas" name="tipe_validitas" required>
-                        <option value="">-- Pilih Tipe Validitas --</option>
-                        <option value="ACTIVITY">ACTIVITY — dinilai dari aktivitas yang dilakukan</option>
-                        <option value="DOKUMEN">DOKUMEN — dinilai dari dokumen bukti pendukung</option>
-                        <option value="SISTEM">SISTEM — dinilai otomatis dari data sistem</option>
-                    </select>
-                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
-                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
-                    </button>
-                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                        <li class="px-2 py-1.5" @click.stop><input type="text" x-model="cari" data-pak-dropdown-cari placeholder="Cari nama..." class="form-input !py-1 !text-sm" @keydown.stop></li>
-                        <template x-for="opt in opsiTersaring" :key="opt.value">
-                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                        </template>
-                    </ul>
-                </div>
-                <div>
-                    <label class="form-label">Formula Penilaian</label>
-                    <textarea class="form-input" id="f_formula_penilaian" name="formula_penilaian" rows="2" placeholder="Cara menghitung capaian, mis. Rata-rata skor survei per kuartal"></textarea>
-                </div>
-            </div>
+            @include('kpi._form-kpi')
         </form>
         <div id="pesanIsiKpi" class="mt-4"></div>
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
         <button type="button" class="btn-success" onclick="simpanKpi();">Simpan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal revisi 1 KPI (approval admin) -->
+<div class="modal" id="modalRevisiKpi" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+  <div class="modal-dialog">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Minta Revisi KPI</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-5">
+        <input type="hidden" id="revisi_kpi_id" value="">
+        <p class="text-sm font-semibold text-slate-900" id="revisi_kpi_nama"></p>
+        <p class="text-sm text-slate-600 mt-1">Hanya KPI ini yang dikembalikan ke karyawan. KPI lainnya tetap bisa disetujui.</p>
+        <label class="form-label mt-3" for="revisi_kpi_catatan">Apa yang perlu diperbaiki? (wajib)</label>
+        <textarea class="form-input" id="revisi_kpi_catatan" rows="3"></textarea>
+        <div id="pesanRevisiKpi" class="mt-3"></div>
+      </div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
+        <button type="button" class="btn-success" onclick="konfirmasiRevisiKpi(this);">Kirim Revisi</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal lihat isi lengkap KPI -->
+<div class="modal" id="modalLihatKpi" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Isi Lengkap KPI</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-5" id="isiLihatKpi" style="max-height:calc(100vh - 220px);overflow-y:auto;"></div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" @click="open = false">Tutup</button>
       </div>
     </div>
   </div>
@@ -441,45 +413,132 @@ function escapeHtml(text){
 // karyawan & jumlah KPI tanpa fetch ulang, krn modal cuma butuh nik.
 var approvalData = [];
 
+/* Pop up isi lengkap 1 KPI (read-only), dipakai tab Target KPI & Capaian. */
+function lihatKpiLengkap(id){
+    var isi = document.getElementById('isiLihatKpi');
+    isi.innerHTML = '<p class="text-muted">Memuat...</p>';
+    pakModalOpen('modalLihatKpi');
+    var baris = function(label, nilai){
+        return '<div class="flex flex-col sm:flex-row gap-0.5 sm:gap-3 py-2.5 border-b border-slate-100">' +
+            '<div class="sm:w-40 shrink-0 text-xs font-semibold text-slate-500 uppercase tracking-wide">'+label+'</div>' +
+            '<div class="min-w-0 flex-1 text-sm text-slate-800 whitespace-pre-line">'+nilai+'</div></div>';
+    };
+    var teks = function(v){ return v === null || v === undefined || v === '' ? '<span class="text-slate-400">Belum diisi</span>' : escapeHtml(String(v)); };
+
+    fetch("{{ url('/laporan/kpi-individu/kpi') }}/" + id, { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => {
+            if(res.pesan !== 'berhasil'){ isi.innerHTML = '<p class="text-muted">Data tidak ditemukan.</p>'; return; }
+            var k = res.kpi;
+            var sudah = res.capaian.some(function(c){ return c.status === 'disetujui'; });
+            var html = baris('Penilaian', sudah ? '<span class="badge-success">Sudah dinilai</span>' : '<span class="badge-warning">Belum dinilai</span>') +
+                baris('Karyawan', teks(res.karyawan_nama + ' (' + k.karyawan_id + ')'));
+            [['Nama KPI','nama'], ['Tipe KPI','tipe_kpi'], ['Definisi','definisi'], ['Tujuan KPI','tujuan_kpi'], ['Formulasi','formula_penilaian'],
+             ['Kriteria Penilaian','kriteria_penilaian'], ['Skor 4','kriteria_skor_4'], ['Skor 3','kriteria_skor_3'], ['Skor 2','kriteria_skor_2'], ['Skor 1','kriteria_skor_1'],
+             ['Satuan','satuan'], ['Bobot (%)','bobot'], ['Polaritas','polaritas'], ['Periode Penilaian','frekuensi'], ['Data Konsolidasi','data_konsolidasi'],
+             ['Data Producer','data_producer'], ['Target','target'], ['Tipe Validitas','tipe_validitas']].forEach(function(f){
+                html += baris(f[0], teks(k[f[1]]));
+            });
+            res.capaian.forEach(function(c){
+                var bukti = pakTombolEvidence(c.dokumen);
+                html += baris('Capaian ' + c.kuartal, teks(c.persentase) + '% &middot; ' + (c.status === 'disetujui' ? 'Sudah dinilai' : 'Belum selesai dinilai') +
+                    ' &middot; Skor ' + (c.skor_final ?? '-') + ' / 4' + (c.catatan_karyawan ? '<br>' + escapeHtml(c.catatan_karyawan) : '') + (c.catatan_atasan_2 ? '<br>Catatan Atasan 2: ' + escapeHtml(c.catatan_atasan_2) : '') + bukti);
+            });
+            isi.innerHTML = html;
+        });
+}
+
+/* ---- Persetujuan: 1 kartu per karyawan, tombol "Buka" menampilkan tabel KPI-nya.
+   Ukuran huruf ikut halaman lain; tombol berlabel kata supaya jelas. ---- */
+var barisTerbuka = new Set();
+var BTN = 'btn-sm';
+
+function barisKaryawan(kunci, nama, nik, jumlah, kepala, isiBaris, tombolBawah){
+    var kartu = document.createElement('div');
+    kartu.className = 'border border-slate-200 rounded-lg mb-3 overflow-hidden';
+    kartu.innerHTML =
+        '<div class="flex flex-wrap items-center justify-between gap-3 p-4">' +
+            '<div class="min-w-0"><strong class="text-slate-900">'+escapeHtml(nama)+'</strong>' +
+                '<div class="text-sm text-muted mt-0.5">'+escapeHtml(nik)+' &middot; '+jumlah+' menunggu</div></div>' +
+            '<button type="button" class="btn-primary '+BTN+' w-20" data-buka></button>' +
+        '</div>' +
+        '<div class="border-t border-slate-200" data-isi>' +
+            '<div class="overflow-x-auto"><table class="table-modern w-full"><thead><tr>'+kepala.map(function(h){ return '<th>'+h+'</th>'; }).join('')+'</tr></thead>' +
+            '<tbody>'+isiBaris+'</tbody></table></div>' +
+            (tombolBawah ? '<div class="flex justify-end gap-3 p-4 border-t border-slate-200">'+tombolBawah+'</div>' : '') +
+        '</div>';
+    var tombol = kartu.querySelector('[data-buka]'), isi = kartu.querySelector('[data-isi]');
+    function atur(buka){
+        isi.classList.toggle('hidden', !buka);
+        tombol.textContent = buka ? 'Tutup' : 'Buka';
+        tombol.setAttribute('aria-expanded', buka ? 'true' : 'false');
+    }
+    atur(barisTerbuka.has(kunci));
+    tombol.addEventListener('click', function(){
+        var buka = isi.classList.contains('hidden');
+        if(buka){ barisTerbuka.add(kunci); expandedApproval.add(nik); } else { barisTerbuka.delete(kunci); }
+        atur(buka);
+    });
+    return kartu;
+}
+
+function bukaRevisiKpi(id){
+    var nama = '';
+    approvalData.forEach(function(k){ k.kpi_list.forEach(function(kpi){ if(kpi.id === id){ nama = kpi.nama; } }); });
+    document.getElementById('revisi_kpi_id').value = id;
+    document.getElementById('revisi_kpi_nama').textContent = nama;
+    document.getElementById('revisi_kpi_catatan').value = '';
+    document.getElementById('pesanRevisiKpi').innerHTML = '';
+    pakModalOpen('modalRevisiKpi');
+}
+
+function konfirmasiRevisiKpi(btnEl){
+    kosongkanPesan('pesanRevisiKpi');
+    var body = new URLSearchParams();
+    body.append('catatan', document.getElementById('revisi_kpi_catatan').value.trim());
+
+    tanganiResponse(
+        fetch(ROUTE.approvalBase + '/kpi/' + document.getElementById('revisi_kpi_id').value + '/revisi', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanRevisiKpi',
+        function(){
+            pakModalClose('modalRevisiKpi');
+            loadApproval();
+            loadRekap();
+        },
+        undefined,
+        btnEl
+    );
+}
+
 const tabelApproval = pakTabel({
     body: 'isiApproval',
     kontrol: 'kontrolApproval',
     navigasi: 'navApproval',
-    kosong: 'Tidak ada usulan KPI yang menunggu approval Anda.',
     kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
+    kosong: 'Tidak ada usulan KPI yang menunggu approval Anda.',
     baris: function(k){
-        var kartu = document.createElement('div');
-        kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
-        var detailHtml = k.kpi_list.map(function(kpi){
-            return '<div class="pb-2 border-b border-slate-100 last:border-0 last:pb-0">' +
-                '<strong class="text-slate-800">'+escapeHtml(kpi.nama)+'</strong>' +
-                '<div class="text-xs text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
-                (kpi.definisi ? '<div class="text-xs text-muted mt-0.5">Definisi : '+escapeHtml(kpi.definisi)+'</div>' : '') +
-                (kpi.tujuan_kpi ? '<div class="text-xs text-muted mt-0.5">Tujuan KPI : '+escapeHtml(kpi.tujuan_kpi)+'</div>' : '') +
-                (kpi.formula_penilaian ? '<div class="text-xs text-muted mt-0.5">Formula Penilaian : '+escapeHtml(kpi.formula_penilaian)+'</div>' : '') +
-                '<div class="text-xs text-slate-600 mt-1">Skor Atasan 1 : <strong>'+(kpi.skor_atasan ?? '-')+' / 4</strong> &middot; Skor Atasan 2 : <strong>'+(kpi.skor_atasan_2 ?? '-')+' / 4</strong></div>' +
-                (kpi.catatan_atasan_2 ? '<div class="text-xs text-teal-700 mt-0.5 bg-teal-50 rounded px-2 py-1">Catatan Atasan 2 : '+escapeHtml(kpi.catatan_atasan_2)+'</div>' : '') +
-                '<div class="text-xs text-teal-700 mt-0.5 cursor-pointer hover:underline" onclick="event.stopPropagation(); bukaRiwayat(\'target-kpi\', '+kpi.id+');">Lihat riwayat keputusan</div>' +
-                '</div>';
+        var isi = k.kpi_list.map(function(kpi, i){
+            return '<tr>' +
+                '<td>'+(i+1)+'</td>' +
+                '<td><div class="font-semibold text-slate-900">'+escapeHtml(kpi.nama)+'</div>' +
+                    (kpi.catatan_atasan_2 ? '<div class="text-sm text-slate-600 mt-1">Catatan Atasan 2: '+escapeHtml(kpi.catatan_atasan_2)+'</div>' : '') + '</td>' +
+                '<td>'+escapeHtml(kpi.target||'-')+'</td>' +
+                '<td>'+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : '-')+'</td>' +
+                '<td class="whitespace-nowrap text-right">' +
+                    '<button type="button" class="btn-secondary '+BTN+' mr-2" onclick="lihatKpiLengkap('+kpi.id+');">Lihat</button>' +
+                    '<button type="button" class="btn-secondary '+BTN+'" onclick="bukaRiwayat(\'target-kpi\', '+kpi.id+');">Riwayat</button>' +
+                    '<button type="button" class="btn-secondary '+BTN+' ml-2 !border-amber-400 !text-amber-700" onclick="bukaRevisiKpi('+kpi.id+');">Revisi</button>' +
+                '</td></tr>';
         }).join('');
-        kartu.innerHTML =
-            '<div class="flex items-start justify-between gap-3">' +
-                '<div class="min-w-0 flex-1 cursor-pointer" onclick="toggleDetailApproval(\''+k.karyawan_nik+'\');">' +
-                    '<div class="flex items-center gap-1.5">' +
-                        '<span class="text-slate-400 transition-transform inline-block" id="panah-approval-'+k.karyawan_nik+'">&#9656;</span>' +
-                        '<strong class="text-slate-900">'+escapeHtml(k.karyawan_nama)+'</strong>' +
-                    '</div>' +
-                    '<div class="text-sm text-muted mt-0.5 pl-5">'+escapeHtml(k.karyawan_nik)+' &middot; '+k.jumlah_kpi+' KPI menunggu approval</div>' +
-                '</div>' +
-                '<div class="flex gap-2 shrink-0">' +
-                    '<button type="button" class="btn-success btn-sm" onclick="bukaApproveAdmin(\''+k.karyawan_nik+'\');">Approve</button>' +
-                    '<button type="button" class="btn-danger btn-sm" onclick="bukaTolakApproval(\''+k.karyawan_nik+'\');">Tolak</button>' +
-                '</div>' +
-            '</div>' +
-            '<div class="hidden mt-3 pl-5 pt-3 border-t border-slate-100 text-sm space-y-2" id="detail-approval-'+k.karyawan_nik+'">' +
-                detailHtml +
-            '</div>';
-        return kartu;
+        var bawah = '<button type="button" class="btn-danger '+BTN+'" onclick="bukaTolakApproval(\''+k.karyawan_nik+'\');">Tolak semua</button>' +
+            '<button type="button" class="btn-success '+BTN+'" onclick="bukaApproveAdmin(\''+k.karyawan_nik+'\');">Approve '+k.jumlah_kpi+' KPI</button>';
+        var tb = barisKaryawan('target-'+k.karyawan_nik, k.karyawan_nama, k.karyawan_nik, k.jumlah_kpi+' KPI', ['No', 'Nama KPI', 'Target', 'Bobot', ''], isi, bawah);
+        if(barisTerbuka.has('target-'+k.karyawan_nik)){ expandedApproval.add(k.karyawan_nik); }
+        return tb;
     },
 });
 
@@ -504,30 +563,10 @@ function loadApproval(){
 var expandedApproval = new Set();
 var expandedCapaian = new Set();
 
-function toggleDetailApproval(nik){
-    var detail = document.getElementById('detail-approval-'+nik);
-    var panah = document.getElementById('panah-approval-'+nik);
-    if(!detail) return;
-    var terbuka = !detail.classList.contains('hidden');
-    detail.classList.toggle('hidden', terbuka);
-    panah.style.transform = terbuka ? '' : 'rotate(90deg)';
-    expandedApproval.add(nik);
-}
-
-function toggleDetailCapaian(id){
-    var detail = document.getElementById('detail-capaian-'+id);
-    var panah = document.getElementById('panah-capaian-'+id);
-    if(!detail) return;
-    var terbuka = !detail.classList.contains('hidden');
-    detail.classList.toggle('hidden', terbuka);
-    if(panah){ panah.style.transform = terbuka ? '' : 'rotate(90deg)'; }
-    expandedCapaian.add(id);
-}
-
 function bukaApproveAdmin(nik){
     kosongkanPesan('pesanApproval');
     if(!expandedApproval.has(nik)){
-        tampilkanError('pesanApproval', 'Buka rincian KPI karyawan ini dulu sebelum approve.');
+        tampilkanError('pesanApproval', 'Tekan tombol Buka pada karyawan ini dulu sebelum approve.');
         return;
     }
     var k = approvalData.find(function(item){ return item.karyawan_nik === nik; });
@@ -650,47 +689,26 @@ const tabelApprovalCapaian = pakTabel({
     body: 'isiApprovalCapaian',
     kontrol: 'kontrolApprovalCapaian',
     navigasi: 'navApprovalCapaian',
-    kosong: 'Tidak ada penilaian capaian yang menunggu approval Anda.',
     kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
-    baris: function(c){
-        var kartu = document.createElement('div');
-        kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
-        var dokumenHtml = '';
-        if(c.dokumen && c.dokumen.length > 0){
-            dokumenHtml = '<div class="text-sm flex flex-wrap gap-x-3 gap-y-1">' +
-                c.dokumen.map(function(nama, i){
-                    return '<a href="/storage/fileKpiIndividu/'+nama+'" target="_blank" class="text-teal-700 hover:underline">Bukti '+(i+1)+'</a>';
-                }).join('') +
-                '</div>';
-        }
-        var selisih = kelasSelisihKlaim(c.klaim_skor, c.skor_final);
-        var klaimHtml = 'Klaim karyawan: <strong>'+parseFloat(c.persentase_capaian).toFixed(2)+'%</strong> ('+labelBucketProgres(c.klaim_skor)+') &middot; Skor final dari Atasan 1: <strong>'+(c.skor_final ?? '-')+' / 4</strong>';
-        var klaimBaris = selisih.signifikan
-            ? '<div class="text-sm mt-1 pl-5 bg-amber-50 border-l-2 border-amber-400 rounded px-2 py-1">&#9888; Selisih besar dgn klaim karyawan — '+klaimHtml+'</div>'
-            : '<div class="text-sm text-slate-600 mt-1 pl-5">'+klaimHtml+'</div>';
-        kartu.innerHTML =
-            '<div class="flex items-start justify-between gap-3">' +
-                '<div class="min-w-0 flex-1 cursor-pointer" onclick="toggleDetailCapaian('+c.id+');">' +
-                    '<div class="flex items-center gap-1.5">' +
-                        '<span class="text-slate-400 transition-transform inline-block" id="panah-capaian-'+c.id+'">&#9656;</span>' +
-                        '<strong class="text-slate-900">'+escapeHtml(c.kpi_nama)+'</strong> — '+c.kuartal +
-                    '</div>' +
-                    '<div class="text-sm text-muted mt-0.5 pl-5">'+escapeHtml(c.karyawan_nama)+' ('+escapeHtml(c.karyawan_nik)+')</div>' +
-                    klaimBaris +
-                    '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib)+renderAvgLabel(c.achievement)+'</div>' +
-                '</div>' +
-                '<div class="flex gap-2 shrink-0">' +
-                    '<button type="button" class="btn-success btn-sm" onclick="approveCapaianAdmin('+c.id+', this);">Approve</button>' +
-                    '<button type="button" class="btn-danger btn-sm" onclick="bukaKembalikanCapaian('+c.id+');">Kembalikan</button>' +
-                '</div>' +
-            '</div>' +
-            '<div class="hidden mt-3 pl-5 pt-3 border-t border-slate-100 text-sm space-y-2" id="detail-capaian-'+c.id+'">' +
-                (c.catatan_karyawan ? '<div class="text-sm text-muted">Penjelasan evidence karyawan: '+escapeHtml(c.catatan_karyawan)+'</div>' : '') +
-                (c.catatan_atasan_2 ? '<div class="text-sm text-teal-700 bg-teal-50 rounded px-2 py-1">Catatan Atasan 2: '+escapeHtml(c.catatan_atasan_2)+'</div>' : '') +
-                dokumenHtml +
-                '<div class="text-xs text-teal-700 cursor-pointer hover:underline" onclick="bukaRiwayat(\'capaian\', '+c.id+');">Lihat riwayat keputusan</div>' +
-            '</div>';
-        return kartu;
+    kosong: 'Tidak ada penilaian capaian yang menunggu approval Anda.',
+    baris: function(g){
+        var isi = g.item.map(function(c){
+            var selisih = kelasSelisihKlaim(c.klaim_skor, c.skor_final).signifikan;
+            return '<tr>' +
+                '<td><div class="font-semibold text-slate-900">'+escapeHtml(c.kpi_nama)+'</div>' +
+                    (selisih ? '<div class="text-sm text-amber-700 mt-1">&#9888; Nilai atasan jauh berbeda dari klaim karyawan</div>' : '') +
+                    '<div class="mt-2">'+pakTombolEvidence(c.dokumen)+'</div></td>' +
+                '<td>'+c.kuartal+'</td>' +
+                '<td>'+parseFloat(c.persentase_capaian).toFixed(0)+'%</td>' +
+                '<td class="whitespace-nowrap">'+(c.skor_final ?? '-')+' / 4</td>' +
+                '<td class="text-right"><div class="flex flex-wrap justify-end gap-2">' +
+                    '<button type="button" class="btn-secondary '+BTN+'" onclick="expandedCapaian.add('+c.id+'); lihatKpiLengkap('+c.kpi_individu_id+');">Lihat</button>' +
+                    '<button type="button" class="btn-secondary '+BTN+'" onclick="bukaRiwayat(\'capaian\', '+c.id+');">Riwayat</button>' +
+                    '<button type="button" class="btn-success '+BTN+'" onclick="approveCapaianAdmin('+c.id+', this);">Approve</button>' +
+                    '<button type="button" class="btn-danger '+BTN+'" onclick="bukaKembalikanCapaian('+c.id+');">Kembalikan</button>' +
+                '</div></td></tr>';
+        }).join('');
+        return barisKaryawan('capaian-'+g.nik, g.nama, g.nik, g.item.length+' capaian', ['Nama KPI', 'Kuartal', 'Capaian', 'Skor Atasan', ''], isi, '');
     },
 });
 
@@ -703,14 +721,14 @@ function loadApprovalCapaian(){
             var data = res.pesan === 'berhasil' ? res.data : [];
             document.getElementById('badgeJumlahPendingCapaian').textContent = data.length;
             document.getElementById('ringkasanPendingCapaian').textContent = data.length;
-            tabelApprovalCapaian.set(data);
+            tabelApprovalCapaian.set(pakKelompokKaryawan(data));
         });
 }
 
 function approveCapaianAdmin(id, btnEl){
     kosongkanPesan('pesanApprovalCapaian');
     if(!expandedCapaian.has(id)){
-        tampilkanError('pesanApprovalCapaian', 'Buka rincian capaian ini dulu sebelum approve.');
+        tampilkanError('pesanApprovalCapaian', 'Tekan tombol Lihat pada capaian ini dulu sebelum approve.');
         return;
     }
     tanganiResponse(
@@ -765,7 +783,7 @@ const tabelRekap = pakTabel({
     body: 'bodyRekap',
     kontrol: 'kontrolRekap',
     navigasi: 'navRekap',
-    kolom: 6,
+    kolom: 7,
     kosong: 'Belum ada data KPI pada periode ini',
     baris: function(r){
         var tr = document.createElement('tr');
@@ -778,7 +796,9 @@ const tabelRekap = pakTabel({
             '<td>'+escapeHtml(r.jabatan)+'</td>' +
             '<td>'+escapeHtml(r.departemen)+'</td>' +
             '<td>'+parseFloat(r.total_bobot).toFixed(2)+'%</td>' +
-            '<td style="color:'+warnaSegmenJs(rasio)+';font-weight:600;">'+parseFloat(r.total_pencapaian).toFixed(2)+'%</td>';
+            '<td style="color:'+warnaSegmenJs(rasio)+';font-weight:600;">'+parseFloat(r.total_pencapaian).toFixed(2)+'%</td>' +
+            '<td class="whitespace-nowrap">' + (r.kpi_total > 0 && r.kpi_dinilai === r.kpi_total ? '<span class="badge-success">Sudah</span>' : '<span class="badge-warning">Belum</span>') +
+                '<div class="text-xs text-muted mt-1">'+r.kpi_dinilai+'/'+r.kpi_total+'</div></td>';
         return tr;
     },
 });
@@ -1192,43 +1212,35 @@ function renderIsiDetail(items, totalBobot, totalPencapaian){
     });
 }
 
+/** Isi semua field form dari data KPI berdasarkan atribut name; dropdown ikut disinkronkan. */
+function isiFormKpi(k){
+    var form = document.getElementById('formIsiKpi');
+    form.reset();
+    Array.prototype.forEach.call(form.elements, function(el){
+        if(!el.name){ return; }
+        el.value = k && k[el.name] != null ? k[el.name] : '';
+        if(el.tagName === 'SELECT'){
+            // nilai lama yang sudah tidak ada di pilihan (Monthly/SISTEM) dibiarkan kosong, jangan diganti diam-diam
+            if(el.selectedIndex < 0 && !(k && k[el.name])){ el.selectedIndex = 0; }
+            pakDropdownSync(el.id);
+        }
+    });
+}
+
 function bukaIsiKpi(k){
     if(!nikAktif){ return; }
     document.getElementById('pesanIsiKpi').innerHTML = '';
-    document.getElementById('formIsiKpi').reset();
-    pakDropdownSync('f_tipe_kpi');
-    pakDropdownSync('f_tipe_validitas');
     document.getElementById('judulModalIsiKpi').textContent = k ? 'Edit KPI' : 'Tambah KPI Baru';
     document.getElementById('judulModalIsiKpiKonteks').textContent = k ? k.nama : 'KPI baru';
-    if(k){
-        document.getElementById('kpi_id').value = k.id;
-        document.getElementById('f_nama').value = k.nama;
-        document.getElementById('f_tipe_kpi').value = k.tipe_kpi;
-        pakDropdownSync('f_tipe_kpi');
-        document.getElementById('f_bobot').value = k.bobot;
-        document.getElementById('f_tipe_validitas').value = k.tipe_validitas || '';
-        pakDropdownSync('f_tipe_validitas');
-        document.getElementById('f_formula_penilaian').value = k.formula_penilaian || '';
-        document.getElementById('f_definisi').value = k.definisi || '';
-        document.getElementById('f_tujuan_kpi').value = k.tujuan_kpi || '';
-    }else{
-        document.getElementById('kpi_id').value = '';
-    }
+    isiFormKpi(k || null);
+    if(k){ document.getElementById('kpi_id').value = k.id; }
     pakModalOpen('modalIsiKpi');
 }
 
 function simpanKpi(){
     if(!nikAktif){ return; }
     kosongkanPesan('pesanIsiKpi');
-    var body = new URLSearchParams();
-    body.append('id', document.getElementById('kpi_id').value);
-    body.append('nama', document.getElementById('f_nama').value);
-    body.append('definisi', document.getElementById('f_definisi').value);
-    body.append('tujuan_kpi', document.getElementById('f_tujuan_kpi').value);
-    body.append('tipe_kpi', document.getElementById('f_tipe_kpi').value);
-    body.append('bobot', document.getElementById('f_bobot').value);
-    body.append('tipe_validitas', document.getElementById('f_tipe_validitas').value);
-    body.append('formula_penilaian', document.getElementById('f_formula_penilaian').value);
+    var body = new URLSearchParams(new FormData(document.getElementById('formIsiKpi')));
     body.append('periode', document.getElementById('cariPeriode').value);
 
     tanganiResponse(

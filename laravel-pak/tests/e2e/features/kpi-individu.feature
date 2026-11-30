@@ -28,7 +28,7 @@ Feature: Alur KPI Individu end-to-end
       | nama            | Peningkatan Kualitas Layanan Unit  |
       | tipe_kpi        | Teknis Individu                    |
       | bobot           | 25                                 |
-      | frekuensi       | Monthly                            |
+      | frekuensi       | Quarterly                          |
       | tipe_validitas  | DOKUMEN                            |
     Then KPI "Peningkatan Kualitas Layanan Unit" tersimpan dengan status approval "menunggu_atasan"
 

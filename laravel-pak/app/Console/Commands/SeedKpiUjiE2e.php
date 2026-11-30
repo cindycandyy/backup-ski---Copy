@@ -39,7 +39,7 @@ class SeedKpiUjiE2e extends Command
             'nama' => 'KPI Uji E2E '.$status.' '.now()->timestamp,
             'tipe_kpi' => 'Teknis Individu',
             'bobot' => 25,
-            'frekuensi' => 'Monthly',
+            'frekuensi' => 'Quarterly',
             'tipe_validitas' => 'DOKUMEN',
             'status' => 'aktif',
             'status_approval' => $this->argument('jenis') === 'kpi' ? $status : 'aktif',

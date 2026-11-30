@@ -209,7 +209,7 @@ class SpiRealDataSeeder extends Seeder
             'polaritas' => 'Maximize',
             'tipe_cascade' => 'Direct',
             'tipe_target_bulanan' => 'Rata-rata',
-            'frekuensi' => 'Monthly',
+            'frekuensi' => 'Quarterly',
             'definisi' => 'Laporan Kinerja bulanan Dept. Satuan Pengawas Internal disampaikan kepada Direktur Utama max. tgl 15 bulan berikutnya.',
             'tujuan_kpi' => null,
             'tipe_validitas' => 'DOKUMEN',
@@ -370,7 +370,7 @@ class SpiRealDataSeeder extends Seeder
         ]);
         $this->kpi($nik, 11, 'Penyelesaian Laporan Kegiatan Bulanan', [
             'sub' => 'KPI Operasional Unit', 'tipe_kpi' => 'Teknis Individu', 'target' => 'Laporan Kinerja bulanan Dept. Satuan Pengawas Internal disampaikan kepada Direktur Utama max. tgl 15 bulan berikutnya', 'bobot' => 9,
-            'polaritas' => 'Maximize', 'tipe_cascade' => 'Direct', 'tipe_target_bulanan' => 'Rata-rata', 'frekuensi' => 'Monthly',
+            'polaritas' => 'Maximize', 'tipe_cascade' => 'Direct', 'tipe_target_bulanan' => 'Rata-rata', 'frekuensi' => 'Quarterly',
             'definisi' => 'Laporan Kinerja bulanan Dept. Satuan Pengawas Internal disampaikan kepada Direktur Utama max. tgl 15 bulan berikutnya.', 'tujuan_kpi' => null, 'tipe_validitas' => 'DOKUMEN',
             'formula_penilaian' => 'Laporan Kegiatan selesai tepat waktu hingga 5 hari dari target (100%). Selesai 6-8 hari dari target (75%). Selesai 9-11 hari dari target (50%). Selesai ≥12 hari dari target (25%).',
         ]);
@@ -449,7 +449,7 @@ class SpiRealDataSeeder extends Seeder
         ]);
         $this->kpi($nik, 12, 'Penyelesaian Laporan Kegiatan Bulanan', [
             'sub' => 'KPI Operasional Unit', 'tipe_kpi' => 'Teknis Individu', 'target' => 'Laporan Kinerja bulanan Dept. Satuan Pengawas Internal disampaikan kepada Direktur Utama max. tgl 15 bulan berikutnya', 'bobot' => 10,
-            'polaritas' => 'Maximize', 'tipe_cascade' => 'Direct', 'tipe_target_bulanan' => 'Rata-rata', 'frekuensi' => 'Monthly',
+            'polaritas' => 'Maximize', 'tipe_cascade' => 'Direct', 'tipe_target_bulanan' => 'Rata-rata', 'frekuensi' => 'Quarterly',
             'definisi' => 'Laporan Kinerja bulanan Dept. Satuan Pengawas Internal disampaikan kepada Direktur Utama max. tgl 15 bulan berikutnya.', 'tujuan_kpi' => null, 'tipe_validitas' => 'DOKUMEN',
             'formula_penilaian' => 'Laporan Kegiatan selesai tepat waktu hingga 5 hari dari target (100%). Selesai 6-8 hari dari target (75%). Selesai 9-11 hari dari target (50%). Selesai ≥12 hari dari target (25%).',
         ]);
@@ -541,7 +541,7 @@ class SpiRealDataSeeder extends Seeder
         ]);
         $this->kpi($nik, 5, 'Monitoring Tindak Lanjut arahan Direksi', [
             'sub' => 'KPI Operasional Unit', 'tipe_kpi' => 'Teknis Individu', 'target' => 'Penyelesaian rekomendasi Arahan Direksi pada rapat anggaran (bulanan)', 'bobot' => 15,
-            'polaritas' => 'Maximize', 'tipe_cascade' => 'Direct', 'tipe_target_bulanan' => 'Rata-rata', 'frekuensi' => 'Monthly',
+            'polaritas' => 'Maximize', 'tipe_cascade' => 'Direct', 'tipe_target_bulanan' => 'Rata-rata', 'frekuensi' => 'Quarterly',
             'definisi' => 'Penyelesaian rekomendasi Arahan Direksi pada rapat anggaran (bulanan).', 'tujuan_kpi' => null, 'tipe_validitas' => 'DOKUMEN',
             'formula_penilaian' => 'A / B × 100%.',
         ]);

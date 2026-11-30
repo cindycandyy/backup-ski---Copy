@@ -167,6 +167,55 @@ class AtasanKpiApprovalController extends Controller
         return response()->json(['pesan' => 'berhasil']);
     }
 
+    /** Kembalikan SATU KPI untuk direvisi; KPI lain milik karyawan itu tetap menunggu C. */
+    public function revisiKpi(Request $request, KpiIndividu $kpi): JsonResponse
+    {
+        $validated = $request->validate(
+            ['catatan' => ['required', 'string', 'max:1000']],
+            ['catatan.required' => 'Isi dulu apa yang perlu diperbaiki.'],
+        );
+
+        if (! $this->bolehDiprosesC($request, $kpi->karyawan_id, (int) $kpi->periode)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan bagian tim Anda'], 404);
+        }
+
+        if ($alasan = $this->jadwal->alasanTertutup('atasan2')) {
+            return response()->json(['pesan' => 'gagal', 'error' => $alasan], 422);
+        }
+
+        $berhasil = DB::transaction(function () use ($kpi, $request, $validated) {
+            $terkunci = KpiIndividu::whereKey($kpi->id)->lockForUpdate()->first();
+
+            if (! $terkunci || $terkunci->status_approval !== 'menunggu_atasan_2') {
+                return false;
+            }
+
+            $terkunci->update([
+                'status_approval' => 'revisi',
+                'catatan_penolakan' => $validated['catatan'],
+                'ditolak_oleh' => $request->user()->nik,
+            ]);
+
+            KpiRiwayatApproval::create([
+                'kpi_individu_id' => $kpi->id,
+                'fase' => 'target_kpi',
+                'aksi' => 'kembalikan',
+                'tingkat' => 'atasan_2',
+                'oleh' => $request->user()->nik,
+                'catatan' => $validated['catatan'],
+                'created_at' => now(),
+            ]);
+
+            return true;
+        });
+
+        if (! $berhasil) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini sudah diproses sebelumnya'], 404);
+        }
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
+
     /** NIK semua karyawan (A) yg atasan langsungnya (B) adalah bawahan dari C yang login. */
     private function karyawanDalamRantaiSaya(Request $request, int $periode): array
     {

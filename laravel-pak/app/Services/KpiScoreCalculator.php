@@ -229,6 +229,10 @@ class KpiScoreCalculator
                     'total_bobot' => $hasil['total_bobot'],
                     'total_pencapaian' => $hasil['total_pencapaian'],
                     'punishment_reward' => $hasil['punishment_reward'],
+                    // "sudah dinilai" = KPI punya minimal 1 capaian yang disetujui final
+                    'kpi_total' => $hasil['items']->count(),
+                    'kpi_dinilai' => $hasil['items']->filter(fn (array $i) => $i['kpi']->capaianKuartal
+                        ->where('tahun', $periode)->contains('status_penilaian', 'disetujui'))->count(),
                 ];
             })
             ->when($departemen, fn (Collection $c) => $c->filter(fn ($r) => $r['departemen'] === $departemen))
@@ -267,6 +271,11 @@ class KpiScoreCalculator
                     ]);
 
                 return [
+                    ...$r['kpi']->only([
+                        'definisi', 'tujuan_kpi', 'tipe_validitas', 'formula_penilaian', 'kriteria_penilaian',
+                        'satuan', 'data_konsolidasi', 'data_producer',
+                        'kriteria_skor_4', 'kriteria_skor_3', 'kriteria_skor_2', 'kriteria_skor_1',
+                    ]),
                     'id' => $r['kpi']->id,
                     'nama' => $r['kpi']->nama,
                     'sub' => $r['kpi']->sub,

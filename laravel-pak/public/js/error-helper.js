@@ -134,6 +134,7 @@ function tanganiResponse(fetchPromise, pesanElementId, onSukses, saatGagal, btnE
         })
         .catch(function () {
             tampilkanError(pesanElementId, 'Tidak dapat terhubung ke server, silakan coba lagi.');
+            if (typeof saatGagal === 'function') saatGagal(0);
         })
         .finally(function () {
             if (btnEl) btnEl.disabled = false;
@@ -437,4 +438,59 @@ window.pakInfo = function (judul, pesan) {
     elJudul.textContent = judul;
     elPesan.textContent = pesan;
     window.pakModalOpen('modalInfo');
+};
+
+
+/* ---- Daftar persetujuan dikelompokkan per karyawan: satu nama = satu kartu dropdown ---- */
+window.pakKelompokKaryawan = function (daftar) {
+    var peta = {};
+    daftar.forEach(function (c) {
+        var g = peta[c.karyawan_nik] || (peta[c.karyawan_nik] = { nik: c.karyawan_nik, nama: c.karyawan_nama, teks: c.karyawan_nama + ' ' + c.karyawan_nik, item: [] });
+        g.item.push(c);
+        g.teks += ' ' + c.kpi_nama; // kotak "Cari" hanya membaca teks di level baris
+    });
+    return Object.values(peta);
+};
+
+/* barisItem(c) = pembuat elemen 1 KPI milik halaman; hasilnya dipakai sbg config.baris pakTabel. */
+window.pakKartuKaryawan = function (barisItem) {
+    var terbuka = new Set(); // tetap terbuka setelah daftar dimuat ulang
+
+    return function (g) {
+        var kartu = document.createElement('div');
+        kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
+        kartu.innerHTML =
+            '<button type="button" class="flex items-center gap-3 w-full text-left">' +
+                '<span class="text-slate-400 transition-transform inline-block">&#9656;</span>' +
+                '<span class="min-w-0 flex-1"><strong class="block text-slate-900"></strong><span class="block text-sm text-muted mt-0.5"></span></span>' +
+            '</button>' +
+            '<div class="mt-4 border-t border-slate-200 divide-y divide-slate-100"></div>';
+        var tombol = kartu.firstChild, isi = kartu.lastChild;
+        tombol.querySelector('strong').textContent = g.nama;
+        tombol.querySelector('.text-muted').textContent = g.nik + ' \u00b7 ' + g.item.length + ' capaian menunggu';
+        g.item.forEach(function (c) { isi.appendChild(barisItem(c)); });
+
+        function atur(buka) {
+            isi.classList.toggle('hidden', !buka);
+            tombol.firstChild.style.transform = buka ? 'rotate(90deg)' : '';
+            tombol.setAttribute('aria-expanded', buka ? 'true' : 'false');
+        }
+        atur(terbuka.has(g.nik));
+        tombol.addEventListener('click', function () {
+            var buka = isi.classList.contains('hidden');
+            if (buka) { terbuka.add(g.nik); } else { terbuka.delete(g.nik); }
+            atur(buka);
+        });
+        return kartu;
+    };
+};
+
+/* Tombol buka file evidence -- satu tampilan utk semua halaman (karyawan, atasan, admin). */
+window.pakTombolEvidence = function (files) {
+    if (!files || !files.length) return '<div class="text-sm text-amber-700">Tidak ada file evidence</div>';
+    return '<div class="flex flex-wrap items-center gap-2">' + files.map(function (nama, i) {
+        var tipe = String(nama).split('.').pop().toUpperCase().replace(/[^A-Z0-9]/g, '');
+        return '<a href="/storage/fileKpiIndividu/' + encodeURIComponent(nama) + '" target="_blank" rel="noopener" onclick="event.stopPropagation();" class="btn-primary btn-sm">' +
+            'Lihat Evidence' + (files.length > 1 ? ' ' + (i + 1) : '') + ' (' + tipe + ')</a>';
+    }).join('') + '</div>';
 };

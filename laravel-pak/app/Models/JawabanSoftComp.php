@@ -15,6 +15,7 @@ class JawabanSoftComp extends Model
     protected $fillable = [
         'soal_soft_comp_id',
         'jawaban',
+        'keterangan',
         'bobot',
         'nourut',
     ];

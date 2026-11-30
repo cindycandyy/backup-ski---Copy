@@ -4,6 +4,8 @@
 @section('sub', $departemen ? 'Departemen '.$departemen : 'Semua Departemen')
 
 @section('tabel')
+{{-- Dipecah per 100 baris: 1 tabel panjang membuat dompdf boros memori. --}}
+@forelse(collect($data)->values()->chunk(100) as $baris)
 <table>
     <thead>
         <tr>
@@ -16,7 +18,7 @@
         </tr>
     </thead>
     <tbody>
-        @forelse($data as $i => $r)
+        @foreach($baris as $i => $r)
         <tr>
             <td>{{ $i + 1 }}</td>
             <td>{{ $r['departemen'] }}</td>
@@ -25,9 +27,10 @@
             <td>{{ $r['kompetensi'] }}</td>
             <td class="center"><b>{{ $r['std'] }}</b></td>
         </tr>
-        @empty
-        <tr><td colspan="6" class="center">Belum ada standar Soft Comp yang tersimpan.</td></tr>
-        @endforelse
+        @endforeach
     </tbody>
 </table>
+@empty
+<p>Belum ada standar Soft Comp yang tersimpan.</p>
+@endforelse
 @endsection
