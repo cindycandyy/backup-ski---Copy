@@ -232,7 +232,11 @@ class KpiIndividuController extends Controller
         // skor lama x bobot baru = nilai membengkak tanpa evidence direview. Sengaja TIDAK
         // dikecualikan utk $isAdmin -- endpoint ini murni self-service "isi KPI saya sendiri",
         // bukan tempat admin mengelola KPI org lain (itu Admin\KpiIndividuAdminController).
-        if (in_array($kpi->status_approval, ['aktif', 'menunggu_atasan_2', 'menunggu_admin'], true)) {
+        if ($kpi->status_approval === 'aktif') {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI yang sudah disetujui tidak bisa diedit sendiri. Hubungi admin untuk perubahan, sertakan alasannya.'], 422);
+        }
+
+        if (in_array($kpi->status_approval, ['menunggu_atasan_2', 'menunggu_admin'], true)) {
             $adaCapaianDinilai = $kpi->capaianKuartal()
                 ->where('status_penilaian', '!=', 'belum_dinilai')
                 ->exists();

@@ -44,10 +44,23 @@ class KpiEditSetelahDinilaiTest extends TestCase
         $this->assertSame(20.0, (float) $kpi->fresh()->bobot, 'bobot tidak boleh berubah kalau edit ditolak');
     }
 
-    public function test_edit_kpi_yang_belum_ada_capaian_dinilai_masih_boleh(): void
+    public function test_edit_kpi_yang_sudah_disetujui_ditolak_walau_belum_ada_capaian(): void
     {
         $user = User::factory()->create(['akses' => 'user']);
         $kpi = $this->buatKpi($user, ['bobot' => 20]);
+
+        $this->actingAs($user)->postJson('/kpi-individu', [
+            'id' => $kpi->id, 'nama' => 'KPI Tes', 'tipe_kpi' => 'Teknis Individu', 'bobot' => 90,
+            'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Yearly', 'periode' => now()->year,
+        ])->assertStatus(422);
+
+        $this->assertSame(20.0, (float) $kpi->fresh()->bobot);
+    }
+
+    public function test_edit_kpi_yang_masih_menunggu_atasan_masih_boleh(): void
+    {
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($user, ['bobot' => 20, 'status_approval' => 'menunggu_atasan']);
 
         $this->actingAs($user)->postJson('/kpi-individu', [
             'id' => $kpi->id, 'nama' => 'KPI Tes', 'tipe_kpi' => 'Teknis Individu', 'bobot' => 90,

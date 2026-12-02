@@ -36,16 +36,16 @@
         <p class="text-sm text-slate-500 mt-1">Pastikan setiap KPI di bawah ini sesuai dengan target yang ditetapkan unit kerja Anda</p>
     </div>
     <div class="p-5" x-data="{ tab: 'kinerja' }">
-        <ul class="flex gap-1 border-b border-slate-200 mb-4" role="tablist">
+        <ul class="flex flex-wrap gap-2 mb-4" role="tablist">
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'kinerja'"
-                   :class="tab === 'kinerja' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Target Kinerja</a>
+                   :class="tab === 'kinerja' ? 'bg-teal-600 text-white border-teal-600 shadow-md' : 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'"
+                   class="inline-block px-6 py-2.5 text-base font-semibold border-2 rounded-lg cursor-pointer transition">Target Kinerja</a>
             </li>
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'wajib'"
-                   :class="tab === 'wajib' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Target Wajib</a>
+                   :class="tab === 'wajib' ? 'bg-teal-600 text-white border-teal-600 shadow-md' : 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'"
+                   class="inline-block px-6 py-2.5 text-base font-semibold border-2 rounded-lg cursor-pointer transition">Target Wajib</a>
             </li>
         </ul>
         <div>
@@ -449,11 +449,12 @@ function renderKartu(k, nomor){
     if(!kpiAktif){
         tombolUpload.classList.add('!opacity-40', 'cursor-not-allowed');
     }
-    aksi.append(
-        pakTombolIkon('lihat', 'Lihat Detail', function(){ lihatDetail(k.id); }, 'Lihat'),
-        pakTombolIkon('edit', 'Edit KPI (akan dinilai ulang)', function(){ bukaIsiKpi(k); }, 'Edit'),
-        tombolUpload
-    );
+    aksi.append(pakTombolIkon('lihat', 'Lihat Detail', function(){ lihatDetail(k.id); }, 'Lihat'));
+    // KPI yang sudah disepakati (aktif) tidak bisa diedit karyawan; perubahan lewat admin.
+    if(!kpiAktif){
+        aksi.append(pakTombolIkon('edit', 'Edit KPI (akan dinilai ulang)', function(){ bukaIsiKpi(k); }, 'Edit'));
+    }
+    aksi.append(tombolUpload);
 
     return kartu;
 }
