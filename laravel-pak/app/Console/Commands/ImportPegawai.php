@@ -239,7 +239,7 @@ class ImportPegawai extends Command
                     'iddep' => $departemen->id,
                     'departemen_id' => $departemen->id,
                     'jabatan_id' => $jabatan->id,
-                    'akses' => 'user',
+                    'akses' => $row['urutan'] <= 3 ? 'atasan' : 'user',
                     'password' => Hash::make('password'),
                     'password_migrated' => true,
                     'aktif' => true,

@@ -222,12 +222,12 @@ $barisProgres = [
                 <div class="flex items-center gap-3 shrink-0">
                     <span class="stat-icon {{ $menungguApprovalSaya > 0 ? 'stat-icon-alert' : 'stat-icon-neutral' }}" data-ikon="ShieldCheck"></span>
                     <div>
-                        <span class="stat-label block">Persetujuan KPI Rekan Kerja</span>
+                        <span class="stat-label block">Persetujuan Kinerja Rekan Kerja</span>
                         <span class="stat-value {{ $menungguApprovalSaya > 0 ? 'text-amber-600' : '' }}">{{ $menungguApprovalSaya }}</span>
                     </div>
                 </div>
                 <p class="stat-desc flex-1 min-w-[12rem] !mt-0">
-                    {{ $menungguApprovalSaya > 0 ? 'usulan KPI dari rekan kerja menunggu persetujuan Anda' : 'Tidak ada usulan KPI yang menunggu persetujuan' }}
+                    {{ $menungguApprovalSaya > 0 ? 'karyawan mengirim KPI / capaian dan menunggu persetujuan Anda' : 'Tidak ada usulan KPI atau capaian yang menunggu persetujuan' }}
                 </p>
                 @if($menungguApprovalSaya > 0)
                 <span class="badge-warning shrink-0">Perlu ditindak</span>
