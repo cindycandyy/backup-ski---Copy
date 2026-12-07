@@ -1433,9 +1433,45 @@ riwayat.
 - Di data 2026: 2.279 baris KPI = 1.988 KPI utama; hitungan server sama dengan pengelompokan di layar untuk 133 karyawan.
 - Tes: 107 lulus, 3 gagal (sudah gagal sebelumnya). Ringkasan karyawan dicek di Chrome; angka di halaman atasan dan admin belum dilihat di browser.
 
+### Halaman atasan: klaim rentang & tulisan "Rata-rata" dihapus
+
+- Rentang klaim (0–25%, 26–50%, dst.) dan peringatan "selisih dengan klaim" dihapus dari halaman atasan dan admin. Persentase yang diisi karyawan tetap tampil. Kolom `klaim_skor` tetap disimpan.
+- Tulisan "Rata-rata: x%" dihapus dari penilaian Atasan 1 dan persetujuan Atasan 2.
+- Rumus **tidak diubah** (diputuskan): capaian setahun = Q1–Q4 dibagi 4, kuartal kosong dihitung 0 (KPI tahunan hanya Q4). Karyawan dan admin masih melihat "Rata-rata" tersebut.
+- Tes: 107 lulus, 3 gagal (sudah gagal sebelumnya). Penilaian Atasan 1 dan admin dicek di Chrome; layar Atasan 2 menyusul dicek (database tiruan).
+
+### Perbaikan: Riwayat kosong untuk Atasan 2
+
+- Sebelumnya tab Riwayat (penilaian dan persetujuan target) hanya mengambil anggota tim langsung, sehingga keputusan sebagai Atasan 2 tidak muncul. Sekarang semua item yang pernah diputuskan sendiri ikut tampil (dari `kpi_riwayat_approval`).
+- Tes di `KpiApprovalRaceTest` lulus (total 108 lulus, 3 gagal lama). Dicek di Chrome pada database tiruan (Atasan 2 TP03195): layar Persetujuan Lanjutan tanpa klaim/rata-rata, tab Riwayat menampilkan 6 capaian TP19417, tanpa error JS. Riwayat persetujuan target juga dicek (catatan uji di database tiruan): keputusan sebagai Atasan 2 tampil.
+
+### Soft Comp: 2 pilihan lintas departemen, wajib beda departemen
+
+- Koreksi aturan (menggantikan "maks 2 per departemen"): pilihan lintas departemen sekarang **2 orang, masing-masing dari departemen berbeda** dalam satu direktorat. Contoh: orang SDM yang sudah memilih 1 dari Rantai Pasok, pilihan berikutnya wajib dari departemen lain. Unit pimpinan (mis. "Direktorat Keuangan") tetap dihitung sebagai departemen. Kalau departemen lain sudah tidak punya calon, tetap boleh dari departemen yang sama supaya tidak macet.
+- Pilihan lintas departemen TP19417 (1) dan TP03195 (3, sisa aturan lama) direset di `db_pak` atas permintaan; belum ada penilaian yang terisi untuk pilihan itu. Pilihan orang lain tidak diubah. Backup di Downloads (`backup_db_pak_sebelum_reset_pilihan_*.sql`).
+- Tes di `PilihanPenilaiSoftCompTest` disesuaikan dan lulus (total 108 lulus, 3 gagal lama). Dicek di Chrome pada database tiruan (TP19417, sudah punya 1 pilihan Rantai Pasok): Rantai Pasok tidak muncul dalam 20 kali acak, pemaksaan pilih Rantai Pasok ditolak (422), setelah pilihan ke-2 daftar calon hilang, tanpa error JS.
+
+### Data: bobot KPI yang belum masuk (cek ulang Excel)
+
+- Laporan atasan: ada karyawan yang bobot KPI-nya belum masuk. Dicek 21 file Excel KPI di folder Downloads terhadap `db_pak` (KPI Wajib tidak dihitung). Tidak ada perubahan kode.
+- Dibetulkan di `db_pak` (periode 2026), sesuai file Dept. SDM & Tata Kelola: TP03195 (4 KPI bobot 0 → 15, 6, 8, 6) dan TP13253 (2 KPI bobot 0 → 15, 6). Keduanya sekarang total 100. Backup sebelum diubah ada di folder Downloads (`backup_db_pak_sebelum_betulin_bobot_20261207_143913.sql`).
+- Menunggu konfirmasi: file Dept. SDM berlabel DRAFT; TP19418 (ada formulir versi VP dan AVP); TP19454 (dua versi, 99 dan 100); formulir Bagian Hukum untuk TP13253 beda rincian dengan file Dept. SDM.
+- Belum diubah karena formulir Excel-nya sendiri belum 100: TP14264, TP19444, TP18373, TP16328, TP11226, TP15310, TP14265, TP19403. TP11226: 3 KPI strategis di formulirnya tidak diberi bobot.
+- Ada 11 karyawan dengan total di atas 100 (101 s.d. 149,66), belum diubah. 102 karyawan belum punya KPI; formulirnya tidak ditemukan di file yang dicek.
+
+### Data: menyamakan isi KPI di sistem dengan Excel (tahap 1)
+
+- Dibandingkan semua kolom formulir Excel dengan `kpi_individu` 2026 (132 karyawan). Sebelum perbaikan hanya 17 yang persis sama: definisi tidak tersimpan, formulasi/kriteria masuk kolom yang salah, satuan/data konsolidasi/data producer banyak kosong.
+- Tahap 1 sudah diterapkan ke `db_pak` (1.799 baris KPI): definisi, formulasi, kriteria, satuan, data konsolidasi, data producer, definisi KPI Wajib, rentang skor 4–1, dan 3 polaritas Minimize. Nama, bobot, target, frekuensi, status, dan capaian tidak berubah (diverifikasi dengan checksum). Backup: Downloads `backup_db_pak_sebelum_samakan_excel_20261207_144649.sql`.
+- Sesudahnya 68 karyawan persis sama, kolom teks cocok semua kecuali 2 sel satuan TP19418 (di Excel berisi rumus panjang).
+- Tahap 2, menunggu keputusan atasan (rincian di Downloads `sisa_selisih_setelah_tahap1_20261207.csv`): "Bulanan" disimpan sebagai Quarterly (keputusan saat impor, dihitung cocok) dan "Harian" tidak ada pilihannya; 84 periode dan 34 target beda; 8 nama beda; 1 bobot beda (TP18369 d. Produk Bio, Excel 2 vs sistem 3); 77 baris Excel tidak ada di sistem (40 di antaranya blok "Pengadaan" di 5 formulir Daan & Inbound yang dulu sengaja dilewati). TP16336 formulirnya tidak ditemukan.
+- Belum dibandingkan: pengelompokan bagian dan induk/sub KPI.
+- Bug importer yang belum diperbaiki: bobot berupa rumus Excel (mis. `=5*3/100`) terbaca 0 (`bacaBobotPersen`).
+
 ### Status akhir hari ini
 
-- Sudah di-commit: sampai `d84f6f3` (termasuk tombol Revisi).
-- Belum di-commit: hitungan jumlah KPI per KPI utama, dan catatan ini.
+- Sudah di-commit: sampai `2db85e1` (termasuk hitungan jumlah KPI per KPI utama).
+- Belum di-commit: penghapusan klaim rentang, perbaikan Riwayat Atasan 2, aturan Soft Comp 2 pilihan beda departemen, dan catatan ini. Semuanya sudah dites otomatis (108 lulus, 3 gagal lama) dan dicek di Chrome.
 - Testing dilakukan lewat tunnel sementara ke data asli (debug dimatikan).
-- Menunggu keputusan: atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).
+- Data asli `db_pak` sudah diubah hari ini (bobot 6 KPI dan penyamaan isi KPI tahap 1). Perubahan data tidak ikut commit; server lain harus disamakan terpisah.
+- Menunggu keputusan: konfirmasi bobot KPI dan tahap 2 penyamaan Excel (lihat bagian Data di atas); atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).

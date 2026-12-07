@@ -232,7 +232,7 @@
       <div class="modal-body !p-5">
         <input type="hidden" id="nilai_capaian_id" value="">
         <div id="ringkasanNilai" class="text-sm text-slate-600 mb-3"></div>
-        <label class="form-label">Skor Final (boleh beda dari klaim karyawan)</label>
+        <label class="form-label">Skor Final</label>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="pilihanSkorFinal">
             <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="4" onclick="pilihSkorFinal(4);">4<span class="block text-xs font-normal mt-0.5" data-label-skor="4">Sangat Baik</span></button>
             <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="3" onclick="pilihSkorFinal(3);">3<span class="block text-xs font-normal mt-0.5" data-label-skor="3">Baik</span></button>
@@ -366,24 +366,6 @@ function badgeStatusPenilaian(status){
     return '<span class="'+b[0]+'">'+b[1]+'</span>';
 }
 
-/* Karyawan sekarang pilih rentang (tombol 1-4), bukan angka bebas -- persentase_capaian
-   tersimpan sbg titik tengah rentang (angka utk perhitungan achievement), tapi yang
-   ditampilkan ke atasan cukup rentangnya, bukan angka titik-tengah mentah yg membingungkan. */
-function labelBucketProgres(klaimSkor){
-    var peta = { 1: '0–25%', 2: '26–50%', 3: '51–75%', 4: '76–100%' };
-    return peta[klaimSkor] || '-';
-}
-
-/* Selisih >= 2 antara klaim karyawan & skor final atasan dianggap signifikan (mis. klaim
-   4 tapi dinilai 2) -- sinyal buat C/Admin supaya tidak rubber-stamp tanpa notice. */
-function kelasSelisihKlaim(klaimSkor, skorFinal){
-    if(skorFinal === null || skorFinal === undefined || !klaimSkor){
-        return { signifikan: false };
-    }
-    var selisih = Math.abs(klaimSkor - skorFinal);
-    return { signifikan: selisih >= 2 };
-}
-
 /* Progress bar 4-segmen -- SAMA PERSIS dgn resources/views/kpi/index.blade.php, supaya
    atasan menilai/menyetujui capaian dgn visual yg sama yg dilihat karyawan saat submit. */
 function warnaSegmenJs(persen){
@@ -412,13 +394,6 @@ function renderProgressBar(capaian, kuartalWajib){
     segHtml += '</div>';
     labelHtml += '</div>';
     return segHtml + labelHtml;
-}
-
-function renderAvgLabel(achievement){
-    if(achievement === null || achievement === undefined){
-        return '<div class="kpi-avg-label text-muted">Belum ada capaian yang diunggah.</div>';
-    }
-    return '<div class="kpi-avg-label">Rata-rata: '+parseFloat(achievement).toFixed(2)+'%</div>';
 }
 
 /**
@@ -711,7 +686,6 @@ function loadNilaiPanel(){
                 html += '<strong class="text-slate-900 break-words">'+escapeHtml(kpi.nama)+'</strong>';
                 html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>';
                 html += renderProgressBar(capaianAngka, kpi.kuartal_wajib);
-                html += renderAvgLabel(kpi.achievement);
                 html += '<div class="mt-1 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'nilai-'+kpi.id+'\');">';
                 html += '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-nilai-'+kpi.id+'">&#9656;</span> Lihat rumus lengkap';
                 html += '</div>';
@@ -732,7 +706,7 @@ function loadNilaiPanel(){
                     if(!c || c.persentase_capaian === null || c.persentase_capaian === undefined){
                         html += '<p class="text-sm text-muted mt-1">Karyawan belum submit capaian kuartal ini.</p>';
                     } else {
-                        html += '<div class="text-sm text-slate-600 mt-1">Persentase capaian (klaim karyawan): <strong>'+parseFloat(c.persentase_capaian).toFixed(2)+'%</strong> ('+labelBucketProgres(c.klaim_skor)+')</div>';
+                        html += '<div class="text-sm text-slate-600 mt-1">Persentase capaian (diisi karyawan): <strong>'+parseFloat(c.persentase_capaian).toFixed(2)+'%</strong></div>';
                         if(c.catatan_karyawan){ html += '<div class="text-sm text-muted mt-1">Catatan karyawan: '+escapeHtml(c.catatan_karyawan)+'</div>'; }
                         html += '<div class="mt-2">'+pakTombolEvidence(c.dokumen)+'</div>';
                         if(c.skor_final){ html += '<div class="text-sm text-slate-600 mt-1">Skor final: <strong>'+c.skor_final+' / 4</strong></div>'; }
@@ -873,11 +847,6 @@ const tabelPersetujuan = pakTabel({
     baris: pakKartuKaryawan(function(c){
         var kartu = document.createElement('div');
         kartu.className = 'py-3 pl-7';
-        var selisih = kelasSelisihKlaim(c.klaim_skor, c.skor_final);
-        var klaimHtml = 'Klaim karyawan: <strong>'+labelBucketProgres(c.klaim_skor)+'</strong> &middot; Nilai dari Atasan 1: <strong>'+(c.skor_final ?? '-')+' / 4</strong>';
-        var klaimBaris = selisih.signifikan
-            ? '<div class="text-sm mt-1 pl-5 bg-amber-50 border-l-2 border-amber-400 rounded px-2 py-1">&#9888; Selisih besar dengan klaim karyawan: '+klaimHtml+'</div>'
-            : '<div class="text-sm text-slate-600 mt-1 pl-5">'+klaimHtml+'</div>';
         kartu.innerHTML =
             '<div class="flex items-start justify-between gap-3">' +
                 '<div class="min-w-0 flex-1 cursor-pointer" onclick="toggleDetailCapaian('+c.id+');">' +
@@ -885,8 +854,8 @@ const tabelPersetujuan = pakTabel({
                         '<span class="text-slate-400 transition-transform inline-block" id="panah-capaian-'+c.id+'">&#9656;</span>' +
                         '<strong class="text-slate-900">'+escapeHtml(c.kpi_nama)+'</strong>, '+c.kuartal +
                     '</div>' +
-                    klaimBaris +
-                    '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib)+renderAvgLabel(c.achievement)+'</div>' +
+                    '<div class="text-sm text-slate-600 mt-1 pl-5">Nilai dari Atasan 1: <strong>'+(c.skor_final ?? '-')+' / 4</strong></div>' +
+                    '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib)+'</div>' +
                     '<div class="pl-5 mt-2">'+pakTombolEvidence(c.dokumen)+'</div>' +
                 '</div>' +
                 '<div class="flex gap-2 shrink-0">' +

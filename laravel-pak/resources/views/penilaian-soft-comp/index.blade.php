@@ -122,7 +122,7 @@ function loadTugas(){
             var sisa = res.sisa_pilihan || 0;
             document.getElementById('kotakKandidat').hidden = sisa === 0;
             if(sisa){
-                document.getElementById('infoSisa').textContent = 'Pilih ' + sisa + ' orang lagi yang Anda kenal, masing-masing dari departemen berbeda. Tidak kenal semua? Klik Acak Lagi.';
+                document.getElementById('infoSisa').textContent = 'Pilih ' + sisa + ' orang lagi yang Anda kenal, dari departemen yang berbeda. Tidak kenal semua? Klik Acak Lagi.';
                 acakKandidat();
             }
         });

@@ -59,15 +59,24 @@ class AtasanKpiController extends Controller
         $periode = (int) $request->query('periode', now()->year);
         $niks = $this->karyawanSaya($request, $periode);
 
-        $pegawaiByNik = PegawaiLookup::byNik($niks);
+        // Riwayat = KPI anggota tim langsung + apa pun yang pernah diputuskan sendiri
+        // (keputusan sebagai Atasan 2 untuk orang yang bukan anggota tim langsung).
+        $sayaProses = KpiRiwayatApproval::where('oleh', $request->user()->nik);
 
         if ($request->query('jenis') === 'capaian') {
-            $data = KpiCapaianKuartal::with('kpiIndividu')
-                ->whereHas('kpiIndividu', fn ($q) => $q->whereIn('karyawan_id', $niks)->where('periode', $periode))
-                ->whereIn('status_penilaian', ['menunggu_atasan_2', 'menunggu_admin', 'disetujui', 'dikembalikan'])
+            $idDiproses = (clone $sayaProses)->where('fase', 'capaian')->pluck('kpi_capaian_kuartal_id');
+
+            $capaian = KpiCapaianKuartal::with('kpiIndividu')
+                ->whereHas('kpiIndividu', fn ($q) => $q->where('periode', $periode))
+                ->where(fn ($q) => $q->whereIn('id', $idDiproses)->orWhere(fn ($tim) => $tim
+                    ->whereHas('kpiIndividu', fn ($k) => $k->whereIn('karyawan_id', $niks))
+                    ->whereIn('status_penilaian', ['menunggu_atasan_2', 'menunggu_admin', 'disetujui', 'dikembalikan'])))
                 ->orderByDesc('updated_at')
-                ->get()
-                ->map(fn (KpiCapaianKuartal $c) => [
+                ->get();
+
+            $pegawaiByNik = PegawaiLookup::byNik($capaian->pluck('kpiIndividu.karyawan_id'));
+
+            $data = $capaian->map(fn (KpiCapaianKuartal $c) => [
                     'karyawan_nik' => $c->kpiIndividu->karyawan_id,
                     'karyawan_nama' => $pegawaiByNik->get($c->kpiIndividu->karyawan_id)->nama ?? '-',
                     'nama' => $c->kpiIndividu->nama.' ('.$c->kuartal.($c->skor_final ? ', nilai '.$c->skor_final : '').')',
@@ -78,13 +87,18 @@ class AtasanKpiController extends Controller
             return response()->json(['pesan' => 'berhasil', 'data' => $data]);
         }
 
-        $data = KpiIndividu::whereIn('karyawan_id', $niks)
-            ->where('periode', $periode)
-            ->whereIn('status_approval', ['menunggu_atasan_2', 'menunggu_admin', 'aktif', 'ditolak', 'revisi'])
+        $idDiproses = (clone $sayaProses)->where('fase', 'target_kpi')->pluck('kpi_individu_id');
+
+        $kpiList = KpiIndividu::where('periode', $periode)
+            ->where(fn ($q) => $q->whereIn('id', $idDiproses)->orWhere(fn ($tim) => $tim
+                ->whereIn('karyawan_id', $niks)
+                ->whereIn('status_approval', ['menunggu_atasan_2', 'menunggu_admin', 'aktif', 'ditolak', 'revisi'])))
             ->bukanWajib()
             ->orderByDesc('updated_at')
-            ->get()
-            ->map(fn (KpiIndividu $kpi) => $this->formatKpi($kpi, $pegawaiByNik));
+            ->get();
+
+        $pegawaiByNik = PegawaiLookup::byNik($kpiList->pluck('karyawan_id'));
+        $data = $kpiList->map(fn (KpiIndividu $kpi) => $this->formatKpi($kpi, $pegawaiByNik));
 
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);
     }

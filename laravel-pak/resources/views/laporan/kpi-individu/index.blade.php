@@ -645,21 +645,6 @@ function konfirmasiTolakApproval(btnEl){
     );
 }
 
-function labelBucketProgres(klaimSkor){
-    var peta = { 1: '0–25%', 2: '26–50%', 3: '51–75%', 4: '76–100%' };
-    return peta[klaimSkor] || '-';
-}
-
-/* Selisih >= 2 antara klaim karyawan & skor final atasan dianggap signifikan (mis. klaim
-   4 tapi dinilai 2) -- sinyal buat C/Admin supaya tidak rubber-stamp tanpa notice. */
-function kelasSelisihKlaim(klaimSkor, skorFinal){
-    if(skorFinal === null || skorFinal === undefined || !klaimSkor){
-        return { signifikan: false };
-    }
-    var selisih = Math.abs(klaimSkor - skorFinal);
-    return { signifikan: selisih >= 2 };
-}
-
 var LABEL_TINGKAT_RIWAYAT = { atasan_1: 'Atasan 1', atasan_2: 'Atasan 2', admin: 'Admin' };
 var LABEL_AKSI_RIWAYAT = { approve: 'Approve', reject: 'Tolak', kembalikan: 'Kembalikan' };
 var KELAS_AKSI_RIWAYAT = { approve: 'text-emerald-700', reject: 'text-rose-600', kembalikan: 'text-amber-600' };
@@ -700,10 +685,8 @@ const tabelApprovalCapaian = pakTabel({
     kosong: 'Tidak ada penilaian KPI yang menunggu persetujuan Anda.',
     baris: function(g){
         var isi = g.item.map(function(c){
-            var selisih = kelasSelisihKlaim(c.klaim_skor, c.skor_final).signifikan;
             return '<tr>' +
                 '<td><div class="font-semibold text-slate-900">'+escapeHtml(c.kpi_nama)+'</div>' +
-                    (selisih ? '<div class="text-sm text-amber-700 mt-1">&#9888; Nilai atasan jauh berbeda dari klaim karyawan</div>' : '') +
                     '<div class="mt-2">'+pakTombolEvidence(c.dokumen)+'</div></td>' +
                 '<td>'+c.kuartal+'</td>' +
                 '<td>'+parseFloat(c.persentase_capaian).toFixed(0)+'%</td>' +

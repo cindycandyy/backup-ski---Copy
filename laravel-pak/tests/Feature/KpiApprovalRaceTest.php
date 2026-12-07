@@ -83,6 +83,29 @@ class KpiApprovalRaceTest extends TestCase
         $this->assertSame('menunggu_atasan_2', $capaian->fresh()->status_penilaian);
     }
 
+    public function test_keputusan_sebagai_atasan_2_muncul_di_riwayat(): void
+    {
+        $atasan2 = User::factory()->create(['akses' => 'atasan']);
+        $karyawan = User::factory()->create(['akses' => 'user']);
+        $kpi = KpiIndividu::factory()->create(['karyawan_id' => $karyawan->nik, 'nama' => 'KPI Tes', 'periode' => now()->year, 'status_approval' => 'aktif']);
+        $capaian = KpiCapaianKuartal::create([
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q4', 'tahun' => now()->year,
+            'persentase_capaian' => 80, 'klaim_skor' => 3, 'status_penilaian' => 'menunggu_admin',
+            'tanggal_upload' => now(), 'diupload_oleh' => $karyawan->nik,
+        ]);
+
+        // belum pernah memutuskan apa pun & bukan anggota tim langsung -> riwayat kosong
+        $this->actingAs($atasan2);
+        $this->assertSame([], $this->getJson('/atasan/kpi/riwayat?jenis=capaian')->assertOk()->json('data'));
+
+        $keputusan = ['aksi' => 'approve', 'tingkat' => 'atasan_2', 'oleh' => $atasan2->nik, 'created_at' => now(), 'kpi_individu_id' => $kpi->id];
+        KpiRiwayatApproval::create($keputusan + ['fase' => 'capaian', 'kpi_capaian_kuartal_id' => $capaian->id]);
+        KpiRiwayatApproval::create($keputusan + ['fase' => 'target_kpi']);
+
+        $this->assertCount(1, $this->getJson('/atasan/kpi/riwayat?jenis=capaian')->json('data'));
+        $this->assertSame(['KPI Tes'], array_column($this->getJson('/atasan/kpi/riwayat?jenis=target')->json('data'), 'nama'));
+    }
+
     public function test_kpi_wajib_tidak_muncul_di_penilaian_maupun_riwayat_atasan(): void
     {
         $atasan = User::factory()->create(['akses' => 'atasan']);

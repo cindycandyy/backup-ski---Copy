@@ -78,16 +78,16 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $this->assertNotContains($targetB->nik, $kandidatKeempat);
     }
 
-    public function test_satu_user_memilih_tiga_kali_berhasil_keempat_ditolak(): void
+    public function test_satu_user_memilih_dua_kali_berhasil_ketiga_ditolak(): void
     {
         $saya = User::factory()->create(['departemen_id' => $this->deptA->id]);
         $kandidatB = User::factory()->count(4)->create(['departemen_id' => $this->deptB->id]);
 
-        foreach ($kandidatB->take(3) as $b) {
+        foreach ($kandidatB->take(2) as $b) {
             $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $b->nik])->assertOk();
         }
 
-        $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $kandidatB[3]->nik])->assertStatus(422);
+        $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $kandidatB[2]->nik])->assertStatus(422);
     }
 
     public function test_memilih_orang_sama_dua_kali_atau_departemen_c_atau_bawahan_sendiri_ditolak(): void
@@ -105,21 +105,21 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $bawahanB->nik])->assertStatus(422);
     }
 
-    public function test_pilihan_harus_beda_departemen_selama_masih_ada_departemen_lain(): void
+    public function test_dua_pilihan_wajib_dari_departemen_berbeda(): void
     {
         $deptD = Departemen::create(['nama' => 'Departemen D', 'direktorat_id' => $this->dir1->id]);
         $saya = User::factory()->create(['departemen_id' => $this->deptA->id]);
         [$b1, $b2] = User::factory()->count(2)->create(['departemen_id' => $this->deptB->id])->all();
-        $d1 = User::factory()->create(['departemen_id' => $deptD->id]);
+        [$d1, $d2] = User::factory()->count(2)->create(['departemen_id' => $deptD->id])->all();
 
         $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $b1->nik])->assertOk();
-        $this->getJson('/penilaian-soft-comp/data')->assertJsonPath('sisa_pilihan', 2);
-        $this->assertSame([$d1->nik], collect($this->getJson('/penilaian-soft-comp/kandidat')->json('data'))->pluck('nik')->all());
-        $this->postJson('/penilaian-soft-comp/pilih', ['nik' => $b2->nik])->assertStatus(422);
 
-        // Semua departemen sudah terpakai -> baru boleh dobel
+        // sudah 1 dari departemen B -> pilihan ke-2 wajib dari departemen lain
+        $this->assertEqualsCanonicalizing([$d1->nik, $d2->nik], collect($this->getJson('/penilaian-soft-comp/kandidat')->json('data'))->pluck('nik')->all());
+        $this->postJson('/penilaian-soft-comp/pilih', ['nik' => $b2->nik])->assertStatus(422);
         $this->postJson('/penilaian-soft-comp/pilih', ['nik' => $d1->nik])->assertOk();
-        $this->postJson('/penilaian-soft-comp/pilih', ['nik' => $b2->nik])->assertOk();
+        $this->postJson('/penilaian-soft-comp/pilih', ['nik' => $d2->nik])->assertStatus(422);
+        $this->getJson('/penilaian-soft-comp/data')->assertJsonPath('sisa_pilihan', 0);
     }
 
     public function test_sisa_pilihan_satu_jika_hanya_satu_kandidat_dan_nol_setelah_dipilih(): void
@@ -272,11 +272,11 @@ class PilihanPenilaiSoftCompTest extends TestCase
         ]);
 
         $res = $this->actingAs($atasan)->getJson('/penilaian-soft-comp/data')->assertOk();
-        $res->assertJsonPath('sisa_pilihan', 3);
+        $res->assertJsonPath('sisa_pilihan', 2);
         $this->assertSame('unit', collect($res->json('data'))->firstWhere('nik', $bawahanLintas->nik)['kelompok']);
 
-        // Atasan masih bisa mengambil penuh 3 pilihan lintas departemen
-        foreach ($kandidatB as $b) {
+        // Atasan masih bisa mengambil penuh 2 pilihan lintas departemen
+        foreach ($kandidatB->take(2) as $b) {
             $this->actingAs($atasan)->postJson('/penilaian-soft-comp/pilih', ['nik' => $b->nik])->assertOk();
         }
         $this->actingAs($atasan)->getJson('/penilaian-soft-comp/data')->assertOk()->assertJsonPath('sisa_pilihan', 0);

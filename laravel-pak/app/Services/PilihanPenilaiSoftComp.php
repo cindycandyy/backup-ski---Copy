@@ -9,12 +9,12 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * 3 pilihan lintas departemen (1 direktorat). "Pilihan" = penilai lintas departemen yang bukan
+ * 2 pilihan lintas departemen (1 direktorat), masing-masing dari departemen berbeda. "Pilihan" = penilai lintas departemen yang bukan
  * atasan langsung dari pegawai yang dinilai pada periode tersebut, termasuk yang ditambah admin.
  */
 class PilihanPenilaiSoftComp
 {
-    public const JATAH = 3;
+    public const JATAH = 2;
 
     public const MAKS_DIPILIH = 3;
 
@@ -34,8 +34,8 @@ class PilihanPenilaiSoftComp
     public function kandidat(User $saya, int $periode): Collection
     {
         $semua = $this->semuaKandidat($saya, $periode);
-        $terpakai = $this->pilihanSaya($saya, $periode)->pluck('departemen_id');
-        $baru = $semua->whereNotIn('departemen_id', $terpakai)->values();
+        $sudah = $this->pilihanSaya($saya, $periode)->pluck('departemen_id');
+        $baru = $semua->whereNotIn('departemen_id', $sudah)->values();
 
         return $baru->isNotEmpty() ? $baru : $semua;
     }
