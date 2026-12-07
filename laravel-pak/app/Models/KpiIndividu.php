@@ -16,6 +16,7 @@ class KpiIndividu extends Model
         'karyawan_id',
         'no_urut',
         'nama',
+        'induk',
         'sub',
         'tipe_kpi',
         'target',

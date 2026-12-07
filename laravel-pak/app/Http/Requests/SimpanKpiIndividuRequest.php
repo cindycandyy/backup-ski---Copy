@@ -25,7 +25,12 @@ class SimpanKpiIndividuRequest extends FormRequest
             'definisi' => ['nullable', 'string'],
             'tujuan_kpi' => ['nullable', 'string'],
             'tipe_kpi' => ['required', 'in:Teknis Unit Kerja,Teknis Individu,Kepemimpinan'],
-            'bobot' => ['required', 'numeric', 'min:0', 'max:100'],
+            'bobot' => ['required_without:sub_kpi', 'numeric', 'min:0', 'max:100'],
+            // Sub KPI (a., b., ...) hanya untuk KPI baru; maksimal a-h.
+            'sub_kpi' => $this->filled('id') ? ['prohibited'] : ['sometimes', 'array', 'max:8'],
+            'sub_kpi.*.nama' => ['required', 'string', 'max:250'],
+            'sub_kpi.*.bobot' => ['required', 'numeric', 'min:0', 'max:100'],
+            'sub_kpi.*.target' => ['nullable', 'string', 'max:255'],
             'tipe_validitas' => ['required', 'in:ACTIVITY,DOKUMEN,KEDUANYA'],
             'frekuensi' => ['required', 'in:Yearly,Quarterly,Semesteran'],
             'formula_penilaian' => ['nullable', 'string'],
@@ -41,6 +46,42 @@ class SimpanKpiIndividuRequest extends FormRequest
             'kriteria_skor_1' => ['nullable', 'string', 'max:255'],
             'periode' => ['required', 'digits:4'],
         ];
+    }
+
+    public function attributes(): array
+    {
+        return ['sub_kpi.*.nama' => 'nama sub KPI', 'sub_kpi.*.bobot' => 'bobot sub KPI', 'sub_kpi.*.target' => 'target sub KPI'];
+    }
+
+    /** Bobot yang akan ditambahkan: jumlah bobot sub KPI kalau ada, selain itu bobot KPI-nya. */
+    public function bobotDiajukan(): float
+    {
+        return $this->filled('sub_kpi')
+            ? array_sum(array_map('floatval', array_column((array) $this->input('sub_kpi'), 'bobot')))
+            : (float) $this->input('bobot');
+    }
+
+    /** Buat KPI baru; kalau ada sub, satu baris per sub ("a. ...", "b. ...") dengan induk = nama KPI. */
+    public function buatKpi(string $nik, string $status): KpiIndividu
+    {
+        $validated = $this->validated();
+        $data = [
+            ...collect($validated)->except(['id', 'sub_kpi'])->toArray(),
+            'karyawan_id' => $nik,
+            'status_approval' => $status,
+        ];
+
+        if (empty($validated['sub_kpi'])) {
+            return KpiIndividu::create($data);
+        }
+
+        return collect(array_values($validated['sub_kpi']))->map(fn (array $s, int $i) => KpiIndividu::create([
+            ...$data,
+            'induk' => $validated['nama'],
+            'nama' => chr(ord('a') + $i).'. '.preg_replace('/^\s*[a-h]\s*[.)]\s+/i', '', $s['nama']),
+            'bobot' => $s['bobot'],
+            'target' => $s['target'] ?? null,
+        ]))->first();
     }
 
     /**
@@ -65,11 +106,11 @@ class SimpanKpiIndividuRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
-            if (! $this->filled('periode') || ! $this->filled('bobot')) {
+            if (! $this->filled('periode') || (! $this->filled('bobot') && ! $this->filled('sub_kpi'))) {
                 return;
             }
 
-            $pesan = $this->cekCapBobot($this->karyawanNikUntukCapBobot(), (int) $this->input('periode'), (float) $this->input('bobot'), $this->input('id'));
+            $pesan = $this->cekCapBobot($this->karyawanNikUntukCapBobot(), (int) $this->input('periode'), $this->bobotDiajukan(), $this->input('id'));
 
             if ($pesan) {
                 $validator->errors()->add('bobot', $pesan);

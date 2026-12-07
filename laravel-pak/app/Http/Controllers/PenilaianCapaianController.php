@@ -110,6 +110,7 @@ class PenilaianCapaianController extends Controller
                 return [
                     'id' => $kpi->id,
                     'nama' => $kpi->nama,
+                    'induk' => $kpi->induk,
                     'sub' => $kpi->sub,
                     'target' => $kpi->target,
                     'bobot' => (float) $kpi->bobot,

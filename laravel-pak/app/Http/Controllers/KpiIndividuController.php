@@ -107,6 +107,7 @@ class KpiIndividuController extends Controller
                 'id' => $kpi->id,
                 'no_urut' => $kpi->no_urut,
                 'nama' => $kpi->nama,
+                'induk' => $kpi->induk,
                 'sub' => $kpi->sub,
                 'tipe_kpi' => $kpi->tipe_kpi,
                 'target' => $kpi->target,
@@ -203,16 +204,12 @@ class KpiIndividuController extends Controller
                 KpiIndividu::where('karyawan_id', $nik)->where('periode', $validated['periode'])
                     ->lockForUpdate()->get();
 
-                $pesan = $request->cekCapBobot($nik, (int) $validated['periode'], (float) $validated['bobot']);
+                $pesan = $request->cekCapBobot($nik, (int) $validated['periode'], $request->bobotDiajukan());
                 if ($pesan) {
                     return ['error' => $pesan];
                 }
 
-                return KpiIndividu::create([
-                    ...collect($validated)->except(['id'])->toArray(),
-                    'karyawan_id' => $nik,
-                    'status_approval' => 'menunggu_atasan',
-                ]);
+                return $request->buatKpi($nik, 'menunggu_atasan');
             });
 
             if (is_array($kpi)) {
@@ -425,6 +422,10 @@ class KpiIndividuController extends Controller
         $kpiList = KpiIndividu::with(['capaianTermasukDraft' => fn ($q) => $q->where('tahun', $periode)])
             ->untukKaryawanPeriode($nik, $periode)->aktif()->urutNoUrut()->orderBy('id')->get()
             ->reject(fn (KpiIndividu $k) => $k->sub === 'KPI Wajib');
+        // Baris judul sub-KPI (bobot 0) cuma kepala kartu, tidak perlu evidence.
+        $rapikan = fn (?string $s) => rtrim(trim(preg_replace('/\s+/', ' ', (string) $s)), ': ');
+        $judul = $kpiList->pluck('induk')->filter()->map($rapikan);
+        $kpiList = $kpiList->reject(fn (KpiIndividu $k) => (float) $k->bobot === 0.0 && $judul->contains($rapikan($k->nama)));
 
         $hasil = [];
         foreach (['Q1', 'Q2', 'Q3', 'Q4'] as $q) {

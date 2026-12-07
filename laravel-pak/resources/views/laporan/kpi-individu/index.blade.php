@@ -521,10 +521,10 @@ const tabelApproval = pakTabel({
     kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
     kosong: 'Tidak ada usulan KPI yang menunggu persetujuan Anda.',
     baris: function(k){
-        var isi = k.kpi_list.map(function(kpi, i){
+        var baris = function(kpi, nomor, anak){
             return '<tr>' +
-                '<td>'+(i+1)+'</td>' +
-                '<td><div class="font-semibold text-slate-900">'+escapeHtml(kpi.nama)+'</div>' +
+                '<td>'+nomor+'</td>' +
+                '<td'+(anak ? ' style="padding-left:2.5rem"' : '')+'><div class="font-semibold text-slate-900 break-words">'+escapeHtml(kpi.nama)+'</div>' +
                     (kpi.catatan_atasan_2 ? '<div class="text-sm text-slate-600 mt-1">Catatan Atasan 2: '+escapeHtml(kpi.catatan_atasan_2)+'</div>' : '') + '</td>' +
                 '<td>'+escapeHtml(kpi.target||'-')+'</td>' +
                 '<td>'+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : '-')+'</td>' +
@@ -533,6 +533,13 @@ const tabelApproval = pakTabel({
                     '<button type="button" class="btn-secondary '+BTN+'" onclick="bukaRiwayat(\'target-kpi\', '+kpi.id+');">Riwayat</button>' +
                     '<button type="button" class="btn-secondary '+BTN+' ml-2 !border-amber-400 !text-amber-700" onclick="bukaRevisiKpi('+kpi.id+');">Revisi</button>' +
                 '</td></tr>';
+        };
+        var isi = pakKelompokSubKpi(k.kpi_list).map(function(g, i){
+            if(!g.huruf) return baris(g.anak[0], i + 1);
+            var kepala = g.kepala && parseFloat(g.kepala.bobot) > 0
+                ? baris(g.kepala, i + 1)
+                : '<tr><td>'+(i+1)+'</td><td colspan="4"><div class="font-semibold text-slate-900 break-words">'+escapeHtml(g.induk || 'Sub KPI')+'</div></td></tr>';
+            return kepala + g.anak.map(function(kpi){ return baris(kpi, '', true); }).join('');
         }).join('');
         var bawah = '<button type="button" class="btn-danger '+BTN+'" onclick="bukaTolakApproval(\''+k.karyawan_nik+'\');">Tolak semua</button>' +
             '<button type="button" class="btn-success '+BTN+'" onclick="bukaApproveAdmin(\''+k.karyawan_nik+'\');">Approve '+k.jumlah_kpi+' KPI</button>';
@@ -1149,6 +1156,13 @@ function tutupPanel(){
     nikAktif = null;
 }
 
+// loadRekap() menutup panel rincian, jadi rinciannya dibuka lagi sesudahnya.
+function muatUlangRincian(){
+    var nik = nikAktif;
+    loadRekap();
+    bukaDetail(nik);
+}
+
 function bukaDetail(nik){
     nikAktif = nik;
     document.getElementById('judulDetail').textContent = 'Rincian KPI — ' + nik;
@@ -1185,7 +1199,8 @@ function renderIsiDetail(items, totalBobot, totalPencapaian){
     html += renderRumusTotal('total', items, totalBobot, totalPencapaian);
     html += '</div>';
 
-    items.forEach(function(k){
+    html += pakSubKpiHtml(items, function(k){
+        var html = '';
         html += '<div class="border border-slate-200 rounded-lg p-4 mb-3">';
         html += '<div class="flex items-start justify-between gap-3">';
         html += '<div><strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>';
@@ -1200,7 +1215,12 @@ function renderIsiDetail(items, totalBobot, totalPencapaian){
         html += '</div>';
         html += renderRumusPerhitungan('kpi-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi);
         html += '</div>';
-    });
+        return html;
+    }, function(teks, induk){
+        // baris judulnya tetap bisa diedit/dihapus admin
+        return '<div class="flex items-start justify-between gap-3 mb-3"><strong class="text-slate-900 min-w-0 break-words">'+escapeHtml(teks)+'</strong>' +
+            (induk ? '<div class="flex gap-1 shrink-0" id="aksi-kpi-'+induk.id+'"></div>' : '') + '</div>';
+    }, function(isi){ return '<div class="border border-slate-200 rounded-lg p-4 mb-3">'+isi+'</div>'; });
     document.getElementById('isiDetail').innerHTML = html;
 
     items.forEach(function(k){
@@ -1232,6 +1252,7 @@ function bukaIsiKpi(k){
     document.getElementById('pesanIsiKpi').innerHTML = '';
     document.getElementById('judulModalIsiKpi').textContent = k ? 'Edit KPI' : 'Tambah KPI Baru';
     document.getElementById('judulModalIsiKpiKonteks').textContent = k ? k.nama : 'KPI baru';
+    siapkanSubKpi(!!k);
     isiFormKpi(k || null);
     if(k){ document.getElementById('kpi_id').value = k.id; }
     pakModalOpen('modalIsiKpi');
@@ -1254,8 +1275,7 @@ function simpanKpi(){
             tampilkanSukses('pesanIsiKpi', 'Data berhasil disimpan.');
             setTimeout(function(){
                 pakModalClose('modalIsiKpi');
-                bukaDetail(nikAktif);
-                loadRekap();
+                muatUlangRincian();
             }, 800);
         }
     );
@@ -1271,8 +1291,8 @@ function hapusKpi(id){
                 headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }
             }),
             'pesanDetail',
-            function(res){ bukaDetail(nikAktif); loadRekap(); },
-            function(status){ if(status === 404){ bukaDetail(nikAktif); loadRekap(); } }
+            function(res){ muatUlangRincian(); },
+            function(status){ if(status === 404){ muatUlangRincian(); } }
         );
     });
 }

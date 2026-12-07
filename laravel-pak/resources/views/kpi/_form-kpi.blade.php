@@ -29,7 +29,7 @@
 <div class="space-y-4">
     @foreach ($urutan as $f)
         @if (isset($teks[$f]))
-            <div>
+            <div @if ($f === 'target') data-tanpa-sub @endif>
                 <label class="form-label">{{ $teks[$f][0] }}</label>
                 <input class="form-input" id="f_{{ $f }}" name="{{ $f }}" type="text" placeholder="{{ $teks[$f][1] }}" @isset($saran[$f]) list="saran_{{ $f }}" @endisset>
                 @isset($saran[$f])
@@ -40,6 +40,13 @@
                     </datalist>
                 @endisset
             </div>
+            @if ($f === 'nama')
+                <div id="bagianSubKpi">
+                    <div id="daftarSubKpi" class="space-y-2 mb-2"></div>
+                    <button type="button" class="btn-secondary btn-sm" id="tombolTambahSub" onclick="tambahSubKpi();">+ Tambah sub KPI</button>
+                    <p class="text-xs text-slate-500 mt-1">Opsional. Isi kalau KPI ini punya sub (a, b, c, …). Target dan bobot diisi per sub.</p>
+                </div>
+            @endif
         @elseif (isset($area[$f]))
             <div>
                 <label class="form-label">{{ $area[$f][0] }}</label>
@@ -63,7 +70,7 @@
                 </ul>
             </div>
         @elseif ($f === 'bobot')
-            <div>
+            <div data-tanpa-sub>
                 <label class="form-label">Bobot (%)</label>
                 <input class="form-input" id="f_bobot" name="bobot" type="number" min="0" max="100" step="0.01" placeholder="Contoh: 25" required>
             </div>
@@ -83,3 +90,47 @@
         @endif
     @endforeach
 </div>
+<script>
+// Sub KPI (a, b, c, ...) hanya untuk KPI baru; halaman memanggil siapkanSubKpi() tiap form dibuka.
+function siapkanSubKpi(sedangEdit){
+    document.getElementById('daftarSubKpi').innerHTML = '';
+    document.getElementById('bagianSubKpi').classList.toggle('hidden', sedangEdit);
+    aturSubKpi();
+}
+
+function tambahSubKpi(){
+    var baris = document.createElement('div');
+    baris.className = 'space-y-2 rounded-lg border border-slate-200 p-2';
+    baris.innerHTML = '<div class="flex items-center gap-2">'
+        +   '<span class="huruf-sub w-5 shrink-0 font-semibold text-slate-600"></span>'
+        +   '<input class="form-input flex-1 min-w-0" data-kolom="nama" type="text" maxlength="250" placeholder="Nama sub KPI">'
+        +   '<button type="button" class="btn-close shrink-0" aria-label="Hapus sub KPI"></button>'
+        + '</div>'
+        + '<div class="flex gap-2 px-7">'
+        +   '<input class="form-input flex-1 min-w-0" data-kolom="target" type="text" maxlength="255" placeholder="Target">'
+        +   '<input class="form-input !w-28" data-kolom="bobot" type="number" min="0" max="100" step="0.01" placeholder="Bobot %">'
+        + '</div>';
+    baris.querySelector('button').onclick = function(){ baris.remove(); aturSubKpi(); };
+    document.getElementById('daftarSubKpi').appendChild(baris);
+    aturSubKpi();
+    baris.querySelector('input').focus();
+}
+
+// Huruf & nama field diurutkan ulang tiap tambah/hapus; bobot & target utama disembunyikan selama ada sub.
+function aturSubKpi(){
+    var baris = document.getElementById('daftarSubKpi').children;
+    Array.prototype.forEach.call(baris, function(b, i){
+        var huruf = String.fromCharCode(97 + i);
+        b.querySelector('.huruf-sub').textContent = huruf + '.';
+        b.querySelectorAll('input').forEach(function(el){
+            el.name = 'sub_kpi[' + i + '][' + el.dataset.kolom + ']';
+            el.setAttribute('aria-label', el.placeholder + ' ' + huruf);
+        });
+    });
+    document.querySelectorAll('#formIsiKpi [data-tanpa-sub]').forEach(function(w){
+        w.classList.toggle('hidden', baris.length > 0);
+        w.querySelector('input').disabled = baris.length > 0;
+    });
+    document.getElementById('tombolTambahSub').classList.toggle('hidden', baris.length >= 8);
+}
+</script>

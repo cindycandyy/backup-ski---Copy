@@ -244,6 +244,7 @@ class AtasanKpiApprovalController extends Controller
         return [
             'id' => $kpi->id,
             'nama' => $kpi->nama,
+            'induk' => $kpi->induk,
             'sub' => $kpi->sub,
             'tipe_kpi' => $kpi->tipe_kpi,
             'target' => $kpi->target,

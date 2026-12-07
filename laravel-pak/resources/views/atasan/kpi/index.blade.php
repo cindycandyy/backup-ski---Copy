@@ -605,7 +605,8 @@ function loadApprovePanel(){
                 return;
             }
             var html = '<div class="divide-y divide-slate-100">';
-            data.forEach(function(k){
+            html += pakSubKpiHtml(data, function(k){
+                var html = '';
                 usulanTarget[k.id] = k;
                 var rincian = [];
                 if(parseFloat(k.bobot) > 0){ rincian.push('Bobot ' + parseFloat(k.bobot).toFixed(0) + '%'); }
@@ -617,6 +618,7 @@ function loadApprovePanel(){
                 html += '</div>';
                 html += '<button type="button" class="btn-secondary btn-sm shrink-0" onclick="bukaReview('+k.id+');">Tinjau</button>';
                 html += '</div>';
+                return html;
             });
             document.getElementById('isiApprovePanel').innerHTML = html + '</div>';
         });
@@ -697,16 +699,16 @@ function loadNilaiPanel(){
                 document.getElementById('isiNilaiPanel').innerHTML = '<p class="text-muted">Belum ada KPI aktif untuk karyawan ini.</p>';
                 return;
             }
-            var html = '';
-            res.data.forEach(function(kpi){
+            var html = pakSubKpiHtml(res.data, function(kpi){
+                var html;
                 // capaian[q] di sini object {persentase_capaian, ...} -- progress bar & rumus butuh angka mentah per kuartal.
                 var capaianAngka = {};
                 ['Q1','Q2','Q3','Q4'].forEach(function(q){
                     var cq = kpi.capaian[q];
                     capaianAngka[q] = cq && cq.persentase_capaian !== undefined ? cq.persentase_capaian : null;
                 });
-                html += '<div class="border border-slate-200 rounded-lg p-4 mb-3">';
-                html += '<strong class="text-slate-900">'+escapeHtml(kpi.nama)+'</strong>';
+                html = '<div class="border border-slate-200 rounded-lg p-4 mb-3">';
+                html += '<strong class="text-slate-900 break-words">'+escapeHtml(kpi.nama)+'</strong>';
                 html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>';
                 html += renderProgressBar(capaianAngka, kpi.kuartal_wajib);
                 html += renderAvgLabel(kpi.achievement);
@@ -751,7 +753,8 @@ function loadNilaiPanel(){
                     html += '<details class="mt-3 pt-3 border-t border-slate-100"><summary class="text-sm text-teal-700 cursor-pointer">Lihat kuartal lain ('+dilipat.join(', ')+')</summary>'+gabung(dilipat)+'</details>';
                 }
                 html += '</div>';
-            });
+                return html;
+            }, undefined, function(isi){ return '<div class="border border-slate-200 rounded-lg p-4 mb-3">'+isi+'</div>'; });
             document.getElementById('isiNilaiPanel').innerHTML = html;
         });
 }
@@ -959,7 +962,7 @@ const tabelPersetujuanTargetKpi = pakTabel({
     baris: function(k){
         var kartu = document.createElement('div');
         kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
-        var detailHtml = k.kpi_list.map(function(kpi){
+        var detailHtml = pakSubKpiHtml(k.kpi_list, function(kpi){
             return '<div class="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-slate-100 last:border-0 last:pb-0">' +
                 '<div class="min-w-0 flex-1">' +
                 '<strong class="text-slate-800">'+escapeHtml(kpi.nama)+'</strong>' +
@@ -969,7 +972,7 @@ const tabelPersetujuanTargetKpi = pakTabel({
                 '</div>' +
                 '<button type="button" class="btn-secondary btn-sm shrink-0 !border-amber-400 !text-amber-700" onclick="bukaRevisi2('+kpi.id+');">Revisi</button>' +
             '</div>';
-        }).join('');
+        });
         kartu.innerHTML =
             '<div class="flex items-start justify-between gap-3">' +
                 '<div class="min-w-0 flex-1 cursor-pointer" onclick="toggleDetailPersetujuanTargetKpi(\''+k.karyawan_nik+'\');">' +

@@ -278,6 +278,7 @@ class KpiScoreCalculator
                     ]),
                     'id' => $r['kpi']->id,
                     'nama' => $r['kpi']->nama,
+                    'induk' => $r['kpi']->induk,
                     'sub' => $r['kpi']->sub,
                     'target' => $r['kpi']->target,
                     'bobot' => (float) $r['kpi']->bobot,

@@ -1387,9 +1387,29 @@ riwayat.
 - Istilah "Reviewer 1/2" di halaman atasan diganti "Atasan 1/2"; judul bagian menjadi "Perlu Tindakan Anda" dan "Persetujuan Lanjutan".
 - Tes: 100 lulus, 3 gagal (sudah gagal sebelumnya). Langkah tes e2e disesuaikan, belum dijalankan; tampilannya belum dicek di browser.
 
+### Sub KPI a/b/c satu kartu & posisi tombol
+
+- Halaman KPI karyawan: sub-KPI tampil menjorok di bawah judul induknya dalam satu kartu. Tiap sub tetap punya tombol Lihat/Upload, bobot, dan status sendiri.
+- Tombol Lihat dan Upload Evidence tetap di kanan atas walau nama KPI panjang (di layar HP turun ke bawah).
+- Kolom baru `kpi_individu.induk` (migration `2026_12_07_000001_add_induk_to_kpi_individu`, **wajib `php artisan migrate` saat deploy**). Diisi dari Excel untuk 470 dari 482 sub-KPI; 12 sisanya tampil dengan judul "Sub KPI". Importer ikut menyimpan judul induk. Backup: `PAK_backup_kpi_sebelum_induk_20261207.sql` di Downloads.
+- Judul induk yang tercatat sebagai KPI berbobot 0 tidak lagi diminta evidence saat Kirim.
+- Tes: 101 lulus, 3 gagal (sudah gagal sebelumnya). Dicek di Chrome.
+- Halaman atasan (usulan, persetujuan Atasan 2, penilaian) dan admin (persetujuan usulan, rincian karyawan) memakai pengelompokan yang sama (`pakKelompokSubKpi` di `public/js/error-helper.js`). Dicek di Chrome pada salinan database, tanpa error JavaScript. Daftar riwayat dan antrean penilaian capaian tetap per baris.
+- Belum: Sejumlah sub-KPI berbobot 0 di data (perlu dicek SDM).
+
+### Isian sub KPI di form (karyawan & admin)
+
+- Form "Tambah KPI" punya tombol opsional "+ Tambah sub KPI": menambah a, b, c (maksimal h), masing-masing dengan nama, target, dan bobot. Isian lain (tipe, definisi, formulasi, kriteria skor, dll.) cukup sekali dan berlaku untuk semua sub.
+- Tiap sub tersimpan sebagai satu KPI dengan `induk` = nama KPI, tampil dalam satu kartu. Total bobot tetap dibatasi 100%.
+- Karyawan: sub yang diajukan menunggu persetujuan atasan. Admin: langsung aktif.
+- Batasan: sub hanya bisa dibuat saat menambah KPI baru; edit dilakukan per sub, dan sub belum bisa ditambahkan ke KPI yang sudah ada.
+- Kode: field `sub_kpi` dan `buatKpi()` di `SimpanKpiIndividuRequest` (dipakai kedua controller); tampilan dan skrip di `resources/views/kpi/_form-kpi.blade.php`.
+- Perbaikan bug lama di admin: popup Rincian KPI tertutup sendiri setelah menyimpan atau menghapus KPI.
+- Tes: 103 lulus, 3 gagal (sudah gagal sebelumnya). Simpan dicek di Chrome (karyawan & admin) pada salinan database; hapus KPI di admin belum diklik di browser.
+
 ### Status akhir hari ini
 
-- Sudah di-commit: sampai `3947239` (termasuk kalimat halaman admin dan aturan pilihan beda departemen).
-- Belum di-commit: tab Riwayat di halaman Menilai, penggantian istilah "Reviewer", dan catatan ini.
+- Sudah di-commit: sampai `1b1ad2c` (termasuk tab Riwayat dan penggantian istilah "Reviewer").
+- Belum di-commit: sub-KPI satu kartu beserta migrasinya, isian sub KPI di form, dan catatan ini.
 - Testing dilakukan lewat tunnel sementara ke data asli (debug dimatikan).
 - Menunggu keputusan: atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).

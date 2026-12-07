@@ -190,6 +190,7 @@ class AtasanKpiController extends Controller
             'karyawan_nik' => $kpi->karyawan_id,
             'karyawan_nama' => $pegawai->nama ?? '-',
             'nama' => $kpi->nama,
+            'induk' => $kpi->induk,
             'sub' => $kpi->sub,
             'tipe_kpi' => $kpi->tipe_kpi,
             'target' => $kpi->target,

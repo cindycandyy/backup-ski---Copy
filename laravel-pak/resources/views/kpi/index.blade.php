@@ -412,9 +412,9 @@ function pesanBelumBisaUploadEvidence(statusApproval){
     return peta[statusApproval] || 'KPI ini belum bisa diisi evidence saat ini. Hubungi admin kalau menurutmu ini keliru.';
 }
 
-function renderKartu(k, nomor){
+function renderKartu(k, nomor, anak){
     var kartu = document.createElement('div');
-    kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3 border-l-4 '+warnaTepiKartu(k.status_approval)+' hover:border-slate-300 transition';
+    kartu.className = 'border border-slate-200 rounded-lg '+(anak ? 'p-3 mt-3' : 'p-4 mb-3')+' border-l-4 '+warnaTepiKartu(k.status_approval)+' hover:border-slate-300 transition';
     kartu.setAttribute('data-kpi-id', k.id);
 
     var statusInfo = '';
@@ -424,19 +424,22 @@ function renderKartu(k, nomor){
     statusInfo += renderStatusPenilaianRingkas(k.penilaian);
 
     kartu.innerHTML =
-        '<div class="flex flex-wrap items-start justify-between gap-3">' +
-            '<div class="min-w-0">' +
-                '<div class="flex flex-wrap items-center gap-2">' +
+        // Tombol selalu di kanan atas: nama panjang turun ke bawah di kolom kiri, tombol tidak ikut turun.
+        '<div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">' +
+            '<div class="min-w-0 flex-1">' +
+                '<div class="flex items-start gap-2">' +
                     (nomor ? '<span class="text-slate-900 font-bold">'+nomor+'.</span>' : '') +
-                    '<strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
-                    renderBadgeTipeKpi(k.tipe_kpi) +
-                    renderBadgeStatusApproval(k.status_approval) +
+                    '<div class="flex flex-wrap items-center gap-2 min-w-0">' +
+                        '<strong class="text-slate-900 min-w-0 break-words">'+escapeHtml(k.nama)+'</strong>' +
+                        renderBadgeTipeKpi(k.tipe_kpi) +
+                        renderBadgeStatusApproval(k.status_approval) +
+                    '</div>' +
                 '</div>' +
-                (k.sub ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(k.sub)+'</div>' : '') +
+                (k.sub && !anak ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(k.sub)+'</div>' : '') +
                 '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(k.target || 'Belum diatur')+' &middot; Bobot : '+(parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
                 statusInfo +
             '</div>' +
-            '<div class="flex flex-wrap gap-2 shrink-0" id="aksi-kpi-'+k.id+'"></div>' +
+            '<div class="flex gap-2 shrink-0" id="aksi-kpi-'+k.id+'"></div>' +
         '</div>' +
         '<div class="mt-3">'+renderAvgLabel(k.achievement) + renderProgressBar(k.capaian, k.kuartal_wajib)+'</div>' +
         '<div class="mt-2 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'kartu-'+k.id+'\');">' +
@@ -491,13 +494,33 @@ function renderKartuWajib(k){
     return kartu;
 }
 
+function renderKelompok(g, nomor){
+    if(!g.huruf) return renderKartu(g.anak[0], nomor);
+
+    var kartu;
+    if(g.kepala && parseFloat(g.kepala.bobot) > 0){
+        kartu = renderKartu(g.kepala, nomor); // judulnya punya bobot sendiri: tetap bisa dilihat & diisi
+    } else {
+        kartu = document.createElement('div');
+        kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
+        kartu.innerHTML =
+            '<div class="flex items-start gap-2"><span class="text-slate-900 font-bold">'+nomor+'.</span>' +
+                '<strong class="text-slate-900 min-w-0 break-words">'+escapeHtml(g.induk || 'Sub KPI')+'</strong></div>' +
+            (g.sub ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(g.sub)+'</div>' : '');
+    }
+    var daftar = kartu.appendChild(document.createElement('div'));
+    daftar.className = 'sm:pl-8';
+    g.anak.forEach(function(k){ daftar.appendChild(renderKartu(k, null, true)); });
+    return kartu;
+}
+
 const tabelKpi = pakTabel({
     body: 'bodyKpi',
     kontrol: 'kontrolKpi',
     navigasi: 'navKpi',
     kosongBaris: function(pesan){ return '<p class="text-center text-muted py-6">'+pesan+'</p>'; },
     kosong: 'Anda belum memiliki KPI.',
-    baris: function(item, i){ return renderKartu(item, i + 1); },
+    baris: function(g, i){ return renderKelompok(g, i + 1); },
 });
 
 /* Tab "Target Wajib" -- kartu yang sama dengan Target Kinerja, difilter sub='KPI Wajib'
@@ -518,7 +541,7 @@ function loadKpiIndividu(){
         .then(r => r.json())
         .then(res => {
             if(res.pesan === 'berhasil'){
-                tabelKpi.set(res.data.filter(function(k){ return k.sub !== 'KPI Wajib'; }));
+                tabelKpi.set(pakKelompokSubKpi(res.data.filter(function(k){ return k.sub !== 'KPI Wajib'; })));
                 renderKpiWajib(res.data);
                 renderBadgeKeseluruhan(res.data);
                 renderRingkasanApproval(res.data);
@@ -640,6 +663,7 @@ function isiFormKpi(k){
 function bukaIsiKpi(k){
     document.getElementById('pesanIsiKpi').innerHTML = '';
     document.getElementById('judulModalIsiKpi').textContent = k ? 'Edit KPI' : 'Tambah KPI Baru';
+    siapkanSubKpi(!!k);
     isiFormKpi(null);
     if(k){
         // detail lengkap diambil terpisah -- data daftar tidak membawa semua kolom

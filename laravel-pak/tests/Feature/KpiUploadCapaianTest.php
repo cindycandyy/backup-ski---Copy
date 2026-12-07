@@ -234,6 +234,23 @@ class KpiUploadCapaianTest extends TestCase
         $this->assertSame('menunggu_atasan_1', KpiCapaianKuartal::where('kpi_individu_id', $kpi2->id)->where('kuartal', 'Q1')->value('status_penilaian'));
     }
 
+    public function test_judul_sub_kpi_berbobot_nol_tidak_menghalangi_kirim(): void
+    {
+        Storage::fake('public');
+        $tahun = now()->year;
+        $user = User::factory()->create(['akses' => 'user']);
+        $this->buatKpi($user, $tahun, ['nama' => 'Manajemen Risiko', 'bobot' => 0]);
+        $sub = $this->buatKpi($user, $tahun, ['nama' => 'a. Identifikasi Risiko', 'induk' => 'Manajemen Risiko']);
+
+        $this->actingAs($user)->postJson('/kpi-individu/capaian', [
+            'kpi_individu_id' => $sub->id, 'kuartal' => 'Q1', 'tahun' => $tahun,
+            'persentase_capaian' => 85, 'klaim_skor' => 4,
+            'dokumen_pendukung' => [$this->pdfPalsu('sub.pdf')],
+        ])->assertOk();
+
+        $this->postJson('/kpi-individu/capaian/kirim', ['kuartal' => 'Q1', 'tahun' => $tahun])->assertOk();
+    }
+
     public function test_setelah_terkirim_tidak_bisa_upload_ulang_maupun_dihapus(): void
     {
         Storage::fake('public');

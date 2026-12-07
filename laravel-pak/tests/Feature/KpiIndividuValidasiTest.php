@@ -43,4 +43,42 @@ class KpiIndividuValidasiTest extends TestCase
             'tipe_validitas' => 'DOKUMEN', 'periode' => now()->year,
         ])->assertOk();
     }
+
+    public function test_pengajuan_dengan_sub_kpi_dibuat_satu_kpi_per_sub(): void
+    {
+        $user = User::factory()->create(['akses' => 'user']);
+        $data = [
+            'nama' => 'Manajemen Risiko', 'tipe_kpi' => 'Teknis Individu', 'tipe_validitas' => 'DOKUMEN',
+            'frekuensi' => 'Quarterly', 'periode' => now()->year,
+            'sub_kpi' => [['nama' => 'Identifikasi', 'bobot' => 60, 'target' => '90%'], ['nama' => 'b. Mitigasi', 'bobot' => 50]],
+        ];
+
+        $this->actingAs($user)->postJson('/kpi-individu', $data)->assertStatus(422)->assertJsonValidationErrors('bobot');
+        $this->assertSame(0, KpiIndividu::count());
+
+        $data['sub_kpi'][1]['bobot'] = 40;
+        $this->postJson('/kpi-individu', $data)->assertOk();
+
+        $this->assertSame(
+            [['a. Identifikasi', 'Manajemen Risiko', '90%'], ['b. Mitigasi', 'Manajemen Risiko', null]],
+            KpiIndividu::orderBy('id')->get()->map(fn ($k) => [$k->nama, $k->induk, $k->target])->all()
+        );
+    }
+
+    public function test_admin_bisa_menambah_kpi_dengan_sub_dan_langsung_aktif(): void
+    {
+        $admin = User::factory()->create(['akses' => 'admin']);
+        $user = User::factory()->create(['akses' => 'user']);
+
+        $this->actingAs($admin)->postJson('/master-data/kpi-individu/'.$user->nik, [
+            'nama' => 'Manajemen Risiko', 'tipe_kpi' => 'Teknis Individu', 'tipe_validitas' => 'DOKUMEN',
+            'frekuensi' => 'Quarterly', 'periode' => now()->year,
+            'sub_kpi' => [['nama' => 'Identifikasi', 'bobot' => 30], ['nama' => 'Mitigasi', 'bobot' => 20]],
+        ])->assertOk();
+
+        $this->assertSame(
+            [[$user->nik, 'a. Identifikasi', 'aktif'], [$user->nik, 'b. Mitigasi', 'aktif']],
+            KpiIndividu::orderBy('id')->get()->map(fn ($k) => [$k->karyawan_id, $k->nama, $k->status_approval])->all()
+        );
+    }
 }

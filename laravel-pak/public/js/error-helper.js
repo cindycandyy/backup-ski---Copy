@@ -494,3 +494,46 @@ window.pakTombolEvidence = function (files) {
             'Lihat Evidence' + (files.length > 1 ? ' ' + (i + 1) : '') + ' (' + tipe + ')</a>';
     }).join('') + '</div>';
 };
+
+/* Sub-KPI ("a. ...", "b. ...") dikumpulkan jadi 1 kartu di bawah judul induknya. Tiap sub tetap KPI
+   sendiri (bobot, evidence, status). Tanpa judul induk, urutan huruf yang menentukan kelompoknya. */
+window.pakKelompokSubKpi = function (daftar) {
+    var hasil = [];
+    daftar.forEach(function(k){
+        var cocok = /^\s*([a-h])\s*[.)]/i.exec(k.nama);
+        var huruf = cocok ? cocok[1].toLowerCase() : null;
+        var g = hasil[hasil.length - 1];
+        var teks = Object.values(k).filter(function(v){ return typeof v === 'string'; }).join(' ');
+        var rapikan = function(s){ return String(s || '').replace(/\s+/g, ' ').trim().replace(/[: ]+$/, ''); };
+        // Judulnya sendiri tercatat sebagai KPI (baris sebelumnya): jadikan kepala kartu, bukan kartu terpisah.
+        if(huruf && g && !g.huruf && k.induk && rapikan(g.anak[0].nama) === rapikan(k.induk)){
+            g.kepala = g.anak.shift();
+            g.huruf = huruf;
+            g.induk = k.induk;
+            g.anak.push(k);
+            g.teks += ' ' + teks;
+        } else if(huruf && g && g.huruf && g.sub === k.sub && (g.induk && k.induk ? g.induk === k.induk : huruf > g.huruf)){
+            g.anak.push(k);
+            g.huruf = huruf;
+            g.induk = g.induk || k.induk;
+            g.teks += ' ' + teks;
+        } else {
+            hasil.push({ sub: k.sub, huruf: huruf, induk: k.induk, anak: [k], teks: teks });
+        }
+    });
+    return hasil;
+};
+
+/**
+ * Daftar KPI jadi HTML dengan sub-KPI menjorok di bawah induknya. item(k) = HTML 1 KPI.
+ * Induk berbobot 0 hanya jadi judul (judul(teks, kpiInduk|undefined)); yang berbobot tampil seperti KPI biasa.
+ */
+window.pakSubKpiHtml = function (daftar, item, judul, bungkus) {
+    judul = judul || function (teks) { return '<div class="font-semibold text-slate-900 py-2 break-words">' + escapeHtml(teks) + '</div>'; };
+    bungkus = bungkus || function (isi) { return isi; };
+    return window.pakKelompokSubKpi(daftar).map(function (g) {
+        if (!g.huruf) return item(g.anak[0]);
+        var kepala = g.kepala && parseFloat(g.kepala.bobot) > 0 ? item(g.kepala) : judul(g.induk || 'Sub KPI', g.kepala);
+        return bungkus(kepala + '<div class="sm:pl-8">' + g.anak.map(item).join('') + '</div>');
+    }).join('');
+};

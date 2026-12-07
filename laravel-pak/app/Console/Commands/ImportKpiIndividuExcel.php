@@ -278,6 +278,7 @@ class ImportKpiIndividuExcel extends Command
 
         $section = $format === 'flat' ? self::SECTION_FLAT : null;
         $noUrutTerakhir = '';
+        $induk = null;
         $maxRow = $sheet->getHighestRow();
         $adaSectionTerdeteksi = false;
 
@@ -342,8 +343,18 @@ class ImportKpiIndividuExcel extends Command
             // huruf a/b/c di bawahnya. Dikonfirmasi user: skip baris yg bobot MAUPUN target-nya
             // sama-sama kosong (bukan cuma bobot 0, krn baris data asli yg polaritas Minimize
             // & belum ada target pun bobotnya tetap terisi).
+            // Judulnya tetap diingat supaya sub-baris a/b/c bisa ditampilkan di bawah induknya.
+            $judul = rtrim(trim(preg_replace('/\s+/', ' ', (string) $baris['nama'])), ': ');
             if ((float) $baris['bobot'] === 0.0 && $baris['target'] === null && ! in_array($section, self::SECTION_WAJIB_SEMUA, true)) {
+                $induk = $judul;
+
                 continue;
+            }
+
+            if (preg_match('/^\s*[a-h]\s*[.)]/i', (string) $baris['nama'])) {
+                $baris['induk'] = $induk === null ? null : mb_substr($induk, 0, 255);
+            } else {
+                $induk = null;
             }
 
             $hasil['total_bobot'] += (float) $baris['bobot'];

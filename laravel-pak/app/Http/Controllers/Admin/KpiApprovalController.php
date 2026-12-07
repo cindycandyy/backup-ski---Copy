@@ -46,6 +46,7 @@ class KpiApprovalController extends Controller
                     'kpi_list' => $kpiList->map(fn (KpiIndividu $kpi) => [
                         'id' => $kpi->id,
                         'nama' => $kpi->nama,
+                        'induk' => $kpi->induk,
                         'target' => $kpi->target,
                         'bobot' => (float) $kpi->bobot,
                         'skor_atasan' => $kpi->skor_atasan,

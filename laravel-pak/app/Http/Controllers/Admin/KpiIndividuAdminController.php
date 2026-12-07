@@ -30,16 +30,12 @@ class KpiIndividuAdminController extends Controller
                 KpiIndividu::where('karyawan_id', $nik)->where('periode', $validated['periode'])
                     ->lockForUpdate()->get();
 
-                $pesan = $request->cekCapBobot($nik, (int) $validated['periode'], (float) $validated['bobot']);
+                $pesan = $request->cekCapBobot($nik, (int) $validated['periode'], $request->bobotDiajukan());
                 if ($pesan) {
                     return ['error' => $pesan];
                 }
 
-                return KpiIndividu::create([
-                    ...collect($validated)->except(['id'])->toArray(),
-                    'karyawan_id' => $nik,
-                    'status_approval' => 'aktif',
-                ]);
+                return $request->buatKpi($nik, 'aktif');
             });
 
             if (is_array($hasil)) {
