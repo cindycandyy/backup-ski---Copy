@@ -1407,9 +1407,21 @@ riwayat.
 - Perbaikan bug lama di admin: popup Rincian KPI tertutup sendiri setelah menyimpan atau menghapus KPI.
 - Tes: 103 lulus, 3 gagal (sudah gagal sebelumnya). Simpan dicek di Chrome (karyawan & admin) pada salinan database; hapus KPI di admin belum diklik di browser.
 
+### Evidence terkirim hanya bisa dilihat & tombol Kirim di bawah
+
+- Kuartal yang sudah dikirim ke atasan tidak bisa dipilih lagi di popup Upload Evidence. Kalau semua kuartal KPI itu sudah dikirim (KPI tahunan: setelah Q4), kartunya tinggal tombol "Lihat". Kalau atasan mengembalikan, tombol Upload muncul lagi untuk kuartal itu.
+- Panel "Kirim ke Atasan" dan pesan hasil kirim dipindah ke paling bawah tab Target Kinerja.
+- Penolakan upload/hapus di server sudah ada sebelumnya; yang diubah tampilan dan data `kuartal_terkirim` di `KpiIndividuController::data()`.
+- Dikerjakan Gemini (Antigravity), di-review dan dirapikan Claude. Tes: 104 lulus, 3 gagal (sudah gagal sebelumnya). Dicek di Chrome pada salinan database; "dikembalikan atasan" disimulasikan lewat database.
+
+### KPI Wajib tidak dinilai atasan
+
+- KPI Wajib dibuat otomatis, jadi tidak lagi tampil di rincian penilaian atasan maupun tab Riwayat persetujuan target (scope `bukanWajib()` di model `KpiIndividu`). Di data 2026 semuanya sudah berstatus aktif, tanpa capaian, dan berbobot 0, sehingga skor tidak berubah.
+- Tes: 105 lulus, 3 gagal (sudah gagal sebelumnya). Belum dicek di browser.
+
 ### Status akhir hari ini
 
-- Sudah di-commit: sampai `1b1ad2c` (termasuk tab Riwayat dan penggantian istilah "Reviewer").
-- Belum di-commit: sub-KPI satu kartu beserta migrasinya, isian sub KPI di form, dan catatan ini.
+- Sudah di-commit: sampai `c866a84` (termasuk sub KPI).
+- Belum di-commit: evidence terkirim hanya bisa dilihat, tombol Kirim di bawah, KPI Wajib tidak dinilai atasan, dan catatan ini.
 - Testing dilakukan lewat tunnel sementara ke data asli (debug dimatikan).
 - Menunggu keputusan: atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).

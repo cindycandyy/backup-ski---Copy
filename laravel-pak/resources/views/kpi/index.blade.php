@@ -58,10 +58,10 @@
                     <div id="kontrolKpi" class="!mb-0 flex-1 min-w-0"></div>
                     <button type="button" class="btn-primary btn-sm shrink-0" onclick="bukaIsiKpi(null);">+ Tambah KPI Baru</button>
                 </div>
-                <div id="pesanKirim" class="mb-3"></div>
-                <div id="panelKirim"></div>
                 <div id="bodyKpi"></div>
                 <div id="navKpi"></div>
+                <div id="pesanKirim" class="mt-3"></div>
+                <div id="panelKirim"></div>
             </div>
             <div x-show="tab === 'wajib'">
                 <p class="text-sm text-slate-500 mb-4">KPI Wajib berlaku untuk seluruh karyawan. Setiap indikator menentukan apakah pencapaiannya berdampak pada reward (penghargaan), punishment (sanksi), atau keduanya.</p>
@@ -96,6 +96,7 @@
         <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5">
+        <div id="pesanIsiKpiCatatan" class="mb-3"></div>
         <form id="formIsiKpi">
             @include('kpi._form-kpi')
         </form>
@@ -103,7 +104,7 @@
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-success" onclick="simpanKpi(this);">Simpan</button>
+        <button type="button" class="btn-success" id="tombolSimpanKpi" onclick="simpanKpi(this);">Simpan</button>
       </div>
     </div>
   </div>
@@ -120,6 +121,7 @@
       <div class="modal-body !p-5">
         <form id="formUploadCapaian" enctype="multipart/form-data" class="space-y-4">
             <input type="hidden" id="upload_kpi_id" name="kpi_individu_id" value="">
+            <div id="catatanRevisi" class="text-sm text-rose-600"></div>
             <div class="relative" x-data="pakDropdown('upload_kuartal')" @click.outside="open = false">
                 <label class="form-label">Kuartal</label>
                 <select class="sr-only" id="upload_kuartal" name="kuartal">
@@ -153,6 +155,7 @@
                 <input class="form-input" id="dokumen_pendukung" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx" multiple onchange="tambahFileTerpilih(this.files); this.value='';">
                 <small class="text-slate-500 text-xs">Format PDF/DOC/JPG/PNG/XLS, maksimum 5MB per file, maksimum 10 file. Bisa upload beberapa kali, file akan terkumpul di bawah.</small>
                 <div id="daftarFileTerpilih" class="mt-2 space-y-1"></div>
+                <div id="fileLama" class="mt-2 text-sm"></div>
             </div>
             <div>
                 <label class="form-label">Penjelasan Evidence (opsional)</label>
@@ -449,18 +452,31 @@ function renderKartu(k, nomor, anak){
 
     var aksi = kartu.querySelector('#aksi-kpi-'+k.id);
     var kpiAktif = k.status_approval === 'aktif';
-    var tombolUpload = kpiAktif
-        ? pakTombolIkon('upload', 'Input Capaian', function(){ bukaUploadCapaian(k.id, k.frekuensi); }, 'Upload Evidence')
-        : pakTombolIkon('upload', 'Belum Bisa Upload Evidence', function(){ pakInfo('Belum Bisa Upload Evidence', pesanBelumBisaUploadEvidence(k.status_approval)); }, 'Upload Evidence');
-    if(!kpiAktif){
-        tombolUpload.classList.add('!opacity-40', 'cursor-not-allowed');
-    }
+    // semua kuartalnya sudah dikirim -> tinggal Lihat (muncul lagi kalau dikembalikan atasan)
+    var semuaKuartalTerkirim = k.kuartal_terkirim.length === k.kuartal_wajib.length;
+
     aksi.append(pakTombolIkon('lihat', 'Lihat Detail', function(){ lihatDetail(k.id); }, 'Lihat'));
+    var kunciRevisi = Object.keys(k.penilaian || {}).sort().filter(function(kunci){ return k.penilaian[kunci].status_penilaian === 'dikembalikan'; })[0];
+    var tombolRevisi = null;
+    if(k.status_approval === 'revisi'){
+        tombolRevisi = pakTombolIkon('edit', 'Revisi usulan KPI', function(){ bukaIsiKpi(k); }, 'Revisi');
+    } else if(kpiAktif && kunciRevisi){
+        tombolRevisi = pakTombolIkon('edit', 'Revisi evidence', function(){ bukaUploadCapaian(k.id, k.frekuensi, kunciRevisi.split('-')[0], k.penilaian[kunciRevisi].bulan); }, 'Revisi');
+    }
+    if(tombolRevisi){ aksi.append(tombolRevisi); }
     // KPI yang sudah disepakati (aktif) tidak bisa diedit karyawan; perubahan lewat admin.
-    if(!kpiAktif){
+    if(!kpiAktif && !tombolRevisi){
         aksi.append(pakTombolIkon('edit', 'Edit KPI (akan dinilai ulang)', function(){ bukaIsiKpi(k); }, 'Edit'));
     }
-    aksi.append(tombolUpload);
+    if(!semuaKuartalTerkirim && !tombolRevisi){
+        var tombolUpload = kpiAktif
+            ? pakTombolIkon('upload', 'Input Capaian', function(){ bukaUploadCapaian(k.id, k.frekuensi); }, 'Upload Evidence')
+            : pakTombolIkon('upload', 'Belum Bisa Upload Evidence', function(){ pakInfo('Belum Bisa Upload Evidence', pesanBelumBisaUploadEvidence(k.status_approval)); }, 'Upload Evidence');
+        if(!kpiAktif){
+            tombolUpload.classList.add('!opacity-40', 'cursor-not-allowed');
+        }
+        aksi.append(tombolUpload);
+    }
 
     return kartu;
 }
@@ -536,11 +552,15 @@ function renderKpiWajib(semuaKpi){
     wajib.forEach(function(k){ body.appendChild(renderKartuWajib(k)); });
 }
 
+var kpiPerId = {};
+
 function loadKpiIndividu(){
-    fetch(ROUTE.data + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
+    return fetch(ROUTE.data + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
             if(res.pesan === 'berhasil'){
+                kpiPerId = {};
+                res.data.forEach(function(k){ kpiPerId[k.id] = k; });
                 tabelKpi.set(pakKelompokSubKpi(res.data.filter(function(k){ return k.sub !== 'KPI Wajib'; })));
                 renderKpiWajib(res.data);
                 renderBadgeKeseluruhan(res.data);
@@ -596,7 +616,6 @@ function lihatDetail(id){
             // semua kunci yang ADA di respons, jangan asumsikan cuma 4 kuartal (bug lama:
             // status KPI Monthly tidak pernah tampil krn loop cuma cek 'Q1'..'Q4' polos).
             var kunciTerurut = Object.keys(res.penilaian || {}).sort();
-
             var statusKuartalHtml = '';
             kunciTerurut.forEach(function(kunci){
                 var p = res.penilaian[kunci];
@@ -662,7 +681,11 @@ function isiFormKpi(k){
 
 function bukaIsiKpi(k){
     document.getElementById('pesanIsiKpi').innerHTML = '';
-    document.getElementById('judulModalIsiKpi').textContent = k ? 'Edit KPI' : 'Tambah KPI Baru';
+    var revisi = !!k && k.status_approval === 'revisi';
+    document.getElementById('judulModalIsiKpi').textContent = revisi ? 'Revisi KPI' : (k ? 'Edit KPI' : 'Tambah KPI Baru');
+    document.getElementById('tombolSimpanKpi').textContent = revisi ? 'Kirim Revisi' : 'Simpan';
+    if(revisi && k.catatan_penolakan){ tampilkanError('pesanIsiKpiCatatan', 'Catatan atasan: ' + k.catatan_penolakan); }
+    else { document.getElementById('pesanIsiKpiCatatan').innerHTML = ''; }
     siapkanSubKpi(!!k);
     isiFormKpi(null);
     if(k){
@@ -780,10 +803,22 @@ function renderPilihanBulan(){
  */
 function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
     document.getElementById('formUploadCapaian').reset();
+
+    // hanya kuartal yang belum dikirim yang bisa dipilih
+    var info = kpiPerId[kpiId];
+    var select = document.getElementById('upload_kuartal');
+    select.innerHTML = '';
+    info.kuartal_wajib.forEach(function(q){
+        if(info.kuartal_terkirim.indexOf(q) === -1){ select.add(new Option(q, q)); }
+    });
+    if(kuartalEdit){ select.value = kuartalEdit; }
     pakDropdownSync('upload_kuartal');
+
     document.getElementById('pesanUploadCapaian').innerHTML = '';
     fileTerpilih = [];
     document.getElementById('daftarFileTerpilih').innerHTML = '';
+    document.getElementById('catatanRevisi').innerHTML = '';
+    document.getElementById('fileLama').innerHTML = '';
     document.querySelector('#modalUploadCapaian .progress-bar').style.width = '0%';
     document.getElementById('upload_kpi_id').value = kpiId;
     document.getElementById('upload_kpi_id').dataset.frekuensi = frekuensi || '';
@@ -792,13 +827,6 @@ function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
     document.getElementById('persentase_capaian_input').value = '';
     document.getElementById('catatan_karyawan').value = '';
     document.getElementById('pengingatCapaianRendah').classList.add('hidden');
-
-    if(kuartalEdit){
-        document.getElementById('upload_kuartal').value = kuartalEdit;
-    } else if(frekuensi === 'Yearly'){
-        document.getElementById('upload_kuartal').value = 'Q4';
-    }
-    pakDropdownSync('upload_kuartal');
 
     var wadahBulan = document.getElementById('wadahPilihanBulan');
     if(frekuensi === 'Monthly'){
@@ -834,6 +862,13 @@ function muatCapaianUntukEdit(kpiId, kuartal, bulan){
             }
             if(p.catatan_karyawan){
                 document.getElementById('catatan_karyawan').value = p.catatan_karyawan;
+            }
+            if(p.catatan_pengembalian){
+                document.getElementById('catatanRevisi').textContent = 'Catatan atasan: ' + p.catatan_pengembalian;
+            }
+            var files = res.dokumen[kunci] && res.dokumen[kunci].files ? res.dokumen[kunci].files : [];
+            if(files.length){
+                document.getElementById('fileLama').innerHTML = '<div class="text-xs text-slate-500 mb-1">File sebelumnya (tetap dipakai kalau tidak upload yang baru):</div>' + pakTombolEvidence(files);
             }
         });
 }
@@ -879,7 +914,7 @@ function uploadCapaian(btnEl){
         tampilkanError('pesanUploadCapaian', 'Isi Persentase Capaian dulu, ya.');
         return;
     }
-    if(fileTerpilih.length === 0){
+    if(fileTerpilih.length === 0 && !document.getElementById('fileLama').innerHTML){
         tampilkanError('pesanUploadCapaian', 'Upload minimal 1 dokumen pendukung dulu, ya.');
         return;
     }
@@ -922,7 +957,7 @@ function renderPanelKirim(kirim){
     document.getElementById('panelKirim').innerHTML = Object.keys(kirim || {}).map(function(q){
         var s = kirim[q];
         var siap = s.kurang.length === 0;
-        return '<div class="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 rounded-lg p-3 mb-3 text-sm">' +
+        return '<div class="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 rounded-lg p-3 mt-3 text-sm">' +
             '<div class="min-w-0"><strong>'+q+'</strong>: '+s.ids.length+' evidence tersimpan, belum dikirim ('+(s.jumlah_wajib - s.kurang.length)+' dari '+s.jumlah_wajib+' KPI sudah ada evidence).' +
             (siap ? '' : '<div class="text-xs text-slate-600 mt-1">Masih perlu evidence: '+s.kurang.map(escapeHtml).join(', ')+'</div>') + '</div>' +
             (siap ? '<button type="button" class="btn-success btn-sm shrink-0" onclick="konfirmasiKirim(\''+q+'\', '+s.ids.length+');">Kirim '+q+' ke Atasan</button>' : '') +
@@ -942,7 +977,10 @@ function konfirmasiKirim(kuartal, jumlah){
                     body: new URLSearchParams({ kuartal: kuartal, tahun: PERIODE_AKTIF })
                 }),
                 'pesanKirim',
-                function(){ tampilkanSukses('pesanKirim', 'Evidence '+kuartal+' berhasil dikirim ke atasan.'); loadKpiIndividu(); },
+                function(){
+                    tampilkanSukses('pesanKirim', 'Evidence '+kuartal+' berhasil dikirim ke atasan.');
+                    loadKpiIndividu().then(function(){ document.getElementById('pesanKirim').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+                },
                 loadKpiIndividu
             );
         },

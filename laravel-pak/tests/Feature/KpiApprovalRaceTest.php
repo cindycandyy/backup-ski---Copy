@@ -82,4 +82,19 @@ class KpiApprovalRaceTest extends TestCase
 
         $this->assertSame('menunggu_atasan_2', $capaian->fresh()->status_penilaian);
     }
+
+    public function test_kpi_wajib_tidak_muncul_di_penilaian_maupun_riwayat_atasan(): void
+    {
+        $atasan = User::factory()->create(['akses' => 'atasan']);
+        $karyawan = User::factory()->create(['akses' => 'user']);
+        AtasanKaryawan::create(['atasan_nik' => $atasan->nik, 'karyawan_nik' => $karyawan->nik, 'periode' => now()->year]);
+        $dasar = ['karyawan_id' => $karyawan->nik, 'periode' => now()->year, 'status_approval' => 'aktif'];
+        KpiIndividu::factory()->create($dasar + ['nama' => 'KPI Biasa']);
+        KpiIndividu::factory()->create($dasar + ['nama' => 'K3', 'sub' => 'KPI Wajib', 'bobot' => 0]);
+
+        $this->actingAs($atasan);
+        foreach (['/atasan/penilaian/karyawan/'.$karyawan->nik, '/atasan/kpi/riwayat?jenis=target'] as $url) {
+            $this->assertSame(['KPI Biasa'], array_column($this->getJson($url)->assertOk()->json('data'), 'nama'), $url);
+        }
+    }
 }

@@ -81,6 +81,7 @@ class AtasanKpiController extends Controller
         $data = KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)
             ->whereIn('status_approval', ['menunggu_atasan_2', 'menunggu_admin', 'aktif', 'ditolak', 'revisi'])
+            ->bukanWajib()
             ->orderByDesc('updated_at')
             ->get()
             ->map(fn (KpiIndividu $kpi) => $this->formatKpi($kpi, $pegawaiByNik));

@@ -89,7 +89,10 @@ class KpiIndividuController extends Controller
         $hasil = $this->calculator->hitungTotalKaryawan($nik, $periode);
         $achievementPerId = $hasil['items']->keyBy(fn (array $item) => $item['kpi']->id);
 
-        $semuaKpi = KpiIndividu::with('capaianKuartal.dokumen', 'capaianTermasukDraft')
+        $semuaKpi = KpiIndividu::with([
+            'capaianKuartal.dokumen',
+            'capaianTermasukDraft' => fn ($q) => $q->where('tahun', $periode),
+        ])
             ->untukKaryawanPeriode($nik, $periode)
             ->urutNoUrut()
             ->orderBy('id')
@@ -99,9 +102,28 @@ class KpiIndividuController extends Controller
             $item = $achievementPerId->get($kpi->id);
             $hasilKpi = $item ?? $this->calculator->hitungSatuKpi($kpi, $periode);
 
-            $penilaian = $kpi->capaianTermasukDraft
-                ->where('tahun', $periode)
+            $capaianPeriode = $kpi->capaianTermasukDraft->where('tahun', $periode);
+
+            $penilaian = $capaianPeriode
                 ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => $this->formatPenilaianCapaian($c, $kpi->karyawan_id, $periode)]);
+
+            $kuartalWajib = $this->calculator->kuartalWajib($kpi->frekuensi);
+            $capaianTerkirim = $capaianPeriode->reject(
+                fn (KpiCapaianKuartal $c) => in_array($c->status_penilaian, ['draft', 'belum_dinilai', 'dikembalikan'], true)
+            );
+            $kuartalTerkirim = collect($kuartalWajib)
+                ->filter(function (string $q) use ($kpi, $capaianTerkirim) {
+                    if ($kpi->frekuensi === 'Monthly') {
+                        return collect($this->calculator->bulanDalamKuartal($q))
+                            ->every(fn (int $bulan) => $capaianTerkirim->contains(
+                                fn (KpiCapaianKuartal $c) => $c->kuartal === $q && $c->bulan === $bulan
+                            ));
+                    }
+
+                    return $capaianTerkirim->contains('kuartal', $q);
+                })
+                ->values()
+                ->all();
 
             return [
                 'id' => $kpi->id,
@@ -125,7 +147,8 @@ class KpiIndividuController extends Controller
                 'capaian' => $hasilKpi['capaian'],
                 'achievement' => $hasilKpi['achievement'],
                 'kontribusi' => $hasilKpi['kontribusi'],
-                'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
+                'kuartal_wajib' => $kuartalWajib,
+                'kuartal_terkirim' => $kuartalTerkirim,
                 'status_approval' => $kpi->status_approval,
                 'skor_atasan' => $kpi->skor_atasan,
                 'catatan_penolakan' => $kpi->catatan_penolakan,

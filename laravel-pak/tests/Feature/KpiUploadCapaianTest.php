@@ -427,4 +427,56 @@ class KpiUploadCapaianTest extends TestCase
 
         $this->assertSame(0, KpiCapaianKuartal::withoutGlobalScope('terkirim')->count());
     }
+
+    public function test_kuartal_terkirim_kosong_saat_draft_dan_terisi_setelah_dikirim(): void
+    {
+        Storage::fake('public');
+        $tahun = now()->year;
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($user, $tahun, ['frekuensi' => 'Quarterly']);
+
+        $this->actingAs($user)->postJson('/kpi-individu/capaian', [
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => $tahun,
+            'persentase_capaian' => 80, 'klaim_skor' => 4,
+            'dokumen_pendukung' => [$this->pdfPalsu('q1.pdf')],
+        ])->assertOk();
+
+        $sebelumKirim = $this->actingAs($user)
+            ->getJson(route('kpi.data', ['periode' => $tahun]))
+            ->assertOk()
+            ->json('data.0.kuartal_terkirim');
+        $this->assertSame([], $sebelumKirim);
+
+        $this->actingAs($user)->postJson('/kpi-individu/capaian/kirim', [
+            'kuartal' => 'Q1', 'tahun' => $tahun,
+        ])->assertOk();
+
+        $setelahKirim = $this->actingAs($user)
+            ->getJson(route('kpi.data', ['periode' => $tahun]))
+            ->assertOk()
+            ->json('data.0.kuartal_terkirim');
+        $this->assertSame(['Q1'], $setelahKirim);
+    }
+
+    public function test_revisi_evidence_boleh_tanpa_upload_ulang_dan_file_lama_tetap_dipakai(): void
+    {
+        Storage::fake('public');
+        $tahun = now()->year;
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($user, $tahun, ['frekuensi' => 'Quarterly']);
+        $isi = ['kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => $tahun, 'persentase_capaian' => 80, 'klaim_skor' => 4];
+
+        // belum pernah ada file -> tetap wajib upload
+        $this->actingAs($user)->postJson('/kpi-individu/capaian', $isi)->assertStatus(422)->assertJsonValidationErrors('dokumen_pendukung');
+
+        $this->postJson('/kpi-individu/capaian', $isi + ['dokumen_pendukung' => [$this->pdfPalsu('awal.pdf')]])->assertOk();
+        $capaian = KpiCapaianKuartal::withoutGlobalScope('terkirim')->firstOrFail();
+        $capaian->update(['status_penilaian' => 'dikembalikan', 'catatan_pengembalian' => 'perbaiki']);
+
+        $this->postJson('/kpi-individu/capaian', ['persentase_capaian' => 90] + $isi)->assertOk();
+
+        $capaian->refresh();
+        $this->assertSame('draft', $capaian->status_penilaian);
+        $this->assertSame(1, $capaian->dokumen()->count());
+    }
 }

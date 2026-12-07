@@ -74,6 +74,12 @@ class KpiIndividu extends Model
         return $query->where('status', 'aktif')->where('status_approval', 'aktif');
     }
 
+    /** KPI Wajib dibuat otomatis: tidak diisi karyawan dan tidak disetujui/dinilai atasan. */
+    public function scopeBukanWajib($query)
+    {
+        return $query->where(fn ($q) => $q->whereNull('sub')->orWhere('sub', '!=', 'KPI Wajib'));
+    }
+
     public function scopeUntukKaryawanPeriode($query, string $nik, $periode)
     {
         return $query->where('karyawan_id', $nik)->where('periode', $periode);

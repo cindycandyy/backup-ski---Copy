@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesFileSignature;
+use App\Models\KpiCapaianKuartal;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -36,11 +37,24 @@ class UploadCapaianKuartalRequest extends FormRequest
             'bulan' => ['nullable', 'integer', 'min:1', 'max:12'],
             'tahun' => ['required', 'digits:4'],
             'persentase_capaian' => ['required', 'numeric', 'min:0', 'max:100'],
-            'dokumen_pendukung' => ['required', 'array', 'min:1', 'max:10'],
+            // saat revisi/ubah draft, file lama tetap dipakai kalau tidak upload yang baru
+            'dokumen_pendukung' => [$this->punyaDokumenLama() ? 'nullable' : 'required', 'array', 'min:1', 'max:10'],
             'dokumen_pendukung.*' => ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png,xls,xlsx', 'max:5120'],
             'klaim_skor' => ['required', 'integer', 'min:1', 'max:4'],
             'catatan_karyawan' => ['nullable', 'string', 'max:1000'],
         ];
+    }
+
+    private function punyaDokumenLama(): bool
+    {
+        return KpiCapaianKuartal::withoutGlobalScope('terkirim')
+            ->where('kpi_individu_id', $this->integer('kpi_individu_id'))
+            ->where('kuartal', $this->input('kuartal'))
+            ->where('tahun', $this->integer('tahun'))
+            ->where('bulan', $this->input('bulan'))
+            ->whereIn('status_penilaian', ['draft', 'dikembalikan'])
+            ->whereHas('dokumen')
+            ->exists();
     }
 
     public function withValidator(Validator $validator): void
