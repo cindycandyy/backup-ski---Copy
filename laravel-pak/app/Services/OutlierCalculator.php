@@ -66,10 +66,8 @@ class OutlierCalculator
     }
 
     /**
-     * Buang nilai yang bukan penilaian: null, string kosong, dan <= 0.
-     * Nilai 0 berarti "penilai tidak menilai", bukan "diberi nilai nol", jadi
-     * tidak boleh ikut jadi pembagi. Dikonfirmasi ke pengguna.
-     * Sama seperti idiom skip-nol di HasilPenilaianSkiQuery.php:43-51.
+     * Buang nilai yang bukan penilaian: null, string kosong, dan < 0.
+     * Nilai 0 adalah opsi jawaban terendah yang sah, sehingga ikut dihitung.
      *
      * @param  array<int|string, int|float|string|null>  $nilai
      * @return list<float> terurut menaik, siap dikuartilkan
@@ -78,7 +76,7 @@ class OutlierCalculator
     {
         $sah = array_map(
             fn ($v) => (float) $v,
-            array_filter($nilai, fn ($v) => $v !== null && $v !== '' && $v > 0)
+            array_filter($nilai, fn ($v) => $v !== null && $v !== '' && $v >= 0)
         );
         sort($sah);
 

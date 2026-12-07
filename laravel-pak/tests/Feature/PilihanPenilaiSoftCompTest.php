@@ -1,0 +1,272 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\AtasanKaryawan;
+use App\Models\Departemen;
+use App\Models\Direktorat;
+use App\Models\PenilaiSoftComp;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\TugasPendingCalculator;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class PilihanPenilaiSoftCompTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PERIODE = 2027;
+
+    private Direktorat $dir1;
+
+    private Direktorat $dir2;
+
+    private Departemen $deptA;
+
+    private Departemen $deptB;
+
+    private Departemen $deptC;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Setting::set('periode_aktif', (string) self::PERIODE);
+
+        $this->dir1 = Direktorat::create(['nama' => 'Direktorat Operasi']);
+        $this->dir2 = Direktorat::create(['nama' => 'Direktorat Keuangan']);
+
+        $this->deptA = Departemen::create(['nama' => 'Departemen A', 'direktorat_id' => $this->dir1->id]);
+        $this->deptB = Departemen::create(['nama' => 'Departemen B', 'direktorat_id' => $this->dir1->id]);
+        $this->deptC = Departemen::create(['nama' => 'Departemen C', 'direktorat_id' => $this->dir2->id]);
+    }
+
+    public function test_kandidat_hanya_mengembalikan_pegawai_departemen_b_aktif_non_admin_bukan_bawahan(): void
+    {
+        $saya = User::factory()->create(['departemen_id' => $this->deptA->id]);
+        User::factory()->create(['departemen_id' => $this->deptA->id]);
+        $b1 = User::factory()->create(['departemen_id' => $this->deptB->id]);
+        $b2 = User::factory()->create(['departemen_id' => $this->deptB->id]);
+        $bBawahan = User::factory()->create(['departemen_id' => $this->deptB->id]);
+        AtasanKaryawan::create(['atasan_nik' => $saya->nik, 'karyawan_nik' => $bBawahan->nik, 'periode' => self::PERIODE]);
+
+        User::factory()->admin()->create(['departemen_id' => $this->deptB->id]);
+        User::factory()->create(['departemen_id' => $this->deptB->id, 'aktif' => false]);
+        User::factory()->create(['departemen_id' => $this->deptC->id]);
+
+        $niks = collect($this->actingAs($saya)->getJson('/penilaian-soft-comp/kandidat')->assertOk()->json('data'))
+            ->pluck('nik')->sort()->values()->all();
+
+        $this->assertSame(collect([$b1->nik, $b2->nik])->sort()->values()->all(), $niks);
+    }
+
+    public function test_tiga_pemilih_memilih_orang_sama_berhasil_keempat_ditolak_dan_hilang_dari_kandidat(): void
+    {
+        $pemilihA = User::factory()->count(4)->create(['departemen_id' => $this->deptA->id]);
+        $targetB = User::factory()->create(['departemen_id' => $this->deptB->id]);
+
+        foreach ($pemilihA->take(3) as $u) {
+            $this->actingAs($u)->postJson('/penilaian-soft-comp/pilih', ['nik' => $targetB->nik])->assertOk();
+        }
+
+        $keempat = $pemilihA[3];
+        $this->actingAs($keempat)->postJson('/penilaian-soft-comp/pilih', ['nik' => $targetB->nik])->assertStatus(422);
+
+        $kandidatKeempat = collect($this->actingAs($keempat)->getJson('/penilaian-soft-comp/kandidat')->assertOk()->json('data'))
+            ->pluck('nik')->all();
+        $this->assertNotContains($targetB->nik, $kandidatKeempat);
+    }
+
+    public function test_satu_user_memilih_tiga_kali_berhasil_keempat_ditolak(): void
+    {
+        $saya = User::factory()->create(['departemen_id' => $this->deptA->id]);
+        $kandidatB = User::factory()->count(4)->create(['departemen_id' => $this->deptB->id]);
+
+        foreach ($kandidatB->take(3) as $b) {
+            $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $b->nik])->assertOk();
+        }
+
+        $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $kandidatB[3]->nik])->assertStatus(422);
+    }
+
+    public function test_memilih_orang_sama_dua_kali_atau_departemen_c_atau_bawahan_sendiri_ditolak(): void
+    {
+        $saya = User::factory()->create(['departemen_id' => $this->deptA->id]);
+        $targetB = User::factory()->create(['departemen_id' => $this->deptB->id]);
+        $bawahanB = User::factory()->create(['departemen_id' => $this->deptB->id]);
+        $targetC = User::factory()->create(['departemen_id' => $this->deptC->id]);
+
+        AtasanKaryawan::create(['atasan_nik' => $saya->nik, 'karyawan_nik' => $bawahanB->nik, 'periode' => self::PERIODE]);
+
+        $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $targetB->nik])->assertOk();
+        $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $targetB->nik])->assertStatus(422);
+        $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $targetC->nik])->assertStatus(422);
+        $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $bawahanB->nik])->assertStatus(422);
+    }
+
+    public function test_sisa_pilihan_satu_jika_hanya_satu_kandidat_dan_nol_setelah_dipilih(): void
+    {
+        $saya = User::factory()->create(['departemen_id' => $this->deptA->id]);
+        $satuB = User::factory()->create(['departemen_id' => $this->deptB->id]);
+
+        $this->actingAs($saya)->getJson('/penilaian-soft-comp/data')
+            ->assertOk()
+            ->assertJsonPath('sisa_pilihan', 1);
+
+        $this->assertSame(1, app(TugasPendingCalculator::class)->tugasPenilaianSoftCompBelumSelesai($saya, self::PERIODE));
+
+        $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $satuB->nik])->assertOk();
+
+        $this->actingAs($saya)->getJson('/penilaian-soft-comp/data')
+            ->assertOk()
+            ->assertJsonPath('sisa_pilihan', 0);
+    }
+
+    public function test_periode_non_aktif_atau_sebelum_mulai_periode_memberi_sisa_pilihan_nol(): void
+    {
+        $saya = User::factory()->create(['departemen_id' => $this->deptA->id]);
+        User::factory()->count(3)->create(['departemen_id' => $this->deptB->id]);
+
+        // Periode 2026 bukan periode_aktif (2027) -> sisa_pilihan 0
+        $this->actingAs($saya)->getJson('/penilaian-soft-comp/data?periode=2026')
+            ->assertOk()
+            ->assertJsonPath('sisa_pilihan', 0);
+
+        // Periode sebelum MULAI_PERIODE (2026) -> sisa_pilihan 0 walau diset aktif
+        Setting::set('periode_aktif', '2025');
+        $this->actingAs($saya)->getJson('/penilaian-soft-comp/data?periode=2025')
+            ->assertOk()
+            ->assertJsonPath('sisa_pilihan', 0);
+    }
+
+    public function test_generator_departemen_6_orang_7_orang_dan_2_orang(): void
+    {
+        $unitEnam = User::factory()->count(6)->create(['departemen_id' => $this->deptA->id]);
+        $unitDua = User::factory()->count(2)->create(['departemen_id' => $this->deptB->id]);
+        $unitTujuh = User::factory()->count(7)->create(['departemen_id' => $this->deptC->id]);
+
+        $this->artisan('softcomp:generate-penilai', ['periode' => self::PERIODE, '--dry-run' => true])
+            ->assertExitCode(0);
+        $this->assertSame(0, PenilaiSoftComp::count());
+
+        $this->artisan('softcomp:generate-penilai', ['periode' => self::PERIODE])
+            ->assertExitCode(0);
+
+        // Menolak generate ulang pada periode yang sudah punya assignment
+        $this->artisan('softcomp:generate-penilai', ['periode' => self::PERIODE])
+            ->assertExitCode(1);
+
+        $rows = PenilaiSoftComp::where('periode', self::PERIODE)->get()->keyBy('nik');
+        $this->assertCount(15, $rows);
+
+        foreach ($rows as $nik => $row) {
+            $slots = collect(PenilaiSoftComp::SLOT_KEYS)->map(fn ($k) => $row->{$k})->filter()->values();
+            $this->assertNotContains($nik, $slots->all(), "NIK {$nik} tidak boleh menilai dirinya sendiri.");
+            $this->assertSame($slots->count(), $slots->unique()->count(), "Slot penilai {$nik} tidak boleh duplikat.");
+            $this->assertLessThanOrEqual(5, $slots->count());
+            $this->assertNull($row->penilai_6);
+            $this->assertNull($row->penilai_7);
+            $this->assertNull($row->penilai_8);
+        }
+
+        // Departemen 6 orang: tiap orang menilai tepat 5 rekan dan dinilai tepat 5 rekan
+        foreach ($unitEnam as $u) {
+            $this->assertSame(5, PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($u->nik)->count());
+        }
+
+        // Departemen 2 orang: masing-masing tepat 1
+        foreach ($unitDua as $u) {
+            $this->assertSame(1, PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($u->nik)->count());
+        }
+
+        // Departemen 7 orang: tiap NIK muncul paling banyak 5 kali sbg penilai wajib
+        foreach ($unitTujuh as $u) {
+            $jml = PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($u->nik)->count();
+            $this->assertGreaterThanOrEqual(3, $jml);
+            $this->assertLessThanOrEqual(5, $jml);
+        }
+    }
+
+    public function test_generator_atasan_dengan_7_bawahan_mendapat_tepat_5_wajib_semuanya_bawahan(): void
+    {
+        $atasan = User::factory()->create(['akses' => 'atasan', 'departemen_id' => $this->deptA->id]);
+        User::factory()->count(3)->create(['departemen_id' => $this->deptA->id]);
+        $bawahan = User::factory()->count(4)->create(['departemen_id' => $this->deptA->id])
+            ->merge(User::factory()->count(3)->create(['departemen_id' => $this->deptB->id]));
+
+        foreach ($bawahan as $sub) {
+            AtasanKaryawan::create([
+                'atasan_nik' => $atasan->nik,
+                'karyawan_nik' => $sub->nik,
+                'periode' => self::PERIODE,
+            ]);
+        }
+
+        $this->artisan('softcomp:generate-penilai', ['periode' => self::PERIODE])->assertExitCode(0);
+
+        $dinilaiAtasan = PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($atasan->nik)->pluck('nik');
+        $this->assertCount(5, $dinilaiAtasan);
+        $this->assertEmpty($dinilaiAtasan->diff($bawahan->pluck('nik'))->all());
+    }
+
+    public function test_generator_atasan_dengan_2_bawahan_mendapat_2_bawahan_ditambah_3_rekan_unit(): void
+    {
+        $atasan = User::factory()->create(['akses' => 'atasan', 'departemen_id' => $this->deptA->id]);
+        $bawahan = collect([
+            User::factory()->create(['departemen_id' => $this->deptA->id]),
+            User::factory()->create(['departemen_id' => $this->deptB->id]),
+        ]);
+        $rekanUnit = User::factory()->count(3)->create(['departemen_id' => $this->deptA->id]);
+
+        foreach ($bawahan as $sub) {
+            AtasanKaryawan::create([
+                'atasan_nik' => $atasan->nik,
+                'karyawan_nik' => $sub->nik,
+                'periode' => self::PERIODE,
+            ]);
+        }
+
+        $this->artisan('softcomp:generate-penilai', ['periode' => self::PERIODE])->assertExitCode(0);
+
+        $dinilaiAtasan = PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($atasan->nik)->pluck('nik')->sort()->values()->all();
+        $harapan = $bawahan->pluck('nik')->merge($rekanUnit->pluck('nik'))->sort()->values()->all();
+
+        $this->assertSame($harapan, $dinilaiAtasan);
+    }
+
+    public function test_bawahan_lintas_departemen_tidak_memakan_jatah_pilihan_dan_masuk_kelompok_wajib(): void
+    {
+        $atasan = User::factory()->create(['akses' => 'atasan', 'departemen_id' => $this->deptA->id]);
+        $pemilihLainA = User::factory()->count(3)->create(['departemen_id' => $this->deptA->id]);
+        $bawahanLintas = User::factory()->create(['departemen_id' => $this->deptB->id]);
+        $kandidatB = User::factory()->count(3)->create(['departemen_id' => $this->deptB->id]);
+
+        AtasanKaryawan::create([
+            'atasan_nik' => $atasan->nik,
+            'karyawan_nik' => $bawahanLintas->nik,
+            'periode' => self::PERIODE,
+        ]);
+
+        PenilaiSoftComp::create([
+            'nik' => $bawahanLintas->nik,
+            'periode' => self::PERIODE,
+            'penilai_1' => $atasan->nik,
+        ]);
+
+        $res = $this->actingAs($atasan)->getJson('/penilaian-soft-comp/data')->assertOk();
+        $res->assertJsonPath('sisa_pilihan', 3);
+        $this->assertSame('unit', collect($res->json('data'))->firstWhere('nik', $bawahanLintas->nik)['kelompok']);
+
+        // Atasan masih bisa mengambil penuh 3 pilihan lintas departemen
+        foreach ($kandidatB as $b) {
+            $this->actingAs($atasan)->postJson('/penilaian-soft-comp/pilih', ['nik' => $b->nik])->assertOk();
+        }
+        $this->actingAs($atasan)->getJson('/penilaian-soft-comp/data')->assertOk()->assertJsonPath('sisa_pilihan', 0);
+
+        // Kuota dipilih milik bawahanLintas tetap 3 (atasan langsungnya tidak dihitung sbg pemilih lintas dept)
+        foreach ($pemilihLainA as $u) {
+            $this->actingAs($u)->postJson('/penilaian-soft-comp/pilih', ['nik' => $bawahanLintas->nik])->assertOk();
+        }
+    }
+}

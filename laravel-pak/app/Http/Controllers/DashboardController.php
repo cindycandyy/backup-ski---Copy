@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\KpiIndividu;
+use App\Models\PenilaiSoftComp;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\KpiScoreCalculator;
@@ -36,7 +37,8 @@ class DashboardController extends Controller
         if ($user->hasRole('admin')) {
             $totalKaryawanAktif = User::where('aktif', true)->where('akses', '!=', 'admin')->count();
             $karyawanPunyaKpi = KpiIndividu::where('periode', $periode)->distinct('karyawan_id')->count('karyawan_id');
-            $softCompTotal = DB::table('penilaian_soft_comp')->where('periode', $periode)->count();
+            $softCompTotal = PenilaiSoftComp::where('periode', $periode)->get()
+                ->sum(fn ($p) => collect($p->only(PenilaiSoftComp::SLOT_KEYS))->filter()->unique()->count());
             $softCompSelesai = DB::table('penilaian_soft_comp')->where('periode', $periode)->where('tersimpan', 'y')->count();
             $hardCompTotal = DB::table('sesi_ujian_hard')->where('periode', $periode)->count();
             $hardCompSelesai = DB::table('sesi_ujian_hard')->where('periode', $periode)->where('status', 'disimpan')->count();

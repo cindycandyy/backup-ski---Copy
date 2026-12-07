@@ -71,6 +71,7 @@ class PenilaiSoftCompController extends Controller
     public function update(SimpanPenilaiSoftCompRequest $request, PenilaiSoftComp $penilaiSoftComp): JsonResponse
     {
         $penilaiSoftComp->update($request->validated());
+        app(\App\Services\SoftKkjScoreCalculator::class)->agregasi($penilaiSoftComp->nik, $penilaiSoftComp->periode);
 
         return response()->json(['pesan' => 'berhasil', 'id' => $penilaiSoftComp->id]);
     }

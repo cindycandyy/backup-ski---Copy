@@ -64,6 +64,7 @@ class SoftKkjScoreCalculator
         $bobotPerSoal = PenilaianSoftComp::where('nik', $nik)
             ->where('periode', $periode)
             ->where('tersimpan', 'y')
+            ->whereIn('nikpenilai', array_values(array_filter(PenilaiSoftComp::where('nik', $nik)->where('periode', $periode)->first()->only(PenilaiSoftComp::SLOT_KEYS))))
             ->with('detail')
             ->get()
             ->flatMap(fn (PenilaianSoftComp $p) => $p->detail)
@@ -137,7 +138,7 @@ class SoftKkjScoreCalculator
             'rata_total' => round($rataTotal, 2),
             'nilai_kkj' => round($nilaiKkj, 2),
             'grade' => $this->grade($nilaiKkj),
-            'pak_20' => round($nilaiKkj * 0.2, 2),
+            'pak_20' => round($nilaiKkj / self::MAKS_SKALA * 4 * 0.2, 2),
         ];
     }
 
@@ -162,6 +163,7 @@ class SoftKkjScoreCalculator
         $ditugaskan = collect(PenilaiSoftComp::SLOT_KEYS)
             ->map(fn (string $key) => $assignment->{$key})
             ->filter()
+            ->unique()
             ->values();
 
         if ($ditugaskan->isEmpty()) {

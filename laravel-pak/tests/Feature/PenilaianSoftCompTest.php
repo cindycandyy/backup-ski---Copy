@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Departemen;
+use App\Models\HasilPenilaianSoftComp;
 use App\Models\Jabatan;
 use App\Models\JawabanSoftComp;
 use App\Models\PenilaianSoftComp;
@@ -98,5 +99,53 @@ class PenilaianSoftCompTest extends TestCase
         $this->actingAs($penilai)->postJson("/penilaian-soft-comp/{$idPenilaian}/jawaban", [
             'soal_soft_comp_id' => $soal->id, 'jawaban_soft_comp_id' => $jawaban->id,
         ])->assertStatus(422);
+    }
+
+    public function test_penilai_dihapus_admin_setelah_submit_tidak_ikut_agregasi(): void
+    {
+        $jabatan = $this->buatJabatan();
+        [$soal, $jawabanTinggi] = $this->buatSoalBerlaku($jabatan->id);
+        $jawabanRendah = JawabanSoftComp::create([
+            'soal_soft_comp_id' => $soal->id,
+            'jawaban' => 'Kurang',
+            'bobot' => 2,
+            'nourut' => 2,
+        ]);
+
+        $admin = User::factory()->admin()->create();
+        $penilai1 = User::factory()->create(['akses' => 'user']);
+        $penilai2 = User::factory()->create(['akses' => 'user']);
+        $dinilai = User::factory()->create(['akses' => 'user', 'jabatan_id' => $jabatan->id]);
+        $periode = now()->year;
+
+        $assignment = PenilaiSoftComp::create([
+            'nik' => $dinilai->nik,
+            'periode' => $periode,
+            'penilai_1' => $penilai1->nik,
+            'penilai_2' => $penilai2->nik,
+        ]);
+
+        foreach ([[$penilai1, $jawabanTinggi], [$penilai2, $jawabanRendah]] as [$penilai, $jawaban]) {
+            $id = $this->actingAs($penilai)->postJson('/penilaian-soft-comp/mulai', [
+                'nik' => $dinilai->nik, 'periode' => $periode,
+            ])->assertOk()->json('idpenilaian');
+
+            $this->actingAs($penilai)->postJson("/penilaian-soft-comp/{$id}/jawaban", [
+                'soal_soft_comp_id' => $soal->id, 'jawaban_soft_comp_id' => $jawaban->id,
+            ])->assertOk();
+
+            $this->actingAs($penilai)->postJson("/penilaian-soft-comp/{$id}/submit")->assertOk();
+        }
+
+        $this->assertEqualsWithDelta(3.0, HasilPenilaianSoftComp::where('nik', $dinilai->nik)->where('periode', $periode)->first()->rerata_soal, 0.001);
+
+        $this->actingAs($admin)->putJson("/master-data/penilai-soft-comp/{$assignment->id}", [
+            'nik' => $dinilai->nik,
+            'periode' => (string) $periode,
+            'penilai_1' => $penilai1->nik,
+            'penilai_2' => null,
+        ])->assertOk();
+
+        $this->assertEqualsWithDelta(4.0, HasilPenilaianSoftComp::where('nik', $dinilai->nik)->where('periode', $periode)->first()->rerata_soal, 0.001);
     }
 }

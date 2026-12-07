@@ -3,7 +3,7 @@
 @section('title', 'Assignment Soft Comp - PAK Laravel')
 
 @section('page-title', 'Assignment Soft Comp')
-@section('page-subtitle', 'Atur sampai 8 penilai per pegawai untuk penilaian Soft Comp (assignment saja -- form isi nilai belum tersedia).')
+@section('page-subtitle', 'Atur sampai 8 penilai per pegawai untuk penilaian Soft Comp.')
 @section('page-actions')
     <a href="{{ route('master-data.index') }}" class="btn-secondary btn-sm">Kembali ke Master Data</a>
 @endsection
@@ -226,12 +226,12 @@ function bukaEdit(p){
         fetch(ROUTE.eligibleBase + '/' + encodeURIComponent(p.nik), { headers: { 'Accept': 'application/json' } })
             .then(r => r.json())
             .then(res => {
-                var daftar = res.status === 'ok' ? res.eligible.slice() : [];
+                var daftar = res.pesan === 'berhasil' ? res.eligible.slice() : [];
                 // pastikan penilai yang sudah ter-assign tetap muncul di dropdown walau (mis.) relasi kenal belum tercatat
                 for(var s = 1; s <= 8; s++){
                     var nikTerpilih = p['penilai_'+s];
                     if(nikTerpilih && !daftar.some(function(o){ return o.nik === nikTerpilih; })){
-                        daftar.push({ nik: nikTerpilih, nama: nikTerpilih });
+                        daftar.push({ nik: nikTerpilih, nama: (p.penilai.find(function(o){ return o.nik === nikTerpilih; }) || {}).nama || nikTerpilih });
                     }
                 }
                 for(var s = 1; s <= 8; s++){

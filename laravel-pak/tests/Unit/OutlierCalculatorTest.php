@@ -25,7 +25,8 @@ class OutlierCalculatorTest extends TestCase
     {
         return [
             ['tidak ada penilai', [], 0.0],
-            ['semua nilai tidak sah', [0, null, ''], 0.0],
+            ['semua nilai tidak sah', [-1, null, ''], 0.0],
+            ['nilai 0 ikut dihitung', [0, 0, 5], 5 / 3],
             ['n<4 tidak dipangkas', [3, 3, 4], 3.3333333333333335],
             ['n<4 walau ada yang menyimpang', [1, 4], 2.5],
             ['seragam penuh', [3, 3, 3, 3, 3], 3.0],
@@ -43,8 +44,8 @@ class OutlierCalculatorTest extends TestCase
             ['tidak sepakat, menyebar', [2, 3, 3, 4], 3.0],
             ['tersebar penuh 1-4', [1, 2, 3, 4], 2.5],
 
-            // Nilai tidak sah dibuang sebelum dihitung, bukan dianggap nol.
-            ['nol = tidak menilai, bukan nilai 0', [3, 3, 3, 3, 0], 3.0],
+            // Nilai 0 adalah jawaban sah, namun dipangkas sbg outlier saat penilai lain bulat sepakat.
+            ['4 dari 5 sepakat, nilai 0 dipangkas sebagai outlier', [3, 3, 3, 3, 0], 3.0],
             ['null dan string kosong dilewati', [null, 3, '', 3, 3, 3], 3.0],
             ['nilai dari kolom DB bertipe string', ['3', '3', '3', '3', '4'], 3.0],
         ];

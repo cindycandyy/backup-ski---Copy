@@ -37,4 +37,13 @@ class PenilaiSoftComp extends Model
     {
         return $query->where('periode', $periode);
     }
+
+    public function scopeDinilaiOleh($query, string $nik)
+    {
+        return $query->where(function ($q) use ($nik) {
+            foreach (self::SLOT_KEYS as $slot) {
+                $q->orWhere($slot, $nik);
+            }
+        });
+    }
 }

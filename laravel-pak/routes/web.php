@@ -133,6 +133,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('role:user,atasan,admin')->prefix('penilaian-soft-comp')->name('soft-comp.penilaian.')->group(function () {
         Route::get('/', [PenilaianSoftCompController::class, 'index'])->name('index');
         Route::get('/data', [PenilaianSoftCompController::class, 'dataTugas'])->name('data');
+        Route::get('/kandidat', [PenilaianSoftCompController::class, 'kandidat'])->name('kandidat');
+        Route::post('/pilih', [PenilaianSoftCompController::class, 'pilih'])->name('pilih');
         Route::post('/mulai', [PenilaianSoftCompController::class, 'mulai'])->name('mulai');
         Route::get('/{penilaian:idpenilaian}', [PenilaianSoftCompController::class, 'show'])->name('show');
         Route::get('/{penilaian:idpenilaian}/soal', [PenilaianSoftCompController::class, 'dataSoal'])->name('soal');

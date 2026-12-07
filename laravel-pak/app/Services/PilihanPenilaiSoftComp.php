@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\AtasanKaryawan;
+use App\Models\PenilaiSoftComp;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * 3 pilihan lintas departemen (1 direktorat). "Pilihan" = penilai lintas departemen yang bukan
+ * atasan langsung dari pegawai yang dinilai pada periode tersebut, termasuk yang ditambah admin.
+ */
+class PilihanPenilaiSoftComp
+{
+    public const JATAH = 3;
+
+    public const MAKS_DIPILIH = 3;
+
+    public const MAKS_TUGAS = 8;
+
+    public const MULAI_PERIODE = 2026;
+
+    /** Berapa orang lagi yang masih bisa & harus dipilih (0 kalau kandidat habis). */
+    public function sisa(User $saya, int $periode): int
+    {
+        $jatah = $this->sisaJatah($saya, $periode);
+
+        return $jatah > 0 ? min($jatah, $this->kandidat($saya, $periode)->count()) : 0;
+    }
+
+    public function kandidat(User $saya, int $periode): Collection
+    {
+        $rows = PenilaiSoftComp::where('periode', $periode)->get()->keyBy('nik');
+        $dept = User::pluck('departemen_id', 'nik');
+        $atasan = AtasanKaryawan::where('periode', $periode)->get(['karyawan_nik', 'atasan_nik'])
+            ->groupBy('karyawan_nik')->map->pluck('atasan_nik');
+
+        return $this->seDirektorat($saya, $periode)->with('departemenRef')->get()
+            ->filter(fn (User $u) => $this->bisaDipilih($saya, $u, $rows->get($u->nik), $dept, $atasan->get($u->nik, collect())))
+            ->values();
+    }
+
+    /** @return string|null pesan error, null kalau berhasil */
+    public function pilih(User $saya, string $nik, int $periode): ?string
+    {
+        $target = $this->seDirektorat($saya, $periode)->where('nik', $nik)->first();
+        if (! $target || $periode < self::MULAI_PERIODE || $saya->akses === 'admin') {
+            return 'Pegawai ini tidak bisa dipilih.';
+        }
+
+        // Di LUAR transaksi: SELECT biasa sebelum lock akan membekukan snapshot REPEATABLE READ.
+        PenilaiSoftComp::firstOrCreate(['nik' => $nik, 'periode' => $periode]);
+
+        return DB::transaction(function () use ($saya, $target, $periode) {
+            // Urutan lock tetap: pemilih (cegah dobel klik lewat jatah), lalu baris target (cegah rebutan slot terakhir).
+            User::whereKey($saya->id)->lockForUpdate()->first();
+            $row = PenilaiSoftComp::where('nik', $target->nik)->where('periode', $periode)->lockForUpdate()->first();
+
+            if ($this->sisaJatah($saya, $periode) < 1) {
+                return 'Jatah pilihan Anda sudah habis.';
+            }
+
+            $atasanTarget = AtasanKaryawan::where('periode', $periode)->where('karyawan_nik', $target->nik)->pluck('atasan_nik');
+            if (! $this->bisaDipilih($saya, $target, $row, User::pluck('departemen_id', 'nik'), $atasanTarget)) {
+                return 'Orang ini sudah tidak bisa dipilih (kuotanya penuh). Silakan acak lagi.';
+            }
+
+            $slot = collect(PenilaiSoftComp::SLOT_KEYS)->first(fn ($k) => empty($row->{$k}));
+            $row->update([$slot => $saya->nik]);
+
+            return null;
+        }, 3);
+    }
+
+    private function sisaJatah(User $saya, int $periode): int
+    {
+        if ($periode < self::MULAI_PERIODE || $saya->akses === 'admin') {
+            return 0;
+        }
+
+        $dinilai = PenilaiSoftComp::where('periode', $periode)->dinilaiOleh($saya->nik)->where('nik', '!=', $saya->nik)->pluck('nik');
+        $bawahan = AtasanKaryawan::where('atasan_nik', $saya->nik)->where('periode', $periode)->pluck('karyawan_nik');
+        $lintas = User::whereIn('nik', $dinilai->diff($bawahan))->where('departemen_id', '!=', $saya->departemen_id)->count();
+
+        return max(0, min(self::JATAH - $lintas, self::MAKS_TUGAS - $dinilai->count()));
+    }
+
+    private function seDirektorat(User $saya, int $periode)
+    {
+        $direktorat = $saya->departemenRef?->direktorat_id;
+        $bawahan = AtasanKaryawan::where('atasan_nik', $saya->nik)->where('periode', $periode)->pluck('karyawan_nik');
+
+        return User::where('aktif', true)->where('akses', '!=', 'admin')
+            ->where('nik', '!=', $saya->nik)
+            ->where('departemen_id', '!=', $saya->departemen_id)
+            ->whereNotIn('nik', $bawahan)
+            ->when(! $direktorat, fn ($q) => $q->whereRaw('1 = 0'))
+            ->whereHas('departemenRef', fn ($q) => $q->where('direktorat_id', $direktorat));
+    }
+
+    private function bisaDipilih(User $saya, User $target, ?PenilaiSoftComp $row, Collection $dept, Collection $atasanTarget): bool
+    {
+        $penilai = collect(PenilaiSoftComp::SLOT_KEYS)->map(fn ($k) => $row?->{$k})->filter();
+        $dipilih = $penilai->filter(fn ($nik) => ! $atasanTarget->contains($nik) && $dept->has($nik) && $dept->get($nik) !== $target->departemen_id);
+
+        return ! $penilai->contains($saya->nik)
+            && $penilai->count() < count(PenilaiSoftComp::SLOT_KEYS)
+            && $dipilih->count() < self::MAKS_DIPILIH;
+    }
+}

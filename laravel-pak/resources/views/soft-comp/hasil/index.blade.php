@@ -12,7 +12,7 @@
 <div class="flex flex-wrap items-end gap-3 mb-5">
     <div>
         <label class="form-label">Periode</label>
-        <input class="form-input w-32" id="cariPeriode" type="number" value="{{ now()->year }}">
+        <input class="form-input w-32" id="cariPeriode" type="number" value="{{ \App\Models\Setting::get('periode_aktif', (string) now()->year) }}">
     </div>
     <div class="relative" x-data="pakDropdown('cariDepartemen', 'Semua Departemen')" @click.outside="open = false">
         <label class="form-label">Departemen</label>

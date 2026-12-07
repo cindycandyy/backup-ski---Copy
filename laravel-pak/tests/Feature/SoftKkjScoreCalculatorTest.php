@@ -152,7 +152,7 @@ class SoftKkjScoreCalculatorTest extends TestCase
         $nilai = $calc->nilaiAkhir($dinilai->nik, $periode);
         $this->assertEqualsWithDelta(3.5, $nilai['nilai_kkj'], 0.001);
         $this->assertSame('D', $nilai['grade']);
-        $this->assertEqualsWithDelta(0.7, $nilai['pak_20'], 0.001);
+        $this->assertEqualsWithDelta(0.56, $nilai['pak_20'], 0.001);
     }
 
     public function test_nilai_akhir_null_kalau_belum_ada_hasil(): void

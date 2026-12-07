@@ -38,7 +38,8 @@ class TugasPendingCalculator
 
                 return ! $sesi;
             })
-            ->count();
+            ->count()
+            + app(PilihanPenilaiSoftComp::class)->sisa($user, $periode);
     }
 
     /**

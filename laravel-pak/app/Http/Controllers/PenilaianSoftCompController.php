@@ -3,12 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SimpanJawabanPenilaianSoftCompRequest;
+use App\Models\AtasanKaryawan;
 use App\Models\JawabanSoftComp;
 use App\Models\PenilaiSoftComp;
 use App\Models\PenilaianDetailSoftComp;
 use App\Models\PenilaianSoftComp;
+use App\Models\Setting;
 use App\Models\StandarSoftComp;
 use App\Models\User;
+use App\Services\PilihanPenilaiSoftComp;
 use App\Services\SoftKkjScoreCalculator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,29 +31,61 @@ use Illuminate\View\View;
  */
 class PenilaianSoftCompController extends Controller
 {
-    public function __construct(private readonly SoftKkjScoreCalculator $calculator) {}
+    public function __construct(
+        private readonly SoftKkjScoreCalculator $calculator,
+        private readonly PilihanPenilaiSoftComp $pilihan,
+    ) {}
+
+    private function periodeAktif(): int
+    {
+        return (int) Setting::get('periode_aktif', (string) now()->year);
+    }
 
     public function index(): View
     {
         return view('penilaian-soft-comp.index');
     }
 
+    public function kandidat(Request $request): JsonResponse
+    {
+        $saya = $request->user();
+        $periode = $this->periodeAktif();
+        $list = $this->pilihan->sisa($saya, $periode) > 0 ? $this->pilihan->kandidat($saya, $periode)->shuffle()->take(6) : collect();
+
+        return response()->json(['pesan' => 'berhasil', 'data' => $list->map(fn (User $u) => [
+            'nik' => $u->nik, 'nama' => $u->nama, 'jabatan' => $u->jabatan, 'departemen' => $u->departemenRef?->nama,
+        ])->values()]);
+    }
+
+    public function pilih(Request $request): JsonResponse
+    {
+        $validated = $request->validate(['nik' => ['required', 'string', 'max:20']]);
+        $error = $this->pilihan->pilih($request->user(), $validated['nik'], $this->periodeAktif());
+
+        return $error
+            ? response()->json(['pesan' => 'gagal', 'error' => $error], 422)
+            : response()->json(['pesan' => 'berhasil']);
+    }
+
     /** Daftar pegawai yang harus dinilai oleh penilai login (dicari lewat slot penilai_1..8) + status. */
     public function dataTugas(Request $request): JsonResponse
     {
-        $nikPenilai = $request->user()->nik;
-        $periode = (int) $request->query('periode', now()->year);
+        $saya = $request->user();
+        $nikPenilai = $saya->nik;
+        $deptSaya = $saya->departemen_id;
+        $periode = (int) $request->query('periode', $this->periodeAktif());
+        $bawahanSaya = AtasanKaryawan::where('atasan_nik', $nikPenilai)
+            ->where('periode', $periode)
+            ->pluck('karyawan_nik');
 
         $tugas = PenilaiSoftComp::where('periode', $periode)
-            ->where(function ($q) use ($nikPenilai) {
-                foreach (PenilaiSoftComp::SLOT_KEYS as $slot) {
-                    $q->orWhere($slot, $nikPenilai);
-                }
-            })
+            ->dinilaiOleh($nikPenilai)
             ->where('nik', '!=', $nikPenilai)
             ->get()
-            ->map(function (PenilaiSoftComp $p) use ($nikPenilai, $periode) {
+            ->map(function (PenilaiSoftComp $p) use ($nikPenilai, $deptSaya, $periode, $bawahanSaya) {
                 $pegawai = User::firstWhere('nik', $p->nik);
+                $wajib = ($deptSaya !== null && $pegawai?->departemen_id === $deptSaya)
+                    || $bawahanSaya->contains($p->nik);
 
                 $sesi = PenilaianSoftComp::where('nikpenilai', $nikPenilai)
                     ->where('nik', $p->nik)
@@ -61,13 +96,18 @@ class PenilaianSoftCompController extends Controller
                     'nik' => $p->nik,
                     'nama' => $pegawai->nama ?? '-',
                     'jabatan' => $pegawai->jabatan ?? '-',
+                    'kelompok' => $wajib ? 'unit' : 'pilihan',
                     'idpenilaian' => $sesi?->idpenilaian,
                     'tersimpan' => $sesi?->tersimpan ?? 'n',
                     'status' => $sesi?->status,
                 ];
             });
 
-        return response()->json(['pesan' => 'berhasil', 'data' => $tugas]);
+        return response()->json([
+            'pesan' => 'berhasil',
+            'data' => $tugas,
+            'sisa_pilihan' => $periode === $this->periodeAktif() ? $this->pilihan->sisa($saya, $periode) : 0,
+        ]);
     }
 
     /** Mulai sesi penilaian baru (firstOrCreate, bukan insert polos supaya tidak duplikat kalau diklik 2x). */
@@ -190,8 +230,9 @@ class PenilaianSoftCompController extends Controller
         }
 
         $jabatanId = User::firstWhere('nik', $penilaian->nik)?->jabatan_id;
-        $jmlSoal = StandarSoftComp::berlaku()->where('jabatan_id', $jabatanId)->count();
-        $jmlJawaban = $penilaian->detail()->count();
+        $soalIds = StandarSoftComp::berlaku()->where('jabatan_id', $jabatanId)->pluck('soal_soft_comp_id');
+        $jmlSoal = $soalIds->count();
+        $jmlJawaban = $penilaian->detail()->whereIn('soal_soft_comp_id', $soalIds)->count();
 
         if ($jmlSoal !== $jmlJawaban) {
             return response()->json([
