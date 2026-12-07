@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -41,6 +42,12 @@ class KpiCapaianKuartal extends Model
         'klaim_skor' => 'integer',
         'skor_final' => 'integer',
     ];
+
+    /** Draft = belum dikirim karyawan: tersembunyi dari SEMUA pembaca (atasan, admin, laporan, skor). */
+    protected static function booted(): void
+    {
+        static::addGlobalScope('terkirim', fn (Builder $q) => $q->where($q->qualifyColumn('status_penilaian'), '!=', 'draft'));
+    }
 
     public function kpiIndividu(): BelongsTo
     {

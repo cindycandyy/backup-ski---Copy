@@ -59,6 +59,12 @@ class KpiIndividu extends Model
         return $this->hasMany(KpiCapaianKuartal::class, 'kpi_individu_id');
     }
 
+    /** Hanya untuk halaman milik karyawan sendiri. */
+    public function capaianTermasukDraft(): HasMany
+    {
+        return $this->capaianKuartal()->withoutGlobalScope('terkirim');
+    }
+
     // status = siklus-hidup record (aktif/nonaktif), status_approval = alur approval
     // karyawan->atasan->admin. KPI baru yang masih menunggu/ditolak dikecualikan dari skor
     // di sini -- satu titik ini otomatis dibaca KpiScoreCalculator::hitungTotalKaryawan().

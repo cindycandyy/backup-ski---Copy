@@ -58,6 +58,8 @@
                     <div id="kontrolKpi" class="!mb-0 flex-1 min-w-0"></div>
                     <button type="button" class="btn-primary btn-sm shrink-0" onclick="bukaIsiKpi(null);">+ Tambah KPI Baru</button>
                 </div>
+                <div id="pesanKirim" class="mb-3"></div>
+                <div id="panelKirim"></div>
                 <div id="bodyKpi"></div>
                 <div id="navKpi"></div>
             </div>
@@ -165,7 +167,7 @@
       </div>
       <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
         <button type="button" class="btn-secondary" @click="open = false">Batal</button>
-        <button type="button" class="btn-success" onclick="uploadCapaian(this);">Kirim ke Atasan</button>
+        <button type="button" class="btn-success" onclick="uploadCapaian(this);">Simpan</button>
       </div>
     </div>
   </div>
@@ -180,6 +182,7 @@ const ROUTE = {
     data: "{{ route('kpi.data') }}",
     store: "{{ route('kpi.store') }}",
     capaian: "{{ route('kpi.capaian.store') }}",
+    kirim: "{{ route('kpi.capaian.kirim') }}",
     showBase: "{{ url('/kpi-individu') }}"
 };
 
@@ -369,7 +372,7 @@ function renderStatusPenilaianRingkas(penilaian){
         return '<div class="text-xs text-emerald-600 mt-1">'+labelKunciPenilaian(disetujui)+': '+escapeHtml(p2.status_penilaian_label)+'</div>';
     }
     var p = penilaian[kunciAktif];
-    var warna = p.status_penilaian === 'dikembalikan' ? 'text-rose-600' : 'text-sky-600';
+    var warna = p.status_penilaian === 'dikembalikan' ? 'text-rose-600' : (p.status_penilaian === 'draft' ? 'text-amber-600' : 'text-sky-600');
     return '<div class="text-xs '+warna+' mt-1">'+labelKunciPenilaian(kunciAktif)+': '+escapeHtml(p.status_penilaian_label)+'</div>';
 }
 
@@ -519,6 +522,7 @@ function loadKpiIndividu(){
                 renderKpiWajib(res.data);
                 renderBadgeKeseluruhan(res.data);
                 renderRingkasanApproval(res.data);
+                renderPanelKirim(res.kirim);
                 // Total tetap dari respons server (seluruh data), BUKAN dihitung dari
                 // baris yang tampil -- ini total capaian setahun, bukan subtotal halaman.
                 document.getElementById('totalBobot').textContent = parseFloat(res.total_bobot).toFixed(2)+'%';
@@ -574,13 +578,16 @@ function lihatDetail(id){
             kunciTerurut.forEach(function(kunci){
                 var p = res.penilaian[kunci];
                 if(!p || !p.status_penilaian || p.status_penilaian === 'belum_dinilai') return;
-                var bisaEdit = ['menunggu_atasan_1', 'dikembalikan'].indexOf(p.status_penilaian) !== -1;
+                var bisaEdit = ['draft', 'dikembalikan'].indexOf(p.status_penilaian) !== -1;
                 statusKuartalHtml += '<div class="mb-1 flex items-center justify-between gap-2">';
                 statusKuartalHtml += '<span><strong>'+labelKunciPenilaian(kunci)+':</strong> '+escapeHtml(p.status_penilaian_label);
                 if(p.catatan_pengembalian){ statusKuartalHtml += ' — <span class="text-rose-600">'+escapeHtml(p.catatan_pengembalian)+'</span>'; }
                 statusKuartalHtml += '</span>';
                 if(bisaEdit){
                     statusKuartalHtml += '<button type="button" class="text-teal-700 hover:underline text-xs shrink-0" onclick="bukaUploadCapaian('+k.id+', \''+k.frekuensi+'\', \''+kunci.split('-')[0]+'\', '+(p.bulan||'null')+');">Edit</button>';
+                }
+                if(p.status_penilaian === 'draft' && !p.catatan_pengembalian){
+                    statusKuartalHtml += '<button type="button" class="text-rose-600 hover:underline text-xs shrink-0" onclick="hapusDraftCapaian('+p.id+', '+k.id+');">Hapus</button>';
                 }
                 statusKuartalHtml += '</div>';
             });
@@ -764,6 +771,8 @@ function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
 
     if(kuartalEdit){
         document.getElementById('upload_kuartal').value = kuartalEdit;
+    } else if(frekuensi === 'Yearly'){
+        document.getElementById('upload_kuartal').value = 'Q4';
     }
     pakDropdownSync('upload_kuartal');
 
@@ -872,7 +881,7 @@ function uploadCapaian(btnEl){
         return rantai.then(function(){ return kirimSatuCapaian(bulan); });
     }, Promise.resolve())
         .then(function(){
-            tampilkanSukses('pesanUploadCapaian', 'Capaian berhasil disimpan.');
+            tampilkanSukses('pesanUploadCapaian', 'Evidence tersimpan sebagai draft, belum dikirim ke atasan.');
             loadKpiIndividu();
             setTimeout(function(){ pakModalClose('modalUploadCapaian'); }, 800);
         })
@@ -883,6 +892,46 @@ function uploadCapaian(btnEl){
         .finally(function(){
             if(btnEl) btnEl.disabled = false;
         });
+}
+
+function renderPanelKirim(kirim){
+    document.getElementById('panelKirim').innerHTML = Object.keys(kirim || {}).map(function(q){
+        var s = kirim[q];
+        var siap = s.kurang.length === 0;
+        return '<div class="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 rounded-lg p-3 mb-3 text-sm">' +
+            '<div class="min-w-0"><strong>'+q+'</strong>: '+s.ids.length+' evidence tersimpan, belum dikirim ('+(s.jumlah_wajib - s.kurang.length)+' dari '+s.jumlah_wajib+' KPI sudah ada evidence).' +
+            (siap ? '' : '<div class="text-xs text-slate-600 mt-1">Belum ada evidence: '+s.kurang.map(escapeHtml).join(', ')+'</div>') + '</div>' +
+            (siap ? '<button type="button" class="btn-success btn-sm shrink-0" onclick="konfirmasiKirim(\''+q+'\', '+s.ids.length+');">Kirim '+q+' ke Atasan</button>' : '') +
+        '</div>';
+    }).join('');
+}
+
+function konfirmasiKirim(kuartal, jumlah){
+    pakKonfirmasi(
+        'Anda akan mengirim '+jumlah+' evidence KPI untuk '+kuartal+'. Setelah dikirim, evidence bersifat final: tidak dapat diubah, diganti, maupun dihapus, kecuali dikembalikan oleh atasan untuk diperbaiki. Pastikan seluruh isian dan dokumen sudah benar.',
+        function(){
+            kosongkanPesan('pesanKirim');
+            tanganiResponse(
+                fetch(ROUTE.kirim, {
+                    method: 'POST',
+                    headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+                    body: new URLSearchParams({ kuartal: kuartal, tahun: PERIODE_AKTIF })
+                }),
+                'pesanKirim',
+                function(){ tampilkanSukses('pesanKirim', 'Evidence '+kuartal+' berhasil dikirim ke atasan.'); loadKpiIndividu(); },
+                loadKpiIndividu
+            );
+        },
+        { judul: 'Kirim Evidence '+kuartal+' ke Atasan?', labelSetuju: 'Ya, Kirim', gaya: 'btn-success' }
+    );
+}
+
+function hapusDraftCapaian(id, kpiId){
+    pakKonfirmasi('Hapus evidence draft ini beserta dokumennya?', function(){
+        fetch(ROUTE.capaian + '/' + id, { method: 'DELETE', headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' } })
+            .then(function(r){ if(!r.ok) return extractErrorMessage(r).then(function(m){ pakInfo('Gagal Menghapus', m); }); })
+            .finally(function(){ lihatDetail(kpiId); loadKpiIndividu(); });
+    });
 }
 
 document.addEventListener('DOMContentLoaded', function(){

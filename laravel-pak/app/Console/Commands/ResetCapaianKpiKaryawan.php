@@ -48,7 +48,7 @@ class ResetCapaianKpiKaryawan extends Command
             return self::SUCCESS;
         }
 
-        $capaianQuery = KpiCapaianKuartal::whereIn('kpi_individu_id', $kpiIds);
+        $capaianQuery = KpiCapaianKuartal::withoutGlobalScope('terkirim')->whereIn('kpi_individu_id', $kpiIds);
         $jumlahCapaian = $capaianQuery->count();
 
         if ($jumlahCapaian === 0) {

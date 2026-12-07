@@ -203,7 +203,10 @@ when('karyawan mengupload capaian kuartal {string} sebesar {string} persen', asy
 when('karyawan melampirkan dokumen pendukung', async ({ page }) => {
   await page.setInputFiles('#dokumen_pendukung', 'tests/e2e/fixtures/dummy-evidence.pdf');
   // Tombol submit ada di modal-footer, DI LUAR <form id="formUploadCapaian"> -- bukan child form.
-  await page.click('#modalUploadCapaian .modal-footer button:has-text("Kirim ke Atasan")');
+  await page.click('#modalUploadCapaian .modal-footer button:has-text("Simpan")');
+  await page.click('#panelKirim button:has-text("Kirim")');
+  await page.click('#btnKonfirmasiSetuju');
+  await expect(page.locator('#pesanKirim')).toContainText('berhasil dikirim');
 });
 
 then('capaian tersimpan dengan status penilaian {string}', async ({ page }, statusPenilaian) => {
@@ -441,7 +444,10 @@ when('karyawan mengupload evidence untuk KPI rantai penuh sebesar {string} perse
   await page.selectOption('#upload_kuartal', { value: 'Q1' });
   await page.fill('#persentase_capaian_input', persen);
   await page.setInputFiles('#dokumen_pendukung', 'tests/e2e/fixtures/dummy-evidence.pdf');
-  await page.click('#modalUploadCapaian .modal-footer button:has-text("Kirim ke Atasan")');
+  await page.click('#modalUploadCapaian .modal-footer button:has-text("Simpan")');
+  await page.click('#panelKirim button:has-text("Kirim")');
+  await page.click('#btnKonfirmasiSetuju');
+  await expect(page.locator('#pesanKirim')).toContainText('berhasil dikirim');
 });
 
 when('atasan 1 menilai capaian KPI rantai penuh dengan skor {string}', async ({ page }, skor) => {

@@ -6,12 +6,14 @@ use App\Http\Requests\SimpanKpiIndividuRequest;
 use App\Http\Requests\UploadCapaianKuartalRequest;
 use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
+use App\Models\KpiRiwayatApproval;
 use App\Models\Setting;
 use App\Services\KpiScoreCalculator;
 use App\Services\PenilaianCapaianResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class KpiIndividuController extends Controller
@@ -46,6 +48,7 @@ class KpiIndividuController extends Controller
         );
 
         return [
+            'id' => $c->id,
             'bulan' => $c->bulan,
             'persentase_capaian' => $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null,
             'klaim_skor' => $c->klaim_skor,
@@ -86,7 +89,7 @@ class KpiIndividuController extends Controller
         $hasil = $this->calculator->hitungTotalKaryawan($nik, $periode);
         $achievementPerId = $hasil['items']->keyBy(fn (array $item) => $item['kpi']->id);
 
-        $semuaKpi = KpiIndividu::with('capaianKuartal.dokumen')
+        $semuaKpi = KpiIndividu::with('capaianKuartal.dokumen', 'capaianTermasukDraft')
             ->untukKaryawanPeriode($nik, $periode)
             ->urutNoUrut()
             ->orderBy('id')
@@ -96,7 +99,7 @@ class KpiIndividuController extends Controller
             $item = $achievementPerId->get($kpi->id);
             $hasilKpi = $item ?? $this->calculator->hitungSatuKpi($kpi, $periode);
 
-            $penilaian = $kpi->capaianKuartal
+            $penilaian = $kpi->capaianTermasukDraft
                 ->where('tahun', $periode)
                 ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => $this->formatPenilaianCapaian($c, $kpi->karyawan_id, $periode)]);
 
@@ -134,6 +137,7 @@ class KpiIndividuController extends Controller
             'total_bobot' => $hasil['total_bobot'],
             'total_pencapaian' => $hasil['total_pencapaian'],
             'data' => $data,
+            'kirim' => $this->ringkasanKirim($nik, $periode),
         ]);
     }
 
@@ -147,16 +151,16 @@ class KpiIndividuController extends Controller
         $periode = (int) $request->query('periode', now()->year);
         $hasil = $this->calculator->hitungSatuKpi($kpi, $periode);
 
-        $kpi->load('capaianKuartal.dokumen');
+        $kpi->load('capaianTermasukDraft.dokumen');
 
-        $dokumen = $kpi->capaianKuartal
+        $dokumen = $kpi->capaianTermasukDraft
             ->where('tahun', $periode)
             ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => [
                 'files' => $c->namaFileDokumen(),
                 'tanggal_upload' => $c->tanggal_upload,
             ]]);
 
-        $penilaian = $kpi->capaianKuartal
+        $penilaian = $kpi->capaianTermasukDraft
             ->where('tahun', $periode)
             ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => $this->formatPenilaianCapaian($c, $kpi->karyawan_id, $periode)]);
 
@@ -319,27 +323,39 @@ class KpiIndividuController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tidak ditemukan atau bukan milik Anda'], 404);
         }
 
-        // Kunci edit begitu atasan 1 sudah mulai memprosesnya lebih lanjut (acc ke atasan 2,
-        // atau sudah disetujui final) -- karyawan cuma boleh edit selagi masih di antrian
-        // review pertama ATAU sedang direvisi krn dikembalikan. Tanpa guard ini, submit ulang
-        // diam-diam mereset penilaian yang sudah berjalan/selesai (lihat komentar di bawah).
-        $existing = KpiCapaianKuartal::where('kpi_individu_id', $kpi->id)
-            ->where('kuartal', $validated['kuartal'])
-            ->where('tahun', $validated['tahun'])
-            ->where('bulan', $validated['bulan'] ?? null)
-            ->first();
-
-        if ($existing && ! in_array($existing->status_penilaian, ['belum_dinilai', 'menunggu_atasan_1', 'dikembalikan'], true)) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'Capaian ini sudah diproses lebih lanjut oleh atasan, tidak bisa diedit lagi.'], 422);
+        if ($kpi->status_approval !== 'aktif' || $kpi->sub === 'KPI Wajib') {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini belum bisa diisi evidence.'], 422);
         }
 
-        // Submit baru ATAU submit ulang setelah dikembalikan -> selalu masuk antrian
-        // atasan langsung (B) lagi, klaim & jejak penilaian sebelumnya di-reset.
+        if ($kpi->frekuensi !== 'Monthly' && ! empty($validated['bulan'])) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini tidak diisi per bulan.'], 422);
+        }
+
+        if ($kpi->frekuensi === 'Monthly' && (empty($validated['bulan']) || ! in_array((int) $validated['bulan'], $this->calculator->bulanDalamKuartal($validated['kuartal']), true))) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Pilih bulan yang sesuai dengan kuartalnya.'], 422);
+        }
+
+        if (! in_array($validated['kuartal'], $this->calculator->kuartalWajib($kpi->frekuensi), true)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI tahunan hanya diisi pada Q4.'], 422);
+        }
+
         // Dibungkus transaction krn multi-write (capaian + hapus/ganti dokumen) -- kalau
         // upload file kedua gagal di tengah loop, capaian jgn sampai ter-commit dgn dokumen
         // cuma separuh terganti.
         $capaian = DB::transaction(function () use ($request, $kpi, $validated, $nik) {
-            $capaian = KpiCapaianKuartal::updateOrCreate(
+            // dicek di dalam transaksi + lock, supaya tidak bisa menimpa baris yang barusan dikirim
+            $existing = $kpi->capaianTermasukDraft()
+                ->where('kuartal', $validated['kuartal'])
+                ->where('tahun', $validated['tahun'])
+                ->where('bulan', $validated['bulan'] ?? null)
+                ->lockForUpdate()->first();
+
+            if ($existing && ! in_array($existing->status_penilaian, ['draft', 'belum_dinilai', 'dikembalikan'], true)) {
+                return null;
+            }
+
+            // WAJIB tanpa scope: bulan NULL lolos unique index, jadi bisa tercipta baris ganda
+            $capaian = KpiCapaianKuartal::withoutGlobalScope('terkirim')->updateOrCreate(
                 [
                     'kpi_individu_id' => $kpi->id,
                     'kuartal' => $validated['kuartal'],
@@ -352,12 +368,10 @@ class KpiIndividuController extends Controller
                     'diupload_oleh' => $nik,
                     'klaim_skor' => $validated['klaim_skor'],
                     'catatan_karyawan' => $validated['catatan_karyawan'] ?? null,
-                    'status_penilaian' => 'menunggu_atasan_1',
+                    'status_penilaian' => 'draft',
                     'skor_final' => null,
                     'dinilai_oleh' => null,
                     'disetujui_oleh' => null,
-                    'catatan_pengembalian' => null,
-                    'dikembalikan_oleh' => null,
                 ]
             );
 
@@ -380,11 +394,15 @@ class KpiIndividuController extends Controller
             return $capaian;
         });
 
-        $kpi->load('capaianKuartal.dokumen');
+        if (! $capaian) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'Evidence ini sudah dikirim ke atasan dan tidak bisa diubah lagi.'], 422);
+        }
+
+        $kpi->load('capaianKuartal.dokumen', 'capaianTermasukDraft');
         $satuKpi = $this->calculator->hitungSatuKpi($kpi, (int) $validated['tahun']);
         $total = $this->calculator->hitungTotalKaryawan($nik, (int) $validated['tahun']);
 
-        $penilaian = $kpi->capaianKuartal
+        $penilaian = $kpi->capaianTermasukDraft
             ->where('tahun', (int) $validated['tahun'])
             ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => $this->formatPenilaianCapaian($c, $nik, (int) $validated['tahun'])]);
 
@@ -399,5 +417,100 @@ class KpiIndividuController extends Controller
             'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
             'penilaian' => $penilaian,
         ]);
+    }
+
+    /** Per kuartal yang punya draft: apa yang akan dikirim & KPI mana yang masih kosong. */
+    private function ringkasanKirim(string $nik, int $periode): array
+    {
+        $kpiList = KpiIndividu::with(['capaianTermasukDraft' => fn ($q) => $q->where('tahun', $periode)])
+            ->untukKaryawanPeriode($nik, $periode)->aktif()->urutNoUrut()->orderBy('id')->get()
+            ->reject(fn (KpiIndividu $k) => $k->sub === 'KPI Wajib');
+
+        $hasil = [];
+        foreach (['Q1', 'Q2', 'Q3', 'Q4'] as $q) {
+            $draft = $kpiList->flatMap->capaianTermasukDraft->where('kuartal', $q)->where('status_penilaian', 'draft');
+            if ($draft->isEmpty()) {
+                continue;
+            }
+
+            $wajib = $kpiList->filter(fn (KpiIndividu $k) => in_array($q, $this->calculator->kuartalWajib($k->frekuensi), true));
+
+            $hasil[$q] = [
+                'ids' => $draft->pluck('id')->values()->all(),
+                'jumlah_wajib' => $wajib->count(),
+                'kurang' => $wajib->reject(fn (KpiIndividu $k) => $k->capaianTermasukDraft->contains('kuartal', $q))
+                    ->pluck('nama')->values()->all(),
+            ];
+        }
+
+        return $hasil;
+    }
+
+    public function kirimCapaian(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'kuartal' => ['required', 'in:Q1,Q2,Q3,Q4'],
+            'tahun' => ['required', 'digits:4'],
+        ]);
+        $nik = $request->user()->nik;
+
+        $error = DB::transaction(function () use ($validated, $nik) {
+            // lock dulu, supaya simpan/hapus draft yang bersamaan antre
+            KpiCapaianKuartal::withoutGlobalScope('terkirim')
+                ->whereHas('kpiIndividu', fn ($q) => $q->where('karyawan_id', $nik))
+                ->where('tahun', $validated['tahun'])->where('kuartal', $validated['kuartal'])
+                ->lockForUpdate()->get();
+
+            $ringkas = $this->ringkasanKirim($nik, (int) $validated['tahun'])[$validated['kuartal']] ?? null;
+
+            if (! $ringkas) {
+                return 'Tidak ada evidence tersimpan yang bisa dikirim.';
+            }
+            if ($ringkas['kurang']) {
+                return 'Lengkapi dulu evidence untuk: '.implode(', ', $ringkas['kurang']);
+            }
+
+            KpiCapaianKuartal::withoutGlobalScope('terkirim')
+                ->whereIn('id', $ringkas['ids'])->where('status_penilaian', 'draft')
+                ->update([
+                    'status_penilaian' => 'menunggu_atasan_1',
+                    'tanggal_upload' => now(),
+                    'catatan_pengembalian' => null,
+                    'dikembalikan_oleh' => null,
+                ]);
+
+            return null;
+        });
+
+        return $error
+            ? response()->json(['pesan' => 'gagal', 'error' => $error], 422)
+            : response()->json(['pesan' => 'berhasil']);
+    }
+
+    public function hapusDraftCapaian(Request $request, int $capaianId): JsonResponse
+    {
+        return DB::transaction(function () use ($request, $capaianId) {
+            $capaian = KpiCapaianKuartal::withoutGlobalScope('terkirim')
+                ->whereHas('kpiIndividu', fn ($q) => $q->where('karyawan_id', $request->user()->nik))
+                ->lockForUpdate()->find($capaianId);
+
+            if (! $capaian) {
+                return response()->json(['pesan' => 'gagal', 'error' => 'Evidence tidak ditemukan'], 404);
+            }
+            if ($capaian->status_penilaian !== 'draft') {
+                return response()->json(['pesan' => 'gagal', 'error' => 'Evidence yang sudah dikirim tidak bisa dihapus.'], 422);
+            }
+            // menghapus baris ikut menghapus riwayat approval (cascade)
+            if (KpiRiwayatApproval::where('kpi_capaian_kuartal_id', $capaian->id)->exists()) {
+                return response()->json(['pesan' => 'gagal', 'error' => 'Evidence ini pernah dikembalikan, jadi hanya bisa diganti.'], 422);
+            }
+
+            foreach ($capaian->namaFileDokumen() as $file) {
+                Storage::disk('public')->delete('fileKpiIndividu/'.$file);
+            }
+            $capaian->delete();
+
+            return response()->json(['pesan' => 'berhasil']);
+        });
     }
 }

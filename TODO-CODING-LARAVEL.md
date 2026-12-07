@@ -1278,7 +1278,8 @@ riwayat.
   Gemini 4 Carbon (Medium) lewat Antigravity CLI.
 
 ### Belum
-- [ ] Commit perubahan hari ini (belum ada yang di-commit).
+- [x] Revisi pemisahan Approve/Menilai di atas sudah di-commit (`5e1e496`). Revisi draft lalu kirim
+  (di bawah) belum di-commit.
 - [ ] Menjalankan tes e2e. Dari baca kode, beberapa langkah lama kemungkinan gagal (sudah begitu
   sebelum revisi ini): mencari `#isiApprovePanel .border` dan `#modalApprove` yang tidak ada, dan
   klik Approve capaian Reviewer 2 tanpa membuka kartu karyawannya dulu.
@@ -1297,3 +1298,51 @@ riwayat.
 
 - Rentang skor sebagian KPI dari Excel janggal (mis. "Core & Supporting Talent Ratio": skor 1 = <70%,
   padahal skor 2 = 30%-<40%). Perlu dikoreksi SDM.
+
+### Revisi karyawan: simpan draft lalu kirim
+
+**Selesai**
+- [x] Alur baru: karyawan klik **Simpan** per KPI (jadi draft, hanya terlihat oleh dia sendiri; tidak
+  masuk ke atasan, admin, laporan, maupun skor). Setelah semua KPI di kuartal itu punya evidence,
+  muncul tombol **Kirim ke Atasan**. Draft masih bisa diganti atau dihapus.
+- [x] Sebelum terkirim ada popup konfirmasi. Setelah dikirim, evidence tidak bisa diubah, diganti,
+  atau dihapus.
+- [x] KPI yang dihitung: KPI aktif yang memang diisi di kuartal itu. KPI tahunan (Yearly) hanya Q4,
+  KPI Semesteran dihitung di semua kuartal. KPI Wajib dan KPI yang targetnya belum disetujui tidak
+  dihitung.
+- [x] Evidence yang dikembalikan atasan: karyawan ganti, Simpan, lalu Kirim lagi. KPI lain tidak perlu
+  diulang. Yang pernah dikembalikan hanya bisa diganti, tidak bisa dihapus.
+- [x] Migration `2026_12_07_000000_add_draft_to_status_penilaian` sudah dijalankan di `db_pak`; 7 data
+  lama tidak berubah. **Wajib dijalankan juga saat deploy** (`php artisan migrate`), kalau tidak
+  Simpan akan error. Backup sebelum migrasi:
+  `C:\Users\User-AP\Downloads\PAK_backup_capaian_sebelum_draft_20261207.sql`.
+- [x] Tes otomatis: 86 lulus, 3 gagal (sudah gagal sebelumnya).
+- [x] Dua temuan review diperbaiki: server menolak isian `bulan` pada KPI non-bulanan (celah
+  menembus kunci setelah kirim), dan KPI tahunan hanya bisa diisi di Q4 (form otomatis memilih Q4).
+- [x] Dicek di browser pada salinan database: 7 draft tersimpan, atasan belum melihat apa pun, tombol
+  Kirim muncul setelah 7 dari 7, popup tampil, lalu atasan melihat kiriman. Tanpa error JavaScript.
+- Pembagian kerja: rencana dan review oleh Sonnet; coding dan testing oleh Gemini 4 Carbon (Medium)
+  lewat Antigravity CLI; cek browser dan migrasi database oleh sesi utama Claude.
+
+**Belum**
+- [ ] Commit perubahan revisi ini.
+- [ ] Menjalankan tes e2e. Langkahnya sudah disesuaikan, tetapi tombol Kirim tidak akan muncul kalau
+  akun uji masih punya KPI aktif lain tanpa evidence.
+- [ ] Rekam ulang video panduan karyawan (01), masih menampilkan alur lama. Teks di halaman Panduan
+  juga belum menyebut Simpan lalu Kirim.
+- [ ] Data lama: KPI tahunan "a. Tingkat Ketersediaan Perjanjian" milik Roys Dwinugroho punya
+  evidence di Q2 (status menunggu atasan 1) dari sebelum perbaikan ini. Atasan tidak punya tombol
+  untuk menilainya. Perlu diputuskan: dikembalikan ke Q4 atau dihapus.
+- [ ] KPI Monthly: kuartal dianggap lengkap walau baru 1 bulan terisi, dan bulan lain masih bisa
+  ditambah setelah dikirim (mengubah rata-rata). Halaman Menilai juga hanya menampilkan 1 bulan per
+  kuartal (sudah begitu sebelumnya). Perlu keputusan.
+
+**Kendala / catatan**
+- Evidence yang dikembalikan lalu disimpan ulang hilang dari tampilan atasan dan skor sampai dikirim
+  lagi.
+- Tombol Upload Evidence tetap bisa dibuka untuk kuartal yang sudah terkirim; penolakan baru muncul
+  saat Simpan.
+- File evidence (termasuk draft) bisa dibuka siapa pun yang tahu alamat filenya (sudah begitu
+  sebelumnya).
+- Akun admin masih bisa menghapus KPI miliknya sendiri beserta evidence yang sudah terkirim (sudah
+  begitu sebelumnya).

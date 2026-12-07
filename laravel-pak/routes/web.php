@@ -70,6 +70,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/', [KpiIndividuController::class, 'store'])->name('store');
         Route::delete('/{kpi}', [KpiIndividuController::class, 'destroy'])->name('destroy');
         Route::post('/capaian', [KpiIndividuController::class, 'uploadCapaian'])->name('capaian.store');
+        Route::post('/capaian/kirim', [KpiIndividuController::class, 'kirimCapaian'])->name('capaian.kirim');
+        Route::delete('/capaian/{capaianId}', [KpiIndividuController::class, 'hapusDraftCapaian'])->whereNumber('capaianId')->name('capaian.destroy');
     });
 
     /*

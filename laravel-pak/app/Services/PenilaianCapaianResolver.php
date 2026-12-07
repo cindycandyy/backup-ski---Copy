@@ -40,6 +40,7 @@ class PenilaianCapaianResolver
         $namaAtasan = fn (?string $nik) => $nik ? (User::firstWhere('nik', $nik)->nama ?? $nik) : null;
 
         return match ($statusPenilaian) {
+            'draft' => ['label' => 'Draft — belum dikirim', 'nama_reviewer_aktif' => null],
             'belum_dinilai' => ['label' => 'Belum Dinilai', 'nama_reviewer_aktif' => null],
             'menunggu_atasan_1' => (function () use ($karyawanNik, $periode, $namaAtasan) {
                 $nama = $namaAtasan($this->atasanLangsung($karyawanNik, $periode));
