@@ -212,30 +212,36 @@ $barisProgres = [
         @endif
 
         @if($isAtasan)
-        <div class="stat-card md:col-span-3 {{ $menungguApprovalSaya > 0 ? 'stat-card-alert' : '' }}"
-             x-data="{ show: false }" x-init="setTimeout(() => show = true, 150)" x-show="show"
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="opacity-0 translate-y-2"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-cloak>
-            <div class="flex flex-wrap items-center gap-x-8 gap-y-3">
-                <div class="flex items-center gap-3 shrink-0">
-                    <span class="stat-icon {{ $menungguApprovalSaya > 0 ? 'stat-icon-alert' : 'stat-icon-neutral' }}" data-ikon="ShieldCheck"></span>
-                    <div>
-                        <span class="stat-label block">Persetujuan Kinerja Rekan Kerja</span>
-                        <span class="stat-value {{ $menungguApprovalSaya > 0 ? 'text-amber-600' : '' }}">{{ $menungguApprovalSaya }}</span>
-                    </div>
+        @php
+        $kartuAtasan = [
+            ['jenis' => 'target', 'judul' => 'Approve KPI Karyawan', 'ikon' => 'ShieldCheck', 'jumlah' => $menungguTargetKpi,
+             'ada' => 'karyawan mengirim usulan target KPI dan menunggu persetujuan Anda', 'kosong' => 'Tidak ada usulan target KPI yang menunggu persetujuan', 'link' => 'Lihat Approve KPI'],
+            ['jenis' => 'capaian', 'judul' => 'Menilai KPI Karyawan', 'ikon' => 'FilePen', 'jumlah' => $menungguCapaian,
+             'ada' => 'karyawan mengunggah capaian dan menunggu penilaian Anda', 'kosong' => 'Tidak ada capaian yang menunggu penilaian', 'link' => 'Lihat Penilaian KPI'],
+        ];
+        @endphp
+        <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+            @foreach($kartuAtasan as $k)
+            <div class="stat-card {{ $k['jumlah'] > 0 ? 'stat-card-alert' : '' }}"
+                 x-data="{ show: false }" x-init="setTimeout(() => show = true, 150)" x-show="show"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 translate-y-2"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-cloak>
+                <div class="stat-card-head">
+                    <span class="stat-icon {{ $k['jumlah'] > 0 ? 'stat-icon-alert' : 'stat-icon-neutral' }}" data-ikon="{{ $k['ikon'] }}"></span>
+                    <span class="stat-label">{{ $k['judul'] }}</span>
+                    @if($k['jumlah'] > 0)
+                    <span class="badge-warning ml-auto">Perlu ditindak</span>
+                    @endif
                 </div>
-                <p class="stat-desc flex-1 min-w-[12rem] !mt-0">
-                    {{ $menungguApprovalSaya > 0 ? 'karyawan mengirim KPI / capaian dan menunggu persetujuan Anda' : 'Tidak ada usulan KPI atau capaian yang menunggu persetujuan' }}
-                </p>
-                @if($menungguApprovalSaya > 0)
-                <span class="badge-warning shrink-0">Perlu ditindak</span>
-                @endif
-                <a href="{{ route('atasan.kpi.index') }}" class="stat-link !mt-0 shrink-0">
-                    Lihat Persetujuan Kinerja <span class="ikon-stat" data-ikon="ArrowRight"></span>
+                <div class="stat-value {{ $k['jumlah'] > 0 ? 'text-amber-600' : '' }}">{{ $k['jumlah'] }}</div>
+                <p class="stat-desc">{{ $k['jumlah'] > 0 ? $k['ada'] : $k['kosong'] }}</p>
+                <a href="{{ route('atasan.kpi.index', ['jenis' => $k['jenis']]) }}" class="stat-link">
+                    {{ $k['link'] }} <span class="ikon-stat" data-ikon="ArrowRight"></span>
                 </a>
             </div>
+            @endforeach
         </div>
         @endif
     </div>

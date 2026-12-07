@@ -42,34 +42,48 @@ class TugasPendingCalculator
     }
 
     /**
-     * Jumlah usulan KPI Individu yang menunggu persetujuan user ini sbg atasan -- baik
-     * gate 1 (atasan langsung anak buahnya sendiri, status menunggu_atasan) maupun gate 2
-     * (atasan dari atasan, status menunggu_atasan_2 milik anak buah dari anak buahnya).
-     * SINKRONKAN dengan AtasanKpiController::dataPending() (gate 1) dan
-     * AtasanKpiApprovalController::dataPendingAtasan2()/karyawanDalamRantaiSaya() (gate 2)
-     * kalau logic rantai berubah.
+     * Karyawan unik yang usulan target KPI-nya menunggu user ini (reviewer 1 maupun 2).
+     * SINKRONKAN dengan AtasanKpiController::dataPending() dan
+     * AtasanKpiApprovalController::dataPendingAtasan2() kalau logic rantai berubah.
      */
-    public function menungguApprovalKpi(User $user, int $periode): int
+    public function menungguApprovalTargetKpi(User $user, int $periode): int
     {
         if (! $user->hasRole('atasan')) {
             return 0;
         }
 
-        $karyawanSaya = AtasanKaryawan::where('atasan_nik', $user->nik)->where('periode', $periode)->pluck('karyawan_nik');
-        $karyawanDariAnakBuah = AtasanKaryawan::whereIn('atasan_nik', $karyawanSaya)->where('periode', $periode)->pluck('karyawan_nik');
-
+        [$langsung, $tidakLangsung] = $this->rantaiBawahan($user, $periode);
         $kpi = fn ($niks, string $status) => KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)->where('status_approval', $status)->pluck('karyawan_id');
+
+        return $kpi($langsung, 'menunggu_atasan')
+            ->merge($kpi($tidakLangsung, 'menunggu_atasan_2'))
+            ->unique()->count();
+    }
+
+    /** Karyawan unik yang capaian/evidence-nya menunggu dinilai atau disetujui user ini. */
+    public function menungguPenilaianCapaian(User $user, int $periode): int
+    {
+        if (! $user->hasRole('atasan')) {
+            return 0;
+        }
+
+        [$langsung, $tidakLangsung] = $this->rantaiBawahan($user, $periode);
         $capaian = fn ($niks, string $status) => KpiCapaianKuartal::where('status_penilaian', $status)
             ->whereHas('kpiIndividu', fn ($q) => $q->whereIn('karyawan_id', $niks)->where('periode', $periode))
             ->with('kpiIndividu:id,karyawan_id')->get()->pluck('kpiIndividu.karyawan_id');
 
-        // Dihitung per orang (karyawan unik yang menunggu KPI / capaian-evidence), bukan per item.
-        return $kpi($karyawanSaya, 'menunggu_atasan')
-            ->merge($kpi($karyawanDariAnakBuah, 'menunggu_atasan_2'))
-            ->merge($capaian($karyawanSaya, 'menunggu_atasan_1'))
-            ->merge($capaian($karyawanDariAnakBuah, 'menunggu_atasan_2'))
+        return $capaian($langsung, 'menunggu_atasan_1')
+            ->merge($capaian($tidakLangsung, 'menunggu_atasan_2'))
             ->unique()->count();
+    }
+
+    /** [NIK bawahan langsung, NIK bawahan dari bawahan] */
+    private function rantaiBawahan(User $user, int $periode): array
+    {
+        $langsung = AtasanKaryawan::where('atasan_nik', $user->nik)->where('periode', $periode)->pluck('karyawan_nik');
+
+        return [$langsung, AtasanKaryawan::whereIn('atasan_nik', $langsung)->where('periode', $periode)->pluck('karyawan_nik')];
     }
 
     /** Jumlah pengajuan jam ujian Hard Comp yang menunggu approval admin. */
@@ -98,7 +112,8 @@ class TugasPendingCalculator
     public function totalPending(User $user, int $periode): int
     {
         return $this->tugasPenilaianSoftCompBelumSelesai($user, $periode)
-            + $this->menungguApprovalKpi($user, $periode)
+            + $this->menungguApprovalTargetKpi($user, $periode)
+            + $this->menungguPenilaianCapaian($user, $periode)
             + $this->menungguApprovalPermintaanWaktuHard($user)
             + $this->menungguApprovalKpiAdmin($user, $periode);
     }
@@ -128,11 +143,18 @@ class TugasPendingCalculator
                 route('soft-comp.penilaian.index')
             ),
             $item(
-                'Persetujuan Kinerja',
-                'karyawan mengirim KPI / capaian, menunggu persetujuan Anda',
-                $this->menungguApprovalKpi($user, $periode),
+                'Approve KPI Karyawan',
+                'karyawan mengirim usulan target KPI, menunggu persetujuan Anda',
+                $this->menungguApprovalTargetKpi($user, $periode),
                 'ShieldCheck',
-                route('atasan.kpi.index')
+                route('atasan.kpi.index', ['jenis' => 'target'])
+            ),
+            $item(
+                'Menilai KPI Karyawan',
+                'karyawan mengunggah capaian, menunggu penilaian Anda',
+                $this->menungguPenilaianCapaian($user, $periode),
+                'FilePen',
+                route('atasan.kpi.index', ['jenis' => 'capaian'])
             ),
             $item(
                 'Permintaan Waktu Ujian',

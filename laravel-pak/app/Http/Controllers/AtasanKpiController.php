@@ -25,9 +25,10 @@ class AtasanKpiController extends Controller
         private readonly JadwalApprovalKpi $jadwal,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         return view('atasan.kpi.index', [
+            'jenis' => $request->query('jenis') === 'capaian' ? 'capaian' : 'target',
             'periodeAktif' => (int) Setting::get('periode_aktif', (string) now()->year),
         ]);
     }

@@ -18,7 +18,8 @@ $langkahKaryawan = [
 ];
 
 $langkahAtasan = [
-    ['ikon' => 'ShieldCheck', 'judul' => 'Setujui usulan KPI rekan kerja', 'isi' => 'Buka menu Persetujuan Kinerja untuk melihat rekan kerja yang berada di bawah tanggung jawab Anda. Setujui atau tolak usulan target KPI, lalu nilai capaian yang sudah mereka unggah tiap kuartal.', 'route' => 'atasan.kpi.index'],
+    ['ikon' => 'ShieldCheck', 'judul' => 'Approve KPI karyawan', 'isi' => 'Buka kartu Approve KPI Karyawan di Dashboard untuk meninjau usulan target KPI rekan kerja di bawah tanggung jawab Anda, lalu setujui, minta revisi, atau tolak.', 'route' => 'atasan.kpi.index', 'params' => ['jenis' => 'target']],
+    ['ikon' => 'FilePen', 'judul' => 'Menilai KPI karyawan', 'isi' => 'Buka kartu Menilai KPI Karyawan di Dashboard untuk menilai capaian dan evidence yang sudah rekan kerja unggah tiap kuartal.', 'route' => 'atasan.kpi.index', 'params' => ['jenis' => 'capaian']],
 ];
 
 $langkahAdmin = [
@@ -58,7 +59,7 @@ $langkahAdmin = [
             <div class="min-w-0 flex-1">
                 <h3 class="font-semibold text-slate-900">{{ $i + 1 }}. {{ $l['judul'] }}</h3>
                 <p class="text-sm text-slate-500 mt-0.5">{{ $l['isi'] }}</p>
-                <a href="{{ route($l['route']) }}" class="stat-link !mt-1.5">Buka Halaman <span class="ikon-stat" data-ikon="ArrowRight"></span></a>
+                <a href="{{ route($l['route'], $l['params'] ?? []) }}" class="stat-link !mt-1.5">Buka Halaman <span class="ikon-stat" data-ikon="ArrowRight"></span></a>
             </div>
         </div>
         @endforeach

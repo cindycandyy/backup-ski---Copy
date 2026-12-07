@@ -1237,3 +1237,63 @@ Setelah dapat hasilnya: update tabel asumsi di atas dengan hasil sebenarnya, car
 tabel dugaan di migration Laravel yang relevan, lalu tandai lampiran ini sebagai
 "Terverifikasi" atau hapus kalau semua baris sudah tervalidasi dan tidak berguna lagi sbg
 riwayat.
+
+---
+
+## To Do Hari Ini (7 Desember 2026) — hasil audit semua akun
+
+### Perbaikan sistem
+- [ ] Tutup celah KPI/capaian macet kalau karyawan tidak punya atasan 2. Usulan: setelah atasan 1
+  setuju, langsung teruskan ke admin (`AtasanKpiController::approve`, `PenilaianCapaianController`).
+  Kena: Sigit Pribadi, Grastayana Suki, Guntur Sulistiawan, Ganda Pradikta.
+
+### Perlu keputusan/konfirmasi SDM
+- [ ] Tentukan atasan 1 untuk: Edi Wibowo, Daniar Rosyanti, Yayang Aritonang, Suhendro (sudah punya
+  17 KPI aktif — paling mendesak), Wasit Aulawi, Widodo Heru Sulistyo (Direktur Utama).
+- [ ] 11 orang total bobot KPI > 100% (tertinggi Noventy Nia Andono 149,66%, Ridlaly Mukhlis 140%).
+- [ ] 13 orang total bobot KPI < 100% (terendah Mas Fadil 0%, Denny M. Taufik 2%, Wafiqul Widad 10%,
+  Loita Datu Nindita 13%).
+- [ ] 101 karyawan aktif belum punya KPI sama sekali.
+- [ ] 26 orang punya KPI bernama dobel — cek satu per satu, sebagian bisa jadi sub-poin sah.
+- [ ] Yayang Aritonang berakses atasan tapi tidak punya bawahan — benar atau perlu diubah?
+
+## Laporan Hari Ini (7 Desember 2026)
+
+### Selesai
+- [x] Popup "Riwayat Keputusan" di halaman Menilai kini menulis "Beri Nilai" untuk Reviewer 1.
+- [x] Cek ulang semua akun (peran, rantai atasan, KPI, capaian, angka dashboard, halaman utama).
+  Temuannya ada di daftar "To Do Hari Ini" di atas.
+- [x] Revisi: persetujuan atasan dipisah jadi **Approve KPI Karyawan** (usulan target) dan
+  **Menilai KPI Karyawan** (capaian + evidence): dua card di dashboard, dua baris di bel notifikasi.
+  Angka dihitung per orang.
+- [x] Revisi lanjutan: tiap card sekarang membuka halamannya sendiri. **Progress Rekan** ada di halaman
+  Menilai, **Riwayat** hanya di halaman Approve.
+- [x] Tombol Reviewer 1 di halaman Menilai diganti dari "Approve" jadi **"Beri Nilai"**
+  (Reviewer 2 tetap "Approve").
+- [x] Dicek di browser sebagai atasan 1 dan atasan 2 di kedua halaman: judul dan tab sesuai, tanpa
+  error JavaScript. Daftar usulan di Approve sebelumnya diuji di salinan database.
+- [x] Tes otomatis: 78 lulus, 3 gagal (sudah gagal sebelum perubahan ini).
+- [x] Langkah tes e2e disesuaikan dengan halaman dan nama tombol baru.
+- Pembagian kerja revisi lanjutan: rencana dan review oleh Sonnet; coding dan testing oleh
+  Gemini 4 Carbon (Medium) lewat Antigravity CLI.
+
+### Belum
+- [ ] Commit perubahan hari ini (belum ada yang di-commit).
+- [ ] Menjalankan tes e2e. Dari baca kode, beberapa langkah lama kemungkinan gagal (sudah begitu
+  sebelum revisi ini): mencari `#isiApprovePanel .border` dan `#modalApprove` yang tidak ada, dan
+  klik Approve capaian Reviewer 2 tanpa membuka kartu karyawannya dulu.
+- [ ] Teks keterangan di `tests/e2e/README.md` masih menyebut nama tab lama.
+- [ ] Video panduan atasan (05 dan 06) masih menampilkan tampilan lama, perlu direkam ulang.
+- [ ] Semua poin di "To Do Hari Ini" (celah tanpa atasan 2, data yang perlu keputusan SDM).
+
+### Kendala / catatan
+- Halaman Menilai belum punya riwayat, karena Riwayat yang lama hanya berisi persetujuan target KPI.
+- Percobaan pertama Gemini terhenti karena izin terminal, lalu dijalankan ulang dalam dua tahap.
+- Karyawan yang menunggu di dua jenis sekaligus dihitung di kedua card, jadi total di bel bisa naik.
+  Perlu dikonfirmasi ke atasan apakah ini sesuai.
+- Atasan yang hanya berperan Reviewer 2 melihat bagian "Sebagai Reviewer 1" yang kosong di atas daftarnya.
+- Data asli belum punya usulan KPI yang menunggu approve (2.279 KPI sudah aktif), jadi card Approve
+  akan tampil 0.
+
+- Rentang skor sebagian KPI dari Excel janggal (mis. "Core & Supporting Talent Ratio": skor 1 = <70%,
+  padahal skor 2 = 30%-<40%). Perlu dikoreksi SDM.

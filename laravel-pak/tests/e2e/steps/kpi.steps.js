@@ -122,8 +122,7 @@ when('atasan 1 menolak KPI tersebut dengan alasan {string}', async ({ page }, al
 // ---------------------------------------------------------------------------
 
 when('atasan 2 membuka tab Persetujuan Tim', async ({ page }) => {
-  await page.goto('/atasan/kpi');
-  await page.click('#tabPersetujuanTargetKpi a');
+  await page.goto('/atasan/kpi?jenis=target');
   await page.waitForSelector('#isiPersetujuanTargetKpi .border', { state: 'visible' });
 });
 
@@ -218,24 +217,24 @@ then('capaian tersimpan dengan status penilaian {string}', async ({ page }, stat
 // ---------------------------------------------------------------------------
 // 6. Atasan 1 menilai capaian -- resources/views/atasan/kpi/index.blade.php, tab
 //    "Daftar Rekan" -> tombol "Menilai" pada kartu karyawan -> panel #panelNilai ->
-//    tombol "Approve" per-kuartal -> modal #modalNilai (bukaNilai/konfirmasiNilai).
+//    tombol "Beri Nilai" per-kuartal -> modal #modalNilai (bukaNilai/konfirmasiNilai).
 // ---------------------------------------------------------------------------
 
 when('atasan 1 membuka daftar penilaian karyawan', async ({ page }) => {
-  await page.goto('/atasan/kpi');
+  await page.goto('/atasan/kpi?jenis=capaian');
   const kartu = page.locator('#isiKaryawan > div', { hasText: nikKaryawanAktif });
   await kartu.getByRole('button', { name: /^Menilai/ }).click();
   await page.waitForSelector('#isiNilaiPanel', { state: 'visible' });
 });
 
 when('atasan 1 memberi skor {string} untuk capaian tersebut', async ({ page }, skor) => {
-  await page.locator('#isiNilaiPanel').getByRole('button', { name: 'Approve' }).first().click();
+  await page.locator('#isiNilaiPanel').getByRole('button', { name: 'Beri Nilai' }).first().click();
   await page.click(`#pilihanSkorFinal [data-skor="${skor}"]`);
-  await page.click('#modalNilai button:has-text("Approve")');
+  await page.click('#modalNilai button:has-text("Beri Nilai")');
 });
 
 when('atasan 1 mengembalikan capaian tersebut dengan catatan {string}', async ({ page }, catatan) => {
-  await page.goto('/atasan/kpi');
+  await page.goto('/atasan/kpi?jenis=capaian');
   const kartu = page.locator('#isiKaryawan > div', { hasText: nikKaryawanAktif });
   await kartu.getByRole('button', { name: /^Menilai/ }).click();
   await page.waitForSelector('#isiNilaiPanel', { state: 'visible' });
@@ -245,6 +244,11 @@ when('atasan 1 mengembalikan capaian tersebut dengan catatan {string}', async ({
 });
 
 then('status penilaian capaian berubah menjadi {string}', async ({ page }, statusPenilaian) => {
+  // Setelah atasan 2 approve, item hilang dari daftar; modal hanya tertutup kalau request sukses.
+  if (statusPenilaian === 'menunggu_admin') {
+    await expect(page.locator('#modalApproveCapaian')).toBeHidden();
+    return;
+  }
   await expect(page.locator('body')).toContainText(labelStatusPenilaian(statusPenilaian));
 });
 
@@ -272,8 +276,7 @@ then('karyawan dapat melihat catatan pengembalian', async ({ page }) => {
 // ---------------------------------------------------------------------------
 
 when('atasan 2 membuka daftar persetujuan penilaian', async ({ page }) => {
-  await page.goto('/atasan/kpi');
-  await page.click('#tabPersetujuanTim a');
+  await page.goto('/atasan/kpi?jenis=capaian');
   await page.waitForSelector('#isiPersetujuan .border', { state: 'visible' });
 });
 
@@ -407,8 +410,7 @@ when('atasan 1 approve KPI rantai penuh milik karyawan tersebut', async ({ page 
 });
 
 when('atasan 2 approve KPI rantai penuh milik karyawan tersebut', async ({ page }) => {
-  await page.goto('/atasan/kpi');
-  await page.click('#tabPersetujuanTargetKpi a');
+  await page.goto('/atasan/kpi?jenis=target');
   await page.waitForSelector('#isiPersetujuanTargetKpi .border', { state: 'visible' });
   const kartu = page.locator('#isiPersetujuanTargetKpi > div', { hasText: nikKaryawanAktif });
   await kartu.getByRole('button', { name: 'Approve' }).click();
@@ -443,23 +445,22 @@ when('karyawan mengupload evidence untuk KPI rantai penuh sebesar {string} perse
 });
 
 when('atasan 1 menilai capaian KPI rantai penuh dengan skor {string}', async ({ page }, skor) => {
-  await page.goto('/atasan/kpi');
+  await page.goto('/atasan/kpi?jenis=capaian');
   const kartu = page.locator('#isiKaryawan > div', { hasText: nikKaryawanAktif });
   await kartu.getByRole('button', { name: /^Menilai/ }).click();
   await page.waitForSelector('#isiNilaiPanel', { state: 'visible' });
   const baris = page.locator('#isiNilaiPanel', { hasText: namaKpiRantaiPenuh });
-  await baris.getByRole('button', { name: 'Approve' }).click();
+  await baris.getByRole('button', { name: 'Beri Nilai' }).click();
   await page.waitForSelector('#modalNilai.modal', { state: 'visible' });
   await page.click(`#pilihanSkorFinal [data-skor="${skor}"]`);
-  await page.click('#modalNilai button:has-text("Approve")');
-  // Tunggu tombol "Approve" hilang dari baris ini (diganti info skor final) -- konfirmasi submit
+  await page.click('#modalNilai button:has-text("Beri Nilai")');
+  // Tunggu tombol "Beri Nilai" hilang dari baris ini (diganti info skor final) -- konfirmasi submit
   // beneran ke-apply sebelum lanjut step berikutnya (atasan 2 approve).
-  await expect(baris.getByRole('button', { name: 'Approve' })).not.toBeVisible({ timeout: 10000 });
+  await expect(baris.getByRole('button', { name: 'Beri Nilai' })).not.toBeVisible({ timeout: 10000 });
 });
 
 when('atasan 2 approve capaian KPI rantai penuh', async ({ page }) => {
-  await page.goto('/atasan/kpi');
-  await page.click('#tabPersetujuanTim a');
+  await page.goto('/atasan/kpi?jenis=capaian');
   await page.waitForSelector('#isiPersetujuan .border', { state: 'visible' });
   const kartu = page.locator('#isiPersetujuan > div', { hasText: namaKpiRantaiPenuh });
   await expect(kartu).toBeVisible();

@@ -6,6 +6,7 @@ use App\Models\AtasanKaryawan;
 use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\User;
+use App\Services\TugasPendingCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -174,5 +175,44 @@ class KpiApprovalTest extends TestCase
         $capaian->refresh();
         $this->assertSame('menunggu_atasan_1', $capaian->status_penilaian);
         $this->assertSame('Skor tidak sesuai evidence', $capaian->catatan_pengembalian);
+    }
+
+    public function test_pending_atasan_dipisah_per_jenis_dan_dihitung_per_orang(): void
+    {
+        KpiIndividu::factory()->menungguAtasan()->count(2)->create(['karyawan_id' => $this->karyawan->nik]);
+        $aktif = KpiIndividu::factory()->aktif()->create(['karyawan_id' => $this->karyawan->nik]);
+        KpiCapaianKuartal::factory()->menungguAtasan1()->create(['kpi_individu_id' => $aktif->id]);
+        KpiCapaianKuartal::factory()->menungguAtasan1()->create(['kpi_individu_id' => $aktif->id, 'kuartal' => 'Q2']);
+        KpiCapaianKuartal::factory()->menungguAtasan2()->create(['kpi_individu_id' => $aktif->id, 'kuartal' => 'Q3']);
+
+        $hitung = app(TugasPendingCalculator::class);
+        $periode = now()->year;
+
+        $this->assertSame(1, $hitung->menungguApprovalTargetKpi($this->atasan1, $periode));
+        $this->assertSame(1, $hitung->menungguPenilaianCapaian($this->atasan1, $periode));
+        $this->assertSame(0, $hitung->menungguApprovalTargetKpi($this->atasan2, $periode));
+        $this->assertSame(1, $hitung->menungguPenilaianCapaian($this->atasan2, $periode));
+
+        $this->actingAs($this->atasan1)->get(route('dashboard'))
+            ->assertOk()->assertSee('Approve KPI Karyawan')->assertSee('Menilai KPI Karyawan');
+    }
+
+    public function test_halaman_atasan_dipisah_per_jenis(): void
+    {
+        $this->actingAs($this->atasan1)->get(route('atasan.kpi.index', ['jenis' => 'target']))
+            ->assertOk()
+            ->assertSee('id="tabPersetujuanTargetKpi"', false)
+            ->assertSee('id="bodyRiwayat"', false)
+            ->assertDontSee('id="tabPersetujuanTim"', false)
+            ->assertDontSee('id="badgeJumlahPersetujuan"', false)
+            ->assertDontSee('id="bodyRekap"', false);
+
+        $this->get(route('atasan.kpi.index', ['jenis' => 'capaian']))
+            ->assertOk()
+            ->assertSee('id="tabPersetujuanTim"', false)
+            ->assertSee('id="bodyRekap"', false)
+            ->assertDontSee('id="tabPersetujuanTargetKpi"', false)
+            ->assertDontSee('id="badgeJumlahPersetujuanTargetKpi"', false)
+            ->assertDontSee('id="bodyRiwayat"', false);
     }
 }

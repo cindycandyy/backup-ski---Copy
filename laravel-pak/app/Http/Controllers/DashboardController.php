@@ -73,7 +73,8 @@ class DashboardController extends Controller
             'tugasSoftCompBelumSelesai' => $this->tugasPending->tugasPenilaianSoftCompBelumSelesai($user, $periode),
             'hariTersisaTahunIni' => $hariTersisaTahunIni,
             'isAtasan' => $user->hasRole('atasan'),
-            'menungguApprovalSaya' => $this->tugasPending->menungguApprovalKpi($user, $periode),
+            'menungguTargetKpi' => $this->tugasPending->menungguApprovalTargetKpi($user, $periode),
+            'menungguCapaian' => $this->tugasPending->menungguPenilaianCapaian($user, $periode),
             'menungguApprovalPermintaanWaktuHard' => $this->tugasPending->menungguApprovalPermintaanWaktuHard($user),
         ]);
     }
