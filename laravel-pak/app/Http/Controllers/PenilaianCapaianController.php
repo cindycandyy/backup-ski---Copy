@@ -38,10 +38,10 @@ class PenilaianCapaianController extends Controller
         $pendingApprove = KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)
             ->where('status_approval', 'menunggu_atasan')
-            ->selectRaw('karyawan_id, count(*) as jumlah, min(created_at) as tertua')
-            ->groupBy('karyawan_id')
+            ->orderBy('id')
             ->get()
-            ->keyBy('karyawan_id');
+            ->groupBy('karyawan_id')
+            ->map(fn ($baris) => (object) ['jumlah' => KpiIndividu::jumlahKpiUtama($baris), 'tertua' => $baris->min('created_at')?->toDateTimeString()]);
 
         $pendingNilai = KpiCapaianKuartal::whereHas('kpiIndividu', fn ($q) => $q->whereIn('karyawan_id', $niks)->where('periode', $periode))
             ->where('status_penilaian', 'menunggu_atasan_1')

@@ -1419,9 +1419,23 @@ riwayat.
 - KPI Wajib dibuat otomatis, jadi tidak lagi tampil di rincian penilaian atasan maupun tab Riwayat persetujuan target (scope `bukanWajib()` di model `KpiIndividu`). Di data 2026 semuanya sudah berstatus aktif, tanpa capaian, dan berbobot 0, sehingga skor tidak berubah.
 - Tes: 105 lulus, 3 gagal (sudah gagal sebelumnya). Belum dicek di browser.
 
+### Tombol Revisi untuk karyawan
+
+- Usulan KPI diminta revisi: tombol Edit dan Upload Evidence diganti "Revisi". Form terisi data usulan sebelumnya beserta catatan atasan; "Kirim Revisi" langsung mengirim ulang ke atasan.
+- Evidence dikembalikan: tombol Upload Evidence diganti "Revisi". Popup terisi persentase, penjelasan, catatan atasan, dan file lama (tetap dipakai kalau tidak upload yang baru). Setelah disimpan jadi draft, lalu dikirim lewat tombol Kirim di bawah.
+- Server: dokumen tidak wajib diunggah ulang bila draft/evidence yang dikembalikan sudah punya file (`UploadCapaianKuartalRequest`).
+- Tes: 106 lulus, 3 gagal (sudah gagal sebelumnya). Dicek di Chrome pada salinan database; status "diminta revisi/dikembalikan" disiapkan lewat database.
+
+### Jumlah KPI dihitung per KPI utama
+
+- Sub a, b, c di bawah satu induk kini dihitung 1 KPI pada: ringkasan "Sudah di-approve X dari Y KPI", "(X dari Y KPI sudah ada evidence)", angka tombol Approve atasan, dan jumlah KPI pada persetujuan Atasan 2 serta admin (`KpiIndividu::jumlahKpiUtama()`).
+- Tidak berubah: bobot, capaian, skor, serta hitungan evidence/penilaian (tetap per sub).
+- Di data 2026: 2.279 baris KPI = 1.988 KPI utama; hitungan server sama dengan pengelompokan di layar untuk 133 karyawan.
+- Tes: 107 lulus, 3 gagal (sudah gagal sebelumnya). Ringkasan karyawan dicek di Chrome; angka di halaman atasan dan admin belum dilihat di browser.
+
 ### Status akhir hari ini
 
-- Sudah di-commit: sampai `c866a84` (termasuk sub KPI).
-- Belum di-commit: evidence terkirim hanya bisa dilihat, tombol Kirim di bawah, KPI Wajib tidak dinilai atasan, dan catatan ini.
+- Sudah di-commit: sampai `d84f6f3` (termasuk tombol Revisi).
+- Belum di-commit: hitungan jumlah KPI per KPI utama, dan catatan ini.
 - Testing dilakukan lewat tunnel sementara ke data asli (debug dimatikan).
 - Menunggu keputusan: atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).

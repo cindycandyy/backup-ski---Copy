@@ -81,4 +81,16 @@ class KpiIndividuValidasiTest extends TestCase
             KpiIndividu::orderBy('id')->get()->map(fn ($k) => [$k->karyawan_id, $k->nama, $k->status_approval])->all()
         );
     }
+
+    public function test_sub_kpi_dihitung_sebagai_satu_kpi_utama(): void
+    {
+        $kpi = fn (string $nama, ?string $induk = null) => new KpiIndividu(['nama' => $nama, 'induk' => $induk]);
+
+        $this->assertSame(4, KpiIndividu::jumlahKpiUtama([
+            $kpi('Laba Bersih'),
+            $kpi('a. Identifikasi', 'Manajemen Risiko'), $kpi('b. Mitigasi', 'Manajemen Risiko'),
+            $kpi('Kepatuhan :'), $kpi('a. Perjanjian', 'Kepatuhan'), $kpi('b. Laporan', 'Kepatuhan'),
+            $kpi('a. Pelatihan', 'Pengembangan'),
+        ]));
+    }
 }

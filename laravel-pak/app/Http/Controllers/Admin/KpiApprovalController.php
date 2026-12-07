@@ -42,7 +42,7 @@ class KpiApprovalController extends Controller
                 return [
                     'karyawan_nik' => $nik,
                     'karyawan_nama' => $pegawai->nama ?? '-',
-                    'jumlah_kpi' => $kpiList->count(),
+                    'jumlah_kpi' => KpiIndividu::jumlahKpiUtama($kpiList),
                     'kpi_list' => $kpiList->map(fn (KpiIndividu $kpi) => [
                         'id' => $kpi->id,
                         'nama' => $kpi->nama,

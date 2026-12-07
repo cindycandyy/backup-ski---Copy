@@ -459,11 +459,14 @@ class KpiIndividuController extends Controller
 
             $wajib = $kpiList->filter(fn (KpiIndividu $k) => in_array($q, $this->calculator->kuartalWajib($k->frekuensi), true));
 
+            $belum = $wajib->reject(fn (KpiIndividu $k) => $k->capaianTermasukDraft->contains('kuartal', $q));
+            $jumlahWajib = KpiIndividu::jumlahKpiUtama($wajib);
+
             $hasil[$q] = [
                 'ids' => $draft->pluck('id')->values()->all(),
-                'jumlah_wajib' => $wajib->count(),
-                'kurang' => $wajib->reject(fn (KpiIndividu $k) => $k->capaianTermasukDraft->contains('kuartal', $q))
-                    ->pluck('nama')->values()->all(),
+                'jumlah_wajib' => $jumlahWajib,
+                'jumlah_lengkap' => $jumlahWajib - KpiIndividu::jumlahKpiUtama($belum),
+                'kurang' => $belum->pluck('nama')->values()->all(),
             ];
         }
 

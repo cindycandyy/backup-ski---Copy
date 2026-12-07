@@ -311,13 +311,18 @@ function warnaTepiKartu(status){
    yang muncul di antara semua KPI (ditolak > menunggu > disetujui), supaya karyawan
    langsung tahu ada yang butuh tindakan tanpa scroll ke tiap kartu. */
 function renderRingkasanApproval(semuaKpi){
-    var jml = function(){ var s = Array.prototype.slice.call(arguments); return semuaKpi.filter(function(k){ return s.indexOf(k.status_approval) !== -1; }).length; };
+    // dihitung per KPI utama; status kelompok = status sub yang paling belum beres
+    var urutan = ['ditolak', 'revisi', 'menunggu_atasan', 'menunggu_atasan_2', 'menunggu_admin', 'draft', 'aktif'];
+    var status = pakKelompokSubKpi(semuaKpi).map(function(g){
+        return urutan.find(function(s){ return g.anak.some(function(k){ return k.status_approval === s; }); });
+    });
+    var jml = function(){ var s = Array.prototype.slice.call(arguments); return status.filter(function(x){ return s.indexOf(x) !== -1; }).length; };
     var rincian = [
         [jml('aktif'), 'disetujui final'], [jml('menunggu_atasan_2', 'menunggu_admin'), 'menunggu tahap berikutnya'],
         [jml('menunggu_atasan'), 'menunggu Atasan 1'], [jml('revisi'), 'perlu revisi'], [jml('ditolak'), 'ditolak'],
     ].filter(function(r){ return r[0] > 0; }).map(function(r){ return r[0] + ' ' + r[1]; });
     document.getElementById('ringkasanApproval').textContent = semuaKpi.length === 0 ? '' :
-        'Sudah di-approve ' + jml('aktif', 'menunggu_atasan_2', 'menunggu_admin') + ' dari ' + semuaKpi.length + ' KPI (' + rincian.join(', ') + ')';
+        'Sudah di-approve ' + jml('aktif', 'menunggu_atasan_2', 'menunggu_admin') + ' dari ' + status.length + ' KPI (' + rincian.join(', ') + ')';
 }
 
 function renderBadgeKeseluruhan(semuaKpi){
@@ -958,7 +963,7 @@ function renderPanelKirim(kirim){
         var s = kirim[q];
         var siap = s.kurang.length === 0;
         return '<div class="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 rounded-lg p-3 mt-3 text-sm">' +
-            '<div class="min-w-0"><strong>'+q+'</strong>: '+s.ids.length+' evidence tersimpan, belum dikirim ('+(s.jumlah_wajib - s.kurang.length)+' dari '+s.jumlah_wajib+' KPI sudah ada evidence).' +
+            '<div class="min-w-0"><strong>'+q+'</strong>: '+s.ids.length+' evidence tersimpan, belum dikirim ('+s.jumlah_lengkap+' dari '+s.jumlah_wajib+' KPI sudah ada evidence).' +
             (siap ? '' : '<div class="text-xs text-slate-600 mt-1">Masih perlu evidence: '+s.kurang.map(escapeHtml).join(', ')+'</div>') + '</div>' +
             (siap ? '<button type="button" class="btn-success btn-sm shrink-0" onclick="konfirmasiKirim(\''+q+'\', '+s.ids.length+');">Kirim '+q+' ke Atasan</button>' : '') +
         '</div>';

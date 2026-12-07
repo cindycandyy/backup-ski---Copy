@@ -80,6 +80,34 @@ class KpiIndividu extends Model
         return $query->where(fn ($q) => $q->whereNull('sub')->orWhere('sub', '!=', 'KPI Wajib'));
     }
 
+    /**
+     * Jumlah KPI utama: sub a, b, c di bawah satu induk dihitung 1. Aturannya sama dengan
+     * pakKelompokSubKpi() di public/js/error-helper.js; daftarnya harus sudah berurutan.
+     */
+    public static function jumlahKpiUtama(iterable $daftar): int
+    {
+        $rapikan = fn (?string $s) => rtrim(trim(preg_replace('/\s+/', ' ', (string) $s)), ': ');
+        $jumlah = 0;
+        $g = null;
+
+        foreach ($daftar as $k) {
+            $huruf = preg_match('/^\s*([a-h])\s*[.)]/i', (string) $k->nama, $m) ? strtolower($m[1]) : null;
+            $gabung = $huruf && $g && ($g['huruf']
+                ? $g['sub'] === $k->sub && ($g['induk'] && $k->induk ? $g['induk'] === $k->induk : $huruf > $g['huruf'])
+                : $k->induk && $rapikan($g['nama']) === $rapikan($k->induk));
+
+            if ($gabung) {
+                $g['huruf'] = $huruf;
+                $g['induk'] = $g['induk'] ?: $k->induk;
+            } else {
+                $jumlah++;
+                $g = ['sub' => $k->sub, 'huruf' => $huruf, 'induk' => $k->induk, 'nama' => $k->nama];
+            }
+        }
+
+        return $jumlah;
+    }
+
     public function scopeUntukKaryawanPeriode($query, string $nik, $periode)
     {
         return $query->where('karyawan_id', $nik)->where('periode', $periode);
