@@ -215,9 +215,9 @@ $barisProgres = [
         @php
         $kartuAtasan = [
             ['jenis' => 'target', 'judul' => 'Approve KPI Karyawan', 'ikon' => 'ShieldCheck', 'jumlah' => $menungguTargetKpi,
-             'ada' => 'karyawan mengirim usulan target KPI dan menunggu persetujuan Anda', 'kosong' => 'Tidak ada usulan target KPI yang menunggu persetujuan', 'link' => 'Lihat Approve KPI'],
+             'ada' => 'karyawan mengirim usulan target KPI dan menunggu persetujuan Anda', 'kosong' => 'Tidak ada usulan KPI yang menunggu persetujuan Anda', 'link' => 'Lihat Approve KPI'],
             ['jenis' => 'capaian', 'judul' => 'Menilai KPI Karyawan', 'ikon' => 'FilePen', 'jumlah' => $menungguCapaian,
-             'ada' => 'karyawan mengunggah capaian dan menunggu penilaian Anda', 'kosong' => 'Tidak ada capaian yang menunggu penilaian', 'link' => 'Lihat Penilaian KPI'],
+             'ada' => 'karyawan mengunggah capaian dan menunggu penilaian Anda', 'kosong' => 'Tidak ada capaian KPI yang menunggu penilaian Anda', 'link' => 'Lihat Penilaian KPI'],
         ];
         @endphp
         <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -30,13 +30,7 @@
                     @endif
                 </a>
             </li>
-            @if($jenis === 'capaian')
-            <li class="nav-item">
-                <a href="#" @click.prevent="tab = 'rekap'"
-                   :class="tab === 'rekap' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="flex items-center h-full px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer whitespace-nowrap">Progress Rekan</a>
-            </li>
-            @else
+            @if($jenis === 'target')
             <li class="nav-item">
                 <a href="#" @click.prevent="tab = 'riwayat'"
                    :class="tab === 'riwayat' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
@@ -79,19 +73,6 @@
                 <div id="isiPersetujuanTargetKpi"><p class="text-muted">Memuat...</p></div>
                 <div id="navPersetujuanTargetKpi"></div>
             </div>
-        </div>
-        @endif
-
-        @if($jenis === 'capaian')
-        <div x-show="tab === 'rekap'" x-cloak>
-            <div id="kontrolRekap"></div>
-            <div class="overflow-x-auto">
-            <table class="table-modern">
-                <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Total Bobot</th><th>Total Pencapaian</th></tr></thead>
-                <tbody id="bodyRekap"></tbody>
-            </table>
-            </div>
-            <div id="navRekap"></div>
         </div>
         @endif
 
@@ -320,7 +301,6 @@
 const CSRF_TOKEN = '{{ csrf_token() }}';
 const ROUTE = {
     riwayat: "{{ route('atasan.kpi.riwayat') }}",
-    rekap: "{{ route('atasan.kpi.rekap') }}",
     approveBase: "{{ url('/atasan/kpi') }}",
     approvePending: "{{ route('atasan.kpi.pending') }}",
     penilaianKaryawanList: "{{ route('atasan.penilaian.karyawan') }}",
@@ -522,7 +502,7 @@ const tabelKaryawan = pakTabel({
     body: 'isiKaryawan',
     kontrol: 'kontrolKaryawan',
     navigasi: 'navKaryawan',
-    kosong: 'Tidak ada rekan kerja yang menunggu Anda sebagai Reviewer 1.',
+    kosong: '{{ $jenis === 'target' ? 'Tidak ada usulan KPI yang menunggu persetujuan Anda.' : 'Tidak ada capaian KPI yang menunggu penilaian Anda.' }}',
     kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
     baris: function(k){
         var kartu = document.createElement('div');
@@ -889,7 +869,7 @@ const tabelPersetujuan = pakTabel({
     body: 'isiPersetujuan',
     kontrol: 'kontrolPersetujuan',
     navigasi: 'navPersetujuan',
-    kosong: 'Tidak ada penilaian yang menunggu persetujuan Anda.',
+    kosong: 'Tidak ada penilaian KPI yang menunggu persetujuan Anda.',
     kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
     baris: pakKartuKaryawan(function(c){
         var kartu = document.createElement('div');
@@ -1135,37 +1115,6 @@ function konfirmasiReject2(btnEl){
     );
 }
 
-/* ---------------- Tab: Progress Tim (read-only) ---------------- */
-
-const tabelRekap = pakTabel({
-    body: 'bodyRekap',
-    kontrol: 'kontrolRekap',
-    navigasi: 'navRekap',
-    kolom: 6,
-    kosong: 'Belum ada data KPI rekan kerja pada periode ini',
-    baris: function(r){
-        var tr = document.createElement('tr');
-        // Total Pencapaian dibatasi maks Total Bobot -- warna dihitung dari rasio thd bobot.
-        var rasio = parseFloat(r.total_bobot) > 0 ? (parseFloat(r.total_pencapaian) / parseFloat(r.total_bobot)) * 100 : null;
-        tr.innerHTML =
-            '<td>'+escapeHtml(r.nik)+'</td>' +
-            '<td>'+escapeHtml(r.nama)+'</td>' +
-            '<td>'+escapeHtml(r.jabatan)+'</td>' +
-            '<td>'+escapeHtml(r.departemen)+'</td>' +
-            '<td>'+parseFloat(r.total_bobot).toFixed(2)+'%</td>' +
-            '<td style="color:'+warnaSegmenJs(rasio)+';font-weight:600;">'+parseFloat(r.total_pencapaian).toFixed(2)+'%</td>';
-        return tr;
-    },
-});
-
-function loadRekap(){
-    fetch(ROUTE.rekap + '?periode=' + periodeAktif(), { headers: { 'Accept': 'application/json' } })
-        .then(r => r.json())
-        .then(res => {
-            tabelRekap.set(res.pesan === 'berhasil' ? res.data : []);
-        });
-}
-
 /* ---------------- Tab: Riwayat ---------------- */
 
 const tabelRiwayat = pakTabel({
@@ -1294,7 +1243,7 @@ function loadRiwayat(){
 function muatSemua(){
     loadKaryawan();
     if(jenisAktif === 'target'){ loadPersetujuanTargetKpi(); loadRiwayat(); }
-    else { loadPersetujuan(); loadRekap(); }
+    else { loadPersetujuan(); }
     tutupPanelKaryawan();
 }
 

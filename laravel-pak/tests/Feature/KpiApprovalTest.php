@@ -210,7 +210,7 @@ class KpiApprovalTest extends TestCase
         $this->get(route('atasan.kpi.index', ['jenis' => 'capaian']))
             ->assertOk()
             ->assertSee('id="tabPersetujuanTim"', false)
-            ->assertSee('id="bodyRekap"', false)
+            ->assertDontSee('id="bodyRekap"', false)
             ->assertDontSee('id="tabPersetujuanTargetKpi"', false)
             ->assertDontSee('id="badgeJumlahPersetujuanTargetKpi"', false)
             ->assertDontSee('id="bodyRiwayat"', false);

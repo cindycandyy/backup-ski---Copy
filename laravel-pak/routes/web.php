@@ -350,7 +350,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/', [AtasanKpiController::class, 'index'])->name('index');
         Route::get('/pending', [AtasanKpiController::class, 'dataPending'])->name('pending');
         Route::get('/riwayat', [AtasanKpiController::class, 'dataRiwayat'])->name('riwayat');
-        Route::get('/rekap-karyawan', [AtasanKpiController::class, 'dataRekapKaryawan'])->name('rekap');
     });
     Route::middleware('role:atasan,admin', 'throttle:30,1,tulis')->prefix('atasan/kpi')->name('atasan.kpi.')->group(function () {
         Route::post('/{kpi}/approve', [AtasanKpiController::class, 'approve'])->name('approve');

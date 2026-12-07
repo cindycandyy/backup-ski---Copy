@@ -218,7 +218,7 @@ function renderProgressBar(capaian, kuartalWajib){
 
 function renderAvgLabel(achievement){
     if(achievement === null || achievement === undefined){
-        return '<div class="kpi-avg-label text-muted">Belum ada capaian diupload</div>';
+        return '<div class="kpi-avg-label text-muted">Belum ada capaian yang Anda unggah.</div>';
     }
     return '<div class="kpi-avg-label">Rata-rata: '+parseFloat(achievement).toFixed(2)+'%</div>';
 }
@@ -280,8 +280,8 @@ function renderBadgeTipeKpi(tipe){
 }
 
 const PETA_STATUS_APPROVAL = {
-    menunggu_atasan: ['badge-warning', 'Menunggu Approval'],
-    menunggu_atasan_2: ['badge-warning', 'Menunggu Approval'],
+    menunggu_atasan: ['badge-warning', 'Menunggu Persetujuan'],
+    menunggu_atasan_2: ['badge-warning', 'Menunggu Persetujuan'],
     menunggu_admin: ['badge-info', 'Menunggu Admin'],
     aktif: ['badge-success', 'Disetujui'],
     ditolak: ['badge-danger', 'Ditolak'],
@@ -496,7 +496,7 @@ const tabelKpi = pakTabel({
     kontrol: 'kontrolKpi',
     navigasi: 'navKpi',
     kosongBaris: function(pesan){ return '<p class="text-center text-muted py-6">'+pesan+'</p>'; },
-    kosong: 'Belum ada data KPI',
+    kosong: 'Anda belum memiliki KPI.',
     baris: function(item, i){ return renderKartu(item, i + 1); },
 });
 
@@ -507,7 +507,7 @@ function renderKpiWajib(semuaKpi){
     body.innerHTML = '';
     var wajib = semuaKpi.filter(function(k){ return k.sub === 'KPI Wajib'; });
     if(wajib.length === 0){
-        body.innerHTML = '<p class="text-center text-muted py-6">Belum ada data KPI Wajib</p>';
+        body.innerHTML = '<p class="text-center text-muted py-6">Anda belum memiliki KPI Wajib.</p>';
         return;
     }
     wajib.forEach(function(k){ body.appendChild(renderKartuWajib(k)); });
@@ -591,14 +591,14 @@ function lihatDetail(id){
                 }
                 statusKuartalHtml += '</div>';
             });
-            if(!statusKuartalHtml){ statusKuartalHtml = '<span class="text-slate-400">Belum ada penilaian berjalan</span>'; }
+            if(!statusKuartalHtml){ statusKuartalHtml = '<span class="text-slate-400">Belum ada capaian yang sedang dinilai.</span>'; }
 
             var dokumenHtml = '';
             kunciTerurut.forEach(function(kunci){
                 var files = res.dokumen[kunci] && res.dokumen[kunci].files ? res.dokumen[kunci].files : [];
                 if(files.length){ dokumenHtml += '<div class="mb-2"><div class="text-xs text-slate-500 mb-1">'+labelKunciPenilaian(kunci)+'</div>'+pakTombolEvidence(files)+'</div>'; }
             });
-            if(!dokumenHtml){ dokumenHtml = '<span class="text-slate-400">Belum ada dokumen diunggah</span>'; }
+            if(!dokumenHtml){ dokumenHtml = '<span class="text-slate-400">Belum ada dokumen yang Anda unggah.</span>'; }
 
             var pemicuRumus =
                 '<div class="text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'detail-'+k.id+'\');">' +
@@ -900,7 +900,7 @@ function renderPanelKirim(kirim){
         var siap = s.kurang.length === 0;
         return '<div class="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 rounded-lg p-3 mb-3 text-sm">' +
             '<div class="min-w-0"><strong>'+q+'</strong>: '+s.ids.length+' evidence tersimpan, belum dikirim ('+(s.jumlah_wajib - s.kurang.length)+' dari '+s.jumlah_wajib+' KPI sudah ada evidence).' +
-            (siap ? '' : '<div class="text-xs text-slate-600 mt-1">Belum ada evidence: '+s.kurang.map(escapeHtml).join(', ')+'</div>') + '</div>' +
+            (siap ? '' : '<div class="text-xs text-slate-600 mt-1">Masih perlu evidence: '+s.kurang.map(escapeHtml).join(', ')+'</div>') + '</div>' +
             (siap ? '<button type="button" class="btn-success btn-sm shrink-0" onclick="konfirmasiKirim(\''+q+'\', '+s.ids.length+');">Kirim '+q+' ke Atasan</button>' : '') +
         '</div>';
     }).join('');

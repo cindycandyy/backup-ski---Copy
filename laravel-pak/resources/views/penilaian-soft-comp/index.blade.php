@@ -20,7 +20,7 @@
         </div>
     </div>
     <div id="pesanHalaman" class="mb-3"></div>
-    <h2 class="font-semibold text-slate-900 mb-3">Wajib Dinilai <span class="font-normal text-sm text-slate-500">(bawahan dan rekan satu unit)</span> <span id="jmlUnit" class="badge-secondary"></span></h2>
+    <h2 class="font-semibold text-slate-900 mb-3">Wajib Dinilai <span class="font-normal text-sm text-slate-500">(anggota tim dan rekan satu unit)</span> <span id="jmlUnit" class="badge-secondary"></span></h2>
     <div id="bodyUnit" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
     <h2 class="font-semibold text-slate-900 mt-8 pt-6 mb-3 border-t border-slate-200">Pilihan Lintas Departemen <span id="jmlPilihan" class="badge-secondary"></span></h2>
@@ -115,7 +115,7 @@ function loadTugas(){
             var data = res.pesan === 'berhasil' ? res.data : [];
             [['unit', 'Unit'], ['pilihan', 'Pilihan']].forEach(function(g){
                 var list = data.filter(t => t.kelompok === g[0]);
-                isi('body' + g[1], list.map(kartu), g[0] === 'unit' ? 'Tidak ada rekan atau bawahan yang perlu dinilai' : 'Belum ada pilihan');
+                isi('body' + g[1], list.map(kartu), g[0] === 'unit' ? 'Tidak ada rekan kerja yang perlu dinilai' : 'Belum ada pilihan');
                 document.getElementById('jml' + g[1]).textContent = list.filter(t => t.tersimpan === 'y').length + '/' + list.length + ' selesai';
             });
             var sisa = res.sisa_pilihan || 0;

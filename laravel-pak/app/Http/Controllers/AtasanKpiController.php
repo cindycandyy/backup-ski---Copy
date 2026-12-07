@@ -70,18 +70,6 @@ class AtasanKpiController extends Controller
         return response()->json(['pesan' => 'berhasil', 'data' => $data]);
     }
 
-    public function dataRekapKaryawan(Request $request): JsonResponse
-    {
-        $periode = (int) $request->query('periode', now()->year);
-        $niks = $this->karyawanSaya($request, $periode);
-
-        $data = $this->calculator->rekapSemuaKaryawan($periode)
-            ->filter(fn (array $r) => in_array($r['nik'], $niks->all(), true))
-            ->values();
-
-        return response()->json(['pesan' => 'berhasil', 'data' => $data]);
-    }
-
     public function approve(Request $request, KpiIndividu $kpi): JsonResponse
     {
         if (! $this->bolehDiproses($request, $kpi)) {

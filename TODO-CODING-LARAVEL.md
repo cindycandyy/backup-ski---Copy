@@ -1346,3 +1346,24 @@ riwayat.
   sebelumnya).
 - Akun admin masih bisa menghapus KPI miliknya sendiri beserta evidence yang sudah terkirim (sudah
   begitu sebelumnya).
+
+### Revisi Soft Comp: 5 wajib + 3 pilihan sendiri
+
+- 1 penilai menilai maksimal 8 orang: 5 wajib (atasan: anggota timnya dulu, sisanya rekan satu unit) dan 3 dipilih sendiri dari departemen lain dalam satu direktorat.
+- Satu orang maksimal dipilih oleh 3 penilai. Calon tampil 6 acak, ada tombol "Acak Lagi", pilihan tidak bisa diubah.
+- Berlaku mulai periode 2026. Penugasan 2026 di data asli sudah dibuat ulang (234 baris); penilaian 2026 lama (10, 4 final) dihapus. Backup: `PAK_backup_softcomp_sebelum_generate_20261207.sql` di Downloads.
+- Tes: 98 lulus, 3 gagal (sudah gagal sebelum revisi ini). Uji tampilan di Chrome lulus.
+- Perlu ditindaklanjuti SDM: 201 dari 234 karyawan standar nilainya 1 (nilai otomatis A); 13 penilai mendapat kurang dari 5 tugas wajib; sebagian orang (terutama Direktorat Utama) bisa kehabisan calon untuk 3 pilihan.
+
+### Cek ulang data atasan & istilah "bawahan"
+
+- Acuan: `PAK_Karyawan_Atasan_2026.xlsx` (30 November). 228 pasangan atasan di sistem sama persis dengan file, tidak ada yang diubah.
+- 5 orang tanpa atasan di file maupun sistem, perlu konfirmasi: Edi Wibowo, Daniar Rosyanti, Suhendro, Wasit Aulawi, Yayang Aritonang.
+- Role: kolom Akses di file lama masih `user` untuk 30 orang yang sekarang `atasan` (termasuk AVP). Ditambah 2 Area Manager (Dwi Surahman Rangkuti, Mochamad Taufiqur Rochman). Salinan terbaru: `PAK_Karyawan_Atasan_2026_terbaru.xlsx`.
+- Kata "bawahan" di halaman Soft Comp diganti "anggota tim" / "rekan kerja".
+
+### Revisi halaman atasan & kalimat keadaan kosong
+
+- Tab "Progress Rekan" di halaman Menilai KPI Karyawan dihapus, beserta route `atasan.kpi.rekap`.
+- Kalimat kosong di halaman atasan, kartu dashboard atasan, dan halaman KPI karyawan diperbarui; label "Menunggu Approval" menjadi "Menunggu Persetujuan".
+- Tes: 98 lulus, 3 gagal (sudah gagal sebelumnya). Tes e2e belum dijalankan.
