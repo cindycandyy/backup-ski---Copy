@@ -213,6 +213,21 @@ class KpiApprovalTest extends TestCase
             ->assertDontSee('id="bodyRekap"', false)
             ->assertDontSee('id="tabPersetujuanTargetKpi"', false)
             ->assertDontSee('id="badgeJumlahPersetujuanTargetKpi"', false)
-            ->assertDontSee('id="bodyRiwayat"', false);
+            ->assertSee('id="bodyRiwayat"', false);
+    }
+
+    public function test_riwayat_penilaian_capaian_hanya_yang_sudah_diproses(): void
+    {
+        $kpi = KpiIndividu::factory()->aktif()->create(['karyawan_id' => $this->karyawan->nik]);
+        KpiCapaianKuartal::factory()->menungguAtasan1()->create(['kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1']);
+        KpiCapaianKuartal::factory()->menungguAtasan2()->create(['kpi_individu_id' => $kpi->id, 'kuartal' => 'Q2']);
+
+        $data = $this->actingAs($this->atasan1)
+            ->getJson(route('atasan.kpi.riwayat', ['jenis' => 'capaian', 'periode' => now()->year]))
+            ->assertOk()->json('data');
+
+        $this->assertCount(1, $data);
+        $this->assertSame('menunggu_atasan_2', $data[0]['status_approval']);
+        $this->assertSame($this->karyawan->nik, $data[0]['karyawan_nik']);
     }
 }

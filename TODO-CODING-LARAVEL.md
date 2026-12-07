@@ -1330,9 +1330,9 @@ riwayat.
   akun uji masih punya KPI aktif lain tanpa evidence.
 - [ ] Rekam ulang video panduan karyawan (01), masih menampilkan alur lama. Teks di halaman Panduan
   juga belum menyebut Simpan lalu Kirim.
-- [ ] Data lama: KPI tahunan "a. Tingkat Ketersediaan Perjanjian" milik Roys Dwinugroho punya
-  evidence di Q2 (status menunggu atasan 1) dari sebelum perbaikan ini. Atasan tidak punya tombol
-  untuk menilainya. Perlu diputuskan: dikembalikan ke Q4 atau dihapus.
+- [x] Data lama: evidence Q2 yang macet pada KPI tahunan milik Roys Dwinugroho sudah dihapus bersama
+  6 evidence uji lainnya (reset untuk uji ulang, target KPI tetap). Backup tabel dan file:
+  folder `PAK_backup_evidence_roys_20261207` di Downloads.
 - [ ] KPI Monthly: kuartal dianggap lengkap walau baru 1 bulan terisi, dan bulan lain masih bisa
   ditambah setelah dikirim (mengubah rata-rata). Halaman Menilai juga hanya menampilkan 1 bulan per
   kuartal (sudah begitu sebelumnya). Perlu keputusan.
@@ -1376,9 +1376,20 @@ riwayat.
 - Tes: 99 lulus, 3 gagal (sudah gagal sebelumnya). Tampilan setelah revisi ini belum dicek di browser.
 - 3 pilihan percobaan dari akun TP03195 (beserta 1 jawaban penilaian) di-reset supaya bisa dicoba ulang. Backup: `PAK_backup_softcomp_sebelum_reset_pilihan_20261207.sql` di Downloads.
 
+### Riwayat di halaman Menilai KPI Karyawan
+
+- Tab **Riwayat** ditambahkan, sama seperti di halaman Approve: dikelompokkan per karyawan, filter karyawan dan status. Berisi capaian anggota tim langsung yang sudah diproses (menunggu Atasan 2, menunggu admin, disetujui, dikembalikan), dengan kuartal, nilai, dan catatan pengembalian.
+- Tes: 100 lulus, 3 gagal (sudah gagal sebelumnya). Dicek di Chrome pada salinan database, tanpa error JavaScript.
+- Data asli belum punya capaian (setelah reset Roys), jadi Riwayat di sana masih kosong sampai ada yang dinilai.
+
+### Istilah "Reviewer" diganti
+
+- Istilah "Reviewer 1/2" di halaman atasan diganti "Atasan 1/2"; judul bagian menjadi "Perlu Tindakan Anda" dan "Persetujuan Lanjutan".
+- Tes: 100 lulus, 3 gagal (sudah gagal sebelumnya). Langkah tes e2e disesuaikan, belum dijalankan; tampilannya belum dicek di browser.
+
 ### Status akhir hari ini
 
-- Sudah di-commit: sampai `e35603d`.
-- Belum di-commit: kalimat halaman admin & notifikasi, aturan pilihan beda departemen, dan catatan ini.
+- Sudah di-commit: sampai `3947239` (termasuk kalimat halaman admin dan aturan pilihan beda departemen).
+- Belum di-commit: tab Riwayat di halaman Menilai, penggantian istilah "Reviewer", dan catatan ini.
 - Testing dilakukan lewat tunnel sementara ke data asli (debug dimatikan).
 - Menunggu keputusan: atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).

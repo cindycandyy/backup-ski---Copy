@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AtasanKaryawan;
+use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\KpiRiwayatApproval;
 use App\Models\Setting;
@@ -59,6 +60,23 @@ class AtasanKpiController extends Controller
         $niks = $this->karyawanSaya($request, $periode);
 
         $pegawaiByNik = PegawaiLookup::byNik($niks);
+
+        if ($request->query('jenis') === 'capaian') {
+            $data = KpiCapaianKuartal::with('kpiIndividu')
+                ->whereHas('kpiIndividu', fn ($q) => $q->whereIn('karyawan_id', $niks)->where('periode', $periode))
+                ->whereIn('status_penilaian', ['menunggu_atasan_2', 'menunggu_admin', 'disetujui', 'dikembalikan'])
+                ->orderByDesc('updated_at')
+                ->get()
+                ->map(fn (KpiCapaianKuartal $c) => [
+                    'karyawan_nik' => $c->kpiIndividu->karyawan_id,
+                    'karyawan_nama' => $pegawaiByNik->get($c->kpiIndividu->karyawan_id)->nama ?? '-',
+                    'nama' => $c->kpiIndividu->nama.' ('.$c->kuartal.($c->skor_final ? ', nilai '.$c->skor_final : '').')',
+                    'status_approval' => $c->status_penilaian,
+                    'catatan_penolakan' => $c->status_penilaian === 'dikembalikan' ? $c->catatan_pengembalian : null,
+                ]);
+
+            return response()->json(['pesan' => 'berhasil', 'data' => $data]);
+        }
 
         $data = KpiIndividu::whereIn('karyawan_id', $niks)
             ->where('periode', $periode)

@@ -80,7 +80,7 @@ then('KPI {string} tersimpan dengan status approval {string}', async ({ page }, 
   await expect(page.locator('#bodyKpi')).toContainText(nama);
   // Halaman karyawan (PETA_STATUS_APPROVAL di kpi/index.blade.php) pakai label lebih generik
   // dari halaman atasan (badgeStatus() di atasan/kpi/index.blade.php) -- mis. menunggu_atasan
-  // & menunggu_atasan_2 SAMA-SAMA "Menunggu Persetujuan" di sini, beda dari "Menunggu Reviewer 1/2".
+  // & menunggu_atasan_2 SAMA-SAMA "Menunggu Persetujuan" di sini, beda dari "Menunggu Atasan 1/2".
   await expect(page.locator('#bodyKpi')).toContainText(labelStatusApprovalKaryawan(statusApproval));
 });
 
@@ -526,8 +526,8 @@ then('KPI rantai penuh milik karyawan tersebut muncul di dashboard admin', async
 // label "Reviewer" di UI, dan status_approval 'aktif' ditampilkan sebagai "Disetujui".
 function labelStatusApproval(kode) {
   const map = {
-    menunggu_atasan: 'Menunggu Reviewer 1',
-    menunggu_atasan_2: 'Menunggu Reviewer 2',
+    menunggu_atasan: 'Menunggu Atasan 1',
+    menunggu_atasan_2: 'Menunggu Atasan 2',
     menunggu_admin: 'Menunggu Admin',
     aktif: 'Disetujui',
     ditolak: 'Ditolak',
@@ -552,8 +552,8 @@ function labelStatusApprovalKaryawan(kode) {
 function labelStatusPenilaian(kode) {
   const map = {
     belum_dinilai: 'Belum Dinilai',
-    menunggu_atasan_1: 'Menunggu Reviewer 1',
-    menunggu_atasan_2: 'Menunggu Reviewer 2',
+    menunggu_atasan_1: 'Menunggu Atasan 1',
+    menunggu_atasan_2: 'Menunggu Atasan 2',
     menunggu_admin: 'Menunggu Admin',
     disetujui: 'Disetujui',
     dikembalikan: 'Dikembalikan',
