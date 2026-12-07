@@ -27,10 +27,20 @@ class PilihanPenilaiSoftComp
     {
         $jatah = $this->sisaJatah($saya, $periode);
 
-        return $jatah > 0 ? min($jatah, $this->kandidat($saya, $periode)->count()) : 0;
+        return $jatah > 0 ? min($jatah, $this->semuaKandidat($saya, $periode)->count()) : 0;
     }
 
+    /** 1 pilihan per departemen; boleh dobel hanya kalau departemen lain sudah tidak punya calon. */
     public function kandidat(User $saya, int $periode): Collection
+    {
+        $semua = $this->semuaKandidat($saya, $periode);
+        $terpakai = $this->pilihanSaya($saya, $periode)->pluck('departemen_id');
+        $baru = $semua->whereNotIn('departemen_id', $terpakai)->values();
+
+        return $baru->isNotEmpty() ? $baru : $semua;
+    }
+
+    private function semuaKandidat(User $saya, int $periode): Collection
     {
         $rows = PenilaiSoftComp::where('periode', $periode)->get()->keyBy('nik');
         $dept = User::pluck('departemen_id', 'nik');
@@ -66,6 +76,9 @@ class PilihanPenilaiSoftComp
             if (! $this->bisaDipilih($saya, $target, $row, User::pluck('departemen_id', 'nik'), $atasanTarget)) {
                 return 'Orang ini sudah tidak bisa dipilih (kuotanya penuh). Silakan acak lagi.';
             }
+            if (! $this->kandidat($saya, $periode)->contains('nik', $target->nik)) {
+                return 'Anda sudah memilih orang dari departemen ini. Silakan pilih dari departemen lain.';
+            }
 
             $slot = collect(PenilaiSoftComp::SLOT_KEYS)->first(fn ($k) => empty($row->{$k}));
             $row->update([$slot => $saya->nik]);
@@ -81,10 +94,17 @@ class PilihanPenilaiSoftComp
         }
 
         $dinilai = PenilaiSoftComp::where('periode', $periode)->dinilaiOleh($saya->nik)->where('nik', '!=', $saya->nik)->pluck('nik');
-        $bawahan = AtasanKaryawan::where('atasan_nik', $saya->nik)->where('periode', $periode)->pluck('karyawan_nik');
-        $lintas = User::whereIn('nik', $dinilai->diff($bawahan))->where('departemen_id', '!=', $saya->departemen_id)->count();
 
-        return max(0, min(self::JATAH - $lintas, self::MAKS_TUGAS - $dinilai->count()));
+        return max(0, min(self::JATAH - $this->pilihanSaya($saya, $periode)->count(), self::MAKS_TUGAS - $dinilai->count()));
+    }
+
+    /** Pegawai lintas departemen (bukan anggota tim) yang sudah ada di daftar nilai saya. */
+    private function pilihanSaya(User $saya, int $periode): Collection
+    {
+        $dinilai = PenilaiSoftComp::where('periode', $periode)->dinilaiOleh($saya->nik)->where('nik', '!=', $saya->nik)->pluck('nik');
+        $bawahan = AtasanKaryawan::where('atasan_nik', $saya->nik)->where('periode', $periode)->pluck('karyawan_nik');
+
+        return User::whereIn('nik', $dinilai->diff($bawahan))->where('departemen_id', '!=', $saya->departemen_id)->get();
     }
 
     private function seDirektorat(User $saya, int $periode)

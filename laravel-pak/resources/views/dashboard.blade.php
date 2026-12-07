@@ -81,14 +81,14 @@ $barisProgres = [
              x-cloak>
             <div class="stat-card-head">
                 <span class="stat-icon {{ $menungguApprovalKpiAdmin > 0 ? 'stat-icon-alert' : 'stat-icon-neutral' }}" data-ikon="ChartColumn"></span>
-                <span class="stat-label">KPI Menunggu Approval</span>
+                <span class="stat-label">KPI Menunggu Persetujuan</span>
                 @if($menungguApprovalKpiAdmin > 0)
                 <span class="badge-warning ml-auto">Perlu ditindak</span>
                 @endif
             </div>
             <div class="stat-value {{ $menungguApprovalKpiAdmin > 0 ? 'text-amber-600' : '' }}">{{ $menungguApprovalKpiAdmin }}</div>
             <p class="stat-desc">
-                {{ $menungguApprovalKpiAdmin > 0 ? 'usulan KPI dari karyawan menunggu approval final Anda' : 'Tidak ada usulan KPI yang menunggu approval final' }}
+                {{ $menungguApprovalKpiAdmin > 0 ? 'usulan KPI dari karyawan menunggu persetujuan akhir Anda' : 'Tidak ada usulan KPI yang menunggu persetujuan Anda' }}
             </p>
             <a href="{{ route('laporan.kpi.index') }}" class="stat-link">
                 Lihat KPI <span class="ikon-stat" data-ikon="ArrowRight"></span>
@@ -110,7 +110,7 @@ $barisProgres = [
             </div>
             <div class="stat-value {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'text-amber-600' : '' }}">{{ $menungguApprovalPermintaanWaktuHard }}</div>
             <p class="stat-desc">
-                {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'pengajuan jam ujian khusus menunggu persetujuan Anda' : 'Tidak ada pengajuan yang menunggu persetujuan' }}
+                {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'pengajuan jam ujian khusus menunggu persetujuan Anda' : 'Tidak ada pengajuan yang menunggu persetujuan Anda' }}
             </p>
             <a href="{{ route('hard-comp.permintaan-waktu.index') }}" class="stat-link">
                 Lihat Permintaan <span class="ikon-stat" data-ikon="ArrowRight"></span>

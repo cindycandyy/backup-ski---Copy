@@ -519,7 +519,7 @@ const tabelApproval = pakTabel({
     kontrol: 'kontrolApproval',
     navigasi: 'navApproval',
     kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
-    kosong: 'Tidak ada usulan KPI yang menunggu approval Anda.',
+    kosong: 'Tidak ada usulan KPI yang menunggu persetujuan Anda.',
     baris: function(k){
         var isi = k.kpi_list.map(function(kpi, i){
             return '<tr>' +
@@ -690,7 +690,7 @@ const tabelApprovalCapaian = pakTabel({
     kontrol: 'kontrolApprovalCapaian',
     navigasi: 'navApprovalCapaian',
     kosongBaris: function(pesan){ return '<p class="text-muted">'+pesan+'</p>'; },
-    kosong: 'Tidak ada penilaian capaian yang menunggu approval Anda.',
+    kosong: 'Tidak ada penilaian KPI yang menunggu persetujuan Anda.',
     baris: function(g){
         var isi = g.item.map(function(c){
             var selisih = kelasSelisihKlaim(c.klaim_skor, c.skor_final).signifikan;
@@ -1087,7 +1087,7 @@ function renderBadgePenilaianKuartal(penilaian, kuartalWajib){
 
 function renderAvgLabel(achievement){
     if(achievement === null || achievement === undefined){
-        return '<div class="kpi-avg-label text-muted">Belum ada capaian diupload</div>';
+        return '<div class="kpi-avg-label text-muted">Belum ada capaian yang diunggah.</div>';
     }
     return '<div class="kpi-avg-label">Rata-rata: '+parseFloat(achievement).toFixed(2)+'%</div>';
 }

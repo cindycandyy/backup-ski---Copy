@@ -105,6 +105,23 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $bawahanB->nik])->assertStatus(422);
     }
 
+    public function test_pilihan_harus_beda_departemen_selama_masih_ada_departemen_lain(): void
+    {
+        $deptD = Departemen::create(['nama' => 'Departemen D', 'direktorat_id' => $this->dir1->id]);
+        $saya = User::factory()->create(['departemen_id' => $this->deptA->id]);
+        [$b1, $b2] = User::factory()->count(2)->create(['departemen_id' => $this->deptB->id])->all();
+        $d1 = User::factory()->create(['departemen_id' => $deptD->id]);
+
+        $this->actingAs($saya)->postJson('/penilaian-soft-comp/pilih', ['nik' => $b1->nik])->assertOk();
+        $this->getJson('/penilaian-soft-comp/data')->assertJsonPath('sisa_pilihan', 2);
+        $this->assertSame([$d1->nik], collect($this->getJson('/penilaian-soft-comp/kandidat')->json('data'))->pluck('nik')->all());
+        $this->postJson('/penilaian-soft-comp/pilih', ['nik' => $b2->nik])->assertStatus(422);
+
+        // Semua departemen sudah terpakai -> baru boleh dobel
+        $this->postJson('/penilaian-soft-comp/pilih', ['nik' => $d1->nik])->assertOk();
+        $this->postJson('/penilaian-soft-comp/pilih', ['nik' => $b2->nik])->assertOk();
+    }
+
     public function test_sisa_pilihan_satu_jika_hanya_satu_kandidat_dan_nol_setelah_dipilih(): void
     {
         $saya = User::factory()->create(['departemen_id' => $this->deptA->id]);

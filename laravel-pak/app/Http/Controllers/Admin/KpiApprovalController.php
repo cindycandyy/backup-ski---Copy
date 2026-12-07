@@ -151,7 +151,7 @@ class KpiApprovalController extends Controller
         });
 
         if ($kpiIds === null) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu approval utk karyawan ini'], 404);
+            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu persetujuan untuk karyawan ini'], 404);
         }
 
         Log::info('KPI target di-approve admin', ['karyawan' => $nik, 'jumlah_kpi' => $kpiIds->count(), 'oleh' => $request->user()->nik]);
@@ -203,7 +203,7 @@ class KpiApprovalController extends Controller
         });
 
         if ($kpiIds === null) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu approval utk karyawan ini'], 404);
+            return response()->json(['pesan' => 'gagal', 'error' => 'Tidak ada KPI yang menunggu persetujuan untuk karyawan ini'], 404);
         }
 
         Log::info('KPI target ditolak admin', ['karyawan' => $nik, 'jumlah_kpi' => $kpiIds->count(), 'oleh' => $request->user()->nik]);

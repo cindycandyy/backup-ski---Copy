@@ -166,7 +166,7 @@ class TugasPendingCalculator
             ),
             $item(
                 'Approval KPI Admin',
-                'usulan KPI karyawan menunggu approval final Anda',
+                'usulan KPI karyawan menunggu persetujuan akhir Anda',
                 $this->menungguApprovalKpiAdmin($user, $periode),
                 'ChartColumn',
                 route('laporan.kpi.index')

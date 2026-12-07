@@ -116,12 +116,13 @@ function loadTugas(){
             [['unit', 'Unit'], ['pilihan', 'Pilihan']].forEach(function(g){
                 var list = data.filter(t => t.kelompok === g[0]);
                 isi('body' + g[1], list.map(kartu), g[0] === 'unit' ? 'Tidak ada rekan kerja yang perlu dinilai' : 'Belum ada pilihan');
-                document.getElementById('jml' + g[1]).textContent = list.filter(t => t.tersimpan === 'y').length + '/' + list.length + ' selesai';
+                var selesai = list.filter(t => t.tersimpan === 'y').length;
+                document.getElementById('jml' + g[1]).textContent = g[0] === 'unit' ? selesai + '/' + list.length + ' selesai' : list.length + ' dipilih · ' + selesai + ' selesai dinilai';
             });
             var sisa = res.sisa_pilihan || 0;
             document.getElementById('kotakKandidat').hidden = sisa === 0;
             if(sisa){
-                document.getElementById('infoSisa').textContent = 'Pilih ' + sisa + ' orang lagi yang Anda kenal. Tidak kenal semua? Klik Acak Lagi.';
+                document.getElementById('infoSisa').textContent = 'Pilih ' + sisa + ' orang lagi yang Anda kenal, masing-masing dari departemen berbeda. Tidak kenal semua? Klik Acak Lagi.';
                 acakKandidat();
             }
         });

@@ -420,7 +420,7 @@ function renderProgressBar(capaian, kuartalWajib){
 
 function renderAvgLabel(achievement){
     if(achievement === null || achievement === undefined){
-        return '<div class="kpi-avg-label text-muted">Belum ada capaian diupload</div>';
+        return '<div class="kpi-avg-label text-muted">Belum ada capaian yang diunggah.</div>';
     }
     return '<div class="kpi-avg-label">Rata-rata: '+parseFloat(achievement).toFixed(2)+'%</div>';
 }
@@ -605,7 +605,7 @@ function loadApprovePanel(){
             var data = res.pesan === 'berhasil' ? res.data : [];
             usulanTarget = {};
             if(data.length === 0){
-                document.getElementById('isiApprovePanel').innerHTML = '<p class="text-muted">Tidak ada usulan KPI yang menunggu approval untuk karyawan ini.</p>';
+                document.getElementById('isiApprovePanel').innerHTML = '<p class="text-muted">Tidak ada usulan KPI yang menunggu persetujuan untuk karyawan ini.</p>';
                 return;
             }
             var html = '<div class="divide-y divide-slate-100">';

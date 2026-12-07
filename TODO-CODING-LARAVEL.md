@@ -1267,7 +1267,7 @@ riwayat.
   **Menilai KPI Karyawan** (capaian + evidence): dua card di dashboard, dua baris di bel notifikasi.
   Angka dihitung per orang.
 - [x] Revisi lanjutan: tiap card sekarang membuka halamannya sendiri. **Progress Rekan** ada di halaman
-  Menilai, **Riwayat** hanya di halaman Approve.
+  Menilai (kemudian dihapus, lihat revisi di bawah), **Riwayat** hanya di halaman Approve.
 - [x] Tombol Reviewer 1 di halaman Menilai diganti dari "Approve" jadi **"Beri Nilai"**
   (Reviewer 2 tetap "Approve").
 - [x] Dicek di browser sebagai atasan 1 dan atasan 2 di kedua halaman: judul dan tab sesuai, tanpa
@@ -1279,7 +1279,7 @@ riwayat.
 
 ### Belum
 - [x] Revisi pemisahan Approve/Menilai di atas sudah di-commit (`5e1e496`). Revisi draft lalu kirim
-  (di bawah) belum di-commit.
+  (di bawah) juga sudah (`f558bdb`).
 - [ ] Menjalankan tes e2e. Dari baca kode, beberapa langkah lama kemungkinan gagal (sudah begitu
   sebelum revisi ini): mencari `#isiApprovePanel .border` dan `#modalApprove` yang tidak ada, dan
   klik Approve capaian Reviewer 2 tanpa membuka kartu karyawannya dulu.
@@ -1325,7 +1325,7 @@ riwayat.
   lewat Antigravity CLI; cek browser dan migrasi database oleh sesi utama Claude.
 
 **Belum**
-- [ ] Commit perubahan revisi ini.
+- [x] Sudah di-commit (`f558bdb`).
 - [ ] Menjalankan tes e2e. Langkahnya sudah disesuaikan, tetapi tombol Kirim tidak akan muncul kalau
   akun uji masih punya KPI aktif lain tanpa evidence.
 - [ ] Rekam ulang video panduan karyawan (01), masih menampilkan alur lama. Teks di halaman Panduan
@@ -1365,5 +1365,20 @@ riwayat.
 ### Revisi halaman atasan & kalimat keadaan kosong
 
 - Tab "Progress Rekan" di halaman Menilai KPI Karyawan dihapus, beserta route `atasan.kpi.rekap`.
-- Kalimat kosong di halaman atasan, kartu dashboard atasan, dan halaman KPI karyawan diperbarui; label "Menunggu Approval" menjadi "Menunggu Persetujuan".
+- Kalimat kosong di halaman atasan, kartu dashboard atasan, dan halaman KPI karyawan diperbarui; label "Menunggu Approval" menjadi "Menunggu Persetujuan", termasuk di halaman admin dan lonceng notifikasi.
 - Tes: 98 lulus, 3 gagal (sudah gagal sebelumnya). Tes e2e belum dijalankan.
+
+### Revisi Soft Comp: pilihan harus beda departemen
+
+- 3 pilihan: 1 orang per departemen (tetap satu direktorat). Boleh dobel hanya kalau departemen lain sudah tidak punya calon, mis. direktorat SPI/Direktorat Utama yang cuma punya 2 departemen lain.
+- Label kartu bawah jadi "N dipilih · M selesai dinilai" supaya jumlah pilihan tidak tertukar dengan jumlah yang sudah dinilai.
+- Laporan "baru pilih 2 tapi 3/3": log server mencatat 3 kali Pilih dari akun TP03195; penyebab di kode tidak ditemukan. Pantau kalau terulang.
+- Tes: 99 lulus, 3 gagal (sudah gagal sebelumnya). Tampilan setelah revisi ini belum dicek di browser.
+- 3 pilihan percobaan dari akun TP03195 (beserta 1 jawaban penilaian) di-reset supaya bisa dicoba ulang. Backup: `PAK_backup_softcomp_sebelum_reset_pilihan_20261207.sql` di Downloads.
+
+### Status akhir hari ini
+
+- Sudah di-commit: sampai `e35603d`.
+- Belum di-commit: kalimat halaman admin & notifikasi, aturan pilihan beda departemen, dan catatan ini.
+- Testing dilakukan lewat tunnel sementara ke data asli (debug dimatikan).
+- Menunggu keputusan: atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).
