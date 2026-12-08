@@ -247,7 +247,7 @@ function renderProgressBar(capaian, kuartalWajib){
         var warna = warnaSegmenJs(v);
         var title = q + ': ' + (kosong ? 'belum ada data' : v + '%');
         var fillClass = kosong ? 'seg-fill belum-dinilai' : 'seg-fill';
-        var fillStyle = kosong ? '' : 'style="width:'+v+'%;background:'+warna+';"';
+        var fillStyle = kosong ? '' : 'style="width:'+Math.min(v, 100)+'%;background:'+warna+';"';
         segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="'+fillClass+'" '+fillStyle+'></div></div>';
         labelHtml += '<span>'+labelKuartal[q]+(kosong ? '' : '<br>'+v+'%')+'</span>';
     });
@@ -882,9 +882,9 @@ function hitungPersentaseRealisasiJs(target, realisasi, polaritas, targetTeks){
     } else if(String(polaritas || '').toLowerCase() === 'minimize'){
         persen = realisasi <= target ? 100 : (target / realisasi * 100);
     } else {
-        persen = Math.min(100, (realisasi / target) * 100);
+        persen = (realisasi / target) * 100;
     }
-    return Math.round(Math.max(0, Math.min(100, persen)) * 100) / 100;
+    return Math.round(Math.max(0, Math.min(999.99, persen)) * 100) / 100;
 }
 
 const SATUAN_LAINNYA = '__lainnya';
@@ -1034,7 +1034,7 @@ function renderPilihanBulan(){
     });
 }
 
-/** Muat target/realisasi tersimpan untuk kuartal yang sedang dipilih, atau prefill/kosong jika belum ada. */
+/** Muat target/realisasi tersimpan untuk kuartal yang sedang dipilih, atau kosong jika belum ada. */
 function isiIsianKuartalModal(){
     var kpiId = document.getElementById('upload_kpi_id').value;
     var info = kpiPerId[kpiId];
@@ -1047,7 +1047,7 @@ function isiIsianKuartalModal(){
         setAngka('target_angka_input', p.target_angka);
         setAngka('realisasi_input', p.realisasi);
     } else {
-        setAngka('target_angka_input', info.target_saran);
+        setAngka('target_angka_input', ''); // diisi karyawan: pecahan target setahun
         setAngka('realisasi_input', '');
     }
     document.getElementById('catatan_karyawan').value = (p && p.catatan_karyawan) ? p.catatan_karyawan : '';
@@ -1122,7 +1122,7 @@ function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
         document.querySelector('#wadahSatuan button').disabled = satuanTerkunci;
         document.querySelector('#wadahSatuan button').classList.toggle('bg-slate-100', satuanTerkunci);
 
-        document.getElementById('hintTargetAsli').textContent = 'Target di KPI: ' + (info.target || 'Belum diatur');
+        document.getElementById('hintTargetAsli').textContent = 'Target setahun di KPI: ' + (info.target || 'Belum diatur');
         perbaruiSatuanModal();
         isiIsianKuartalModal();
 

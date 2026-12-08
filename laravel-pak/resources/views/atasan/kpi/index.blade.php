@@ -407,7 +407,7 @@ function renderProgressBar(capaian, kuartalWajib){
         var warna = warnaSegmenJs(v);
         var title = q + ': ' + (kosong ? 'belum ada data' : v + '%');
         var fillClass = kosong ? 'seg-fill belum-dinilai' : 'seg-fill';
-        var fillStyle = kosong ? '' : 'style="width:'+v+'%;background:'+warna+';"';
+        var fillStyle = kosong ? '' : 'style="width:'+Math.min(v, 100)+'%;background:'+warna+';"';
         segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="'+fillClass+'" '+fillStyle+'></div></div>';
         labelHtml += '<span>'+labelKuartal[q]+(kosong ? '' : '<br>'+v+'%')+'</span>';
     });

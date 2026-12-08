@@ -147,60 +147,6 @@ class KpiIndividu extends Model
         return '%';
     }
 
-    /** Angka prefill target kuartal: hanya untuk target Nihil/Nol (0) atau satuan level yang berulang tiap kuartal. */
-    public function targetSaran(): ?float
-    {
-        $teks = trim((string) $this->target);
-        if ($teks === '') {
-            return null;
-        }
-
-        if (preg_match('/^(nihil|nol)\b/i', $teks)) {
-            return 0.0;
-        }
-
-        $unit = $this->satuanSaran();
-        $berulangTiapKuartal = $unit === '%'
-            || strcasecmp($unit, 'Poin') === 0
-            || strcasecmp($unit, 'Hari') === 0
-            || stripos($unit, ' per ') !== false;
-
-        if (! $berulangTiapKuartal) {
-            return null;
-        }
-
-        if ($unit === '%') {
-            if (preg_match('/^[><=≥≤\s]*(\d+(?:[.,]\d+)?)\s*(?:%|$|\s)/u', $teks, $m)) {
-                return (float) str_replace(',', '.', $m[1]);
-            }
-
-            return null;
-        }
-
-        if (! preg_match('/^\s*[><=≥≤\s]*(\d+(?:[.,]\d+)*)(.*)$/su', $teks, $m)) {
-            return null;
-        }
-
-        $angkaTeks = $m[1];
-        $sisa = ltrim($m[2]);
-        if (str_starts_with($sisa, '%')) {
-            return null;
-        }
-
-        // Ribuan gaya Indonesia (mis. "480.000" -> 480000, "1.250.000,50" -> 1250000.5).
-        if (preg_match('/^[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?$/', $angkaTeks)) {
-            return (float) str_replace(['.', ','], ['', '.'], $angkaTeks);
-        }
-        if (preg_match('/^\d+,\d+$/', $angkaTeks)) {
-            return (float) str_replace(',', '.', $angkaTeks);
-        }
-        if (preg_match('/^\d+(?:\.\d+)?$/', $angkaTeks)) {
-            return (float) $angkaTeks;
-        }
-
-        return null;
-    }
-
     /** Apakah konsolidasi KPI ini memakai rata-rata persentase antar kuartal. */
     public function adalahRata(): bool
     {
@@ -214,7 +160,7 @@ class KpiIndividu extends Model
             || (bool) preg_match('/^(nihil|nol)\b/i', trim((string) $targetTeks));
     }
 
-    /** Konversi target + realisasi ke persentase capaian (0..100, dibulatkan 2 desimal; null jika tidak ada target terencana & realisasi 0). */
+    /** Konversi target + realisasi ke persentase capaian (Maximize boleh lebih dari 100, dibulatkan 2 desimal; null jika tidak ada target terencana & realisasi 0). */
     public static function hitungPersentaseRealisasi(float $target, float $realisasi, ?string $polaritas = 'Maximize', ?string $targetTeks = null): ?float
     {
         if ($target == 0.0) {
@@ -228,10 +174,11 @@ class KpiIndividu extends Model
         if (strcasecmp((string) $polaritas, 'Minimize') === 0) {
             $persen = $realisasi <= $target ? 100.0 : ($target / $realisasi * 100.0);
         } else {
-            $persen = min(100.0, ($realisasi / $target) * 100.0);
+            $persen = ($realisasi / $target) * 100.0;
         }
 
-        return round(max(0.0, min(100.0, $persen)), 2);
+        // ponytail: 999.99 = batas kolom persentase_capaian decimal(5,2); lebarkan kolomnya kalau perlu lebih
+        return round(max(0.0, min(999.99, $persen)), 2);
     }
 
     public static function skorDariPersentase(float $persen): int

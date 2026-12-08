@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\User;
+use App\Services\KpiScoreCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -14,257 +15,114 @@ class RealisasiCapaianTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
         Storage::fake('public');
+        $this->user = User::factory()->create(['akses' => 'user']);
     }
 
-    private function filePdf(string $nama = 'bukti.pdf'): UploadedFile
-    {
-        return UploadedFile::fake()->createWithContent(
-            $nama,
-            "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n"
-        );
-    }
-
-    private function buatKpi(User $user, array $atribut = []): KpiIndividu
+    private function buatKpi(array $atribut = []): KpiIndividu
     {
         return KpiIndividu::create(array_merge([
-            'karyawan_id' => $user->nik,
-            'nama' => 'Penyusunan Dokumen Prosedur',
-            'tipe_kpi' => 'Teknis Individu',
-            'target' => '4 Dokumen',
-            'satuan' => 'Jumlah',
-            'bobot' => 100,
-            'polaritas' => 'Maximize',
-            'tipe_validitas' => 'DOKUMEN',
-            'frekuensi' => 'Quarterly',
-            'status' => 'aktif',
-            'status_approval' => 'aktif',
-            'periode' => now()->year,
+            'karyawan_id' => $this->user->nik, 'nama' => 'Produksi', 'tipe_kpi' => 'Teknis Individu',
+            'bobot' => 100, 'polaritas' => 'Maximize', 'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Quarterly',
+            'status' => 'aktif', 'status_approval' => 'aktif', 'periode' => now()->year,
         ], $atribut));
     }
 
-    private function uploadCapaian(User $user, array $payload)
+    private function isi(KpiIndividu $kpi, string $kuartal, float $target, float $realisasi, string $satuan = 'Ton')
     {
-        return $this->actingAs($user)->post(
-            route('kpi.capaian.store'),
-            $payload,
-            ['Accept' => 'application/json']
-        );
+        $pdf = UploadedFile::fake()->createWithContent('bukti.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
+
+        return $this->actingAs($this->user)->post(route('kpi.capaian.store'), [
+            'kpi_individu_id' => $kpi->id, 'kuartal' => $kuartal, 'tahun' => (string) now()->year,
+            'target_angka' => $target, 'realisasi' => $realisasi, 'satuan_realisasi' => $satuan,
+            'dokumen_pendukung' => [$pdf],
+        ], ['Accept' => 'application/json'])->assertOk();
     }
 
-    public function test_cara_jumlah_akumulasi_kuartal_dan_nilai_akhir(): void
+    private function baris(KpiIndividu $kpi, string $kuartal): KpiCapaianKuartal
     {
-        $user = User::factory()->create(['akses' => 'user']);
-        $kpi = $this->buatKpi($user);
-        $tahun = now()->year;
+        return KpiCapaianKuartal::withoutGlobalScope('terkirim')
+            ->where('kpi_individu_id', $kpi->id)->where('kuartal', $kuartal)->firstOrFail();
+    }
 
-        $inputPerKuartal = ['Q1' => 0, 'Q2' => 2, 'Q3' => 0, 'Q4' => 2];
-        $responTerakhir = null;
+    private function nilaiKpi(KpiIndividu $kpi): ?float
+    {
+        $kpi = $kpi->fresh();
+        $kpi->load(['capaianKuartal' => fn ($q) => $q->withoutGlobalScope('terkirim')]);
 
-        foreach ($inputPerKuartal as $kuartal => $realisasi) {
-            $responTerakhir = $this->uploadCapaian($user, [
-                'kpi_individu_id' => $kpi->id,
-                'kuartal' => $kuartal,
-                'tahun' => (string) $tahun,
-                'target_angka' => 4,
-                'satuan_realisasi' => 'Dokumen',
-                'realisasi' => $realisasi,
-                'dokumen_pendukung' => [$this->filePdf("bukti_{$kuartal}.pdf")],
-            ]);
-            $responTerakhir->assertOk();
+        return app(KpiScoreCalculator::class)->hitungSatuKpi($kpi, now()->year)['achievement'];
+    }
+
+    public function test_bar_per_kuartal_sendiri_nilai_kpi_gabungan(): void
+    {
+        $kpi = $this->buatKpi();
+
+        foreach ([['Q1', 80, 85, 106.25, 106.25], ['Q2', 50, 20, 40.0, 80.77], ['Q3', 40, 40, 100.0, 85.29]] as [$q, $target, $realisasi, $bar, $gabungan]) {
+            $respon = $this->isi($kpi, $q, $target, $realisasi);
+            $this->assertSame($bar, (float) $this->baris($kpi, $q)->persentase_capaian);
+            $this->assertSame($gabungan, (float) $respon->json('achievement'));
         }
 
-        $baris = KpiCapaianKuartal::withoutGlobalScope('terkirim')
-            ->where('kpi_individu_id', $kpi->id)
-            ->where('tahun', $tahun)
-            ->get()
-            ->keyBy('kuartal');
+        $this->assertSame(170.0, (float) $respon->json('gabungan.target'));
 
-        $this->assertSame(0.0, (float) $baris['Q1']->persentase_capaian);
-        $this->assertSame(50.0, (float) $baris['Q2']->persentase_capaian);
-        $this->assertSame(50.0, (float) $baris['Q3']->persentase_capaian);
-        $this->assertSame(100.0, (float) $baris['Q4']->persentase_capaian);
-        $this->assertSame(1, $baris['Q1']->klaim_skor);
-        $this->assertSame(2, $baris['Q2']->klaim_skor);
-        $this->assertSame(2, $baris['Q3']->klaim_skor);
-        $this->assertSame(4, $baris['Q4']->klaim_skor);
-
-        $this->assertTrue($responTerakhir->json('nilai_terakhir'));
-        $this->assertEquals(100.0, $responTerakhir->json('achievement'));
-        $this->assertEquals(100.0, $responTerakhir->json('total_pencapaian'));
+        // hapus draft Q3 -> nilai KPI kembali ke gabungan Q1+Q2
+        $this->actingAs($this->user)->deleteJson(route('kpi.capaian.destroy', $this->baris($kpi, 'Q3')->id))->assertOk();
+        $this->assertSame(80.77, $this->nilaiKpi($kpi));
     }
 
-    public function test_satuan_persen_memakai_cara_terakhir(): void
+    public function test_realisasi_melebihi_target_boleh_lebih_dari_100(): void
     {
-        $user = User::factory()->create(['akses' => 'user']);
-        $kpi = $this->buatKpi($user, [
-            'nama' => 'Tingkat Penyelesaian SLA',
-            'target' => '100%',
-            'satuan' => '%',
-        ]);
-        $tahun = now()->year;
+        $kpi = $this->buatKpi();
 
-        foreach (['Q1' => 50, 'Q2' => 80] as $kuartal => $realisasi) {
-            $this->uploadCapaian($user, [
-                'kpi_individu_id' => $kpi->id,
-                'kuartal' => $kuartal,
-                'tahun' => (string) $tahun,
-                'target_angka' => 100,
-                'satuan_realisasi' => '%',
-                'realisasi' => $realisasi,
-                'dokumen_pendukung' => [$this->filePdf("sla_{$kuartal}.pdf")],
-            ])->assertOk();
-        }
-
-        $dataRes = $this->actingAs($user)->getJson(route('kpi.data', ['periode' => $tahun]))->assertOk();
-        $item = collect($dataRes->json('data'))->firstWhere('id', $kpi->id);
-
-        $this->assertSame('terakhir', $item['cara_hitung']);
-        $this->assertTrue($item['nilai_terakhir']);
-        $this->assertEquals(50.0, $item['capaian']['Q1']);
-        $this->assertEquals(80.0, $item['capaian']['Q2']);
-        $this->assertNull($item['capaian']['Q3']);
-        $this->assertEquals(80.0, $item['achievement']);
+        $this->assertSame(200.0, (float) $this->isi($kpi, 'Q1', 50, 100)->json('achievement'));
+        // dibatasi lebar kolom, bukan error database
+        $this->isi($kpi, 'Q2', 1, 5000);
+        $this->assertSame(999.99, (float) $this->baris($kpi, 'Q2')->persentase_capaian);
     }
 
-    public function test_polaritas_minimize_dengan_target_nol(): void
+    public function test_target_nol(): void
     {
-        $user = User::factory()->create(['akses' => 'user']);
-        $kpi = $this->buatKpi($user, [
-            'nama' => 'Kecelakaan Kerja',
-            'target' => 'Nihil',
-            'satuan' => 'Kejadian',
-            'polaritas' => 'Minimize',
-        ]);
-        $tahun = now()->year;
+        $nihil = $this->buatKpi(['polaritas' => 'Minimize']);
+        $this->isi($nihil, 'Q1', 0, 0, 'Kejadian');
+        $this->assertSame(100.0, $this->nilaiKpi($nihil));
+        $this->isi($nihil, 'Q2', 0, 1, 'Kejadian');
+        $this->assertSame(0.0, $this->nilaiKpi($nihil));
 
-        $r1 = $this->uploadCapaian($user, [
-            'kpi_individu_id' => $kpi->id,
-            'kuartal' => 'Q1',
-            'tahun' => (string) $tahun,
-            'target_angka' => 0,
-            'satuan_realisasi' => 'Kejadian',
-            'realisasi' => 0,
-            'dokumen_pendukung' => [$this->filePdf('q1.pdf')],
-        ])->assertOk();
-
-        $this->assertEquals(100.0, $r1->json('capaian.Q1'));
-        $this->assertEquals(100.0, $r1->json('achievement'));
-
-        $r2 = $this->uploadCapaian($user, [
-            'kpi_individu_id' => $kpi->id,
-            'kuartal' => 'Q2',
-            'tahun' => (string) $tahun,
-            'target_angka' => 0,
-            'satuan_realisasi' => 'Kejadian',
-            'realisasi' => 1,
-            'dokumen_pendukung' => [$this->filePdf('q2.pdf')],
-        ])->assertOk();
-
-        $this->assertEquals(0.0, $r2->json('capaian.Q2'));
-        $this->assertEquals(0.0, $r2->json('achievement'));
+        $belumAdaRencana = $this->buatKpi();
+        $this->isi($belumAdaRencana, 'Q1', 0, 0);
+        $this->assertNull($this->baris($belumAdaRencana, 'Q1')->persentase_capaian);
+        $this->assertNull($this->nilaiKpi($belumAdaRencana));
     }
 
-    public function test_target_dan_satuan_terkunci_setelah_kuartal_dikirim(): void
+    public function test_konsolidasi_rata_rata_tetap_dirata_rata(): void
     {
-        $user = User::factory()->create(['akses' => 'user']);
-        $kpi = $this->buatKpi($user);
-        $tahun = now()->year;
+        $kpi = $this->buatKpi(['data_konsolidasi' => 'Nilai Rata-Rata Akhir']);
+        $this->isi($kpi, 'Q1', 80, 80);
+        $this->isi($kpi, 'Q2', 50, 20);
 
-        $this->uploadCapaian($user, [
-            'kpi_individu_id' => $kpi->id,
-            'kuartal' => 'Q1',
-            'tahun' => (string) $tahun,
-            'target_angka' => 4,
-            'satuan_realisasi' => 'Dokumen',
-            'realisasi' => 2,
-            'dokumen_pendukung' => [$this->filePdf('q1.pdf')],
-        ])->assertOk();
-
-        $this->actingAs($user)->postJson(route('kpi.capaian.kirim'), [
-            'kuartal' => 'Q1',
-            'tahun' => (string) $tahun,
-        ])->assertOk();
-
-        $dataRes = $this->actingAs($user)->getJson(route('kpi.data', ['periode' => $tahun]))->assertOk();
-        $item = collect($dataRes->json('data'))->firstWhere('id', $kpi->id);
-        $this->assertTrue($item['target_terkunci']);
-
-        // Kirim Q2 dengan target & satuan berbeda: harus diabaikan karena Q1 sudah terkirim.
-        $r2 = $this->uploadCapaian($user, [
-            'kpi_individu_id' => $kpi->id,
-            'kuartal' => 'Q2',
-            'tahun' => (string) $tahun,
-            'target_angka' => 10,
-            'satuan_realisasi' => 'Laporan',
-            'realisasi' => 2,
-            'dokumen_pendukung' => [$this->filePdf('q2.pdf')],
-        ])->assertOk();
-
-        $kpi->refresh();
-        $this->assertSame(4.0, (float) $kpi->target_angka);
-        $this->assertSame('Dokumen', $kpi->satuan_realisasi);
-        $this->assertEquals(100.0, $r2->json('capaian.Q2'));
-
-        $q1 = KpiCapaianKuartal::withoutGlobalScope('terkirim')
-            ->where('kpi_individu_id', $kpi->id)
-            ->where('kuartal', 'Q1')
-            ->first();
-        $this->assertSame('menunggu_atasan_1', $q1->status_penilaian);
+        // (100 + 40 + 0 + 0) / 4 kuartal wajib
+        $this->assertSame(35.0, $this->nilaiKpi($kpi));
     }
 
-    public function test_hapus_draft_menghitung_ulang_kuartal_berikutnya(): void
+    public function test_satuan_terkunci_setelah_ada_kuartal_terkirim(): void
     {
-        $user = User::factory()->create(['akses' => 'user']);
-        $kpi = $this->buatKpi($user);
-        $tahun = now()->year;
+        $kpi = $this->buatKpi();
+        $this->isi($kpi, 'Q1', 80, 85, 'Ton');
+        $this->baris($kpi, 'Q1')->update(['status_penilaian' => 'menunggu_atasan_1']);
 
-        foreach (['Q1' => 2, 'Q2' => 1] as $kuartal => $realisasi) {
-            $this->uploadCapaian($user, [
-                'kpi_individu_id' => $kpi->id,
-                'kuartal' => $kuartal,
-                'tahun' => (string) $tahun,
-                'target_angka' => 4,
-                'satuan_realisasi' => 'Dokumen',
-                'realisasi' => $realisasi,
-                'dokumen_pendukung' => [$this->filePdf("{$kuartal}.pdf")],
-            ])->assertOk();
-        }
+        $this->isi($kpi, 'Q2', 50, 20, 'Dokumen');
 
-        $q1 = KpiCapaianKuartal::withoutGlobalScope('terkirim')
-            ->where('kpi_individu_id', $kpi->id)->where('kuartal', 'Q1')->firstOrFail();
-        $q2 = KpiCapaianKuartal::withoutGlobalScope('terkirim')
-            ->where('kpi_individu_id', $kpi->id)->where('kuartal', 'Q2')->firstOrFail();
-
-        $this->assertSame(75.0, (float) $q2->persentase_capaian);
-        $this->assertSame(3, $q2->klaim_skor);
-
-        $this->actingAs($user)->deleteJson(route('kpi.capaian.destroy', $q1->id))->assertOk();
-
-        $q2->refresh();
-        $this->assertSame(25.0, (float) $q2->persentase_capaian);
-        $this->assertSame(1, $q2->klaim_skor);
+        $this->assertSame('Ton', $kpi->fresh()->satuan_realisasi);
     }
 
-    public function test_satuan_saran_dan_target_saran(): void
+    public function test_satuan_saran(): void
     {
-        $kpiLha = new KpiIndividu(['nama' => 'Audit Internal', 'satuan' => 'Jumlah LHA', 'target' => '10 LHA']);
-        $this->assertSame('LHA', $kpiLha->satuanSaran());
-        $this->assertSame(10.0, $kpiLha->targetSaran());
-
-        $kpiNihil = new KpiIndividu(['nama' => 'Temuan Kepatuhan', 'satuan' => 'Kejadian', 'target' => 'Nihil']);
-        $this->assertSame('Kejadian', $kpiNihil->satuanSaran());
-        $this->assertSame(0.0, $kpiNihil->targetSaran());
-
-        $kpiPersen = new KpiIndividu(['nama' => 'Realisasi Program Kerja', 'satuan' => 'Jumlah', 'target' => '95%']);
-        $this->assertSame('%', $kpiPersen->satuanSaran());
-        $this->assertSame(95.0, $kpiPersen->targetSaran());
-
-        $kpiRibuan = new KpiIndividu(['nama' => 'Pendapatan Usaha', 'satuan' => '', 'target' => '480.000']);
-        $this->assertSame('Rupiah', $kpiRibuan->satuanSaran());
-        $this->assertSame(480000.0, $kpiRibuan->targetSaran());
+        $this->assertSame('%', (new KpiIndividu(['satuan' => '%', 'target' => '95%']))->satuanSaran());
+        $this->assertSame('LHA', (new KpiIndividu(['satuan' => 'Jumlah LHA', 'target' => '10 LHA']))->satuanSaran());
     }
 }

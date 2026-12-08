@@ -1477,52 +1477,59 @@ riwayat.
 
 ### Status akhir hari ini
 
-- Sudah di-commit: sampai `4670aad` (hitungan per KPI utama, penghapusan klaim rentang, perbaikan Riwayat Atasan 2, Soft Comp 2 pilihan beda departemen).
-- Belum di-commit: perbaikan KPI Wajib tidak ikut dihitung (dites dan dicek di Chrome), dan revisi target & realisasi di bawah (8 Desember).
+- Sudah di-commit: sampai `78c8a39` (termasuk perbaikan KPI Wajib tidak ikut dihitung dan sebagian besar revisi target & realisasi).
+- Belum di-commit: sisa revisi target & realisasi, lihat bagian 8 Desember di bawah.
 - Testing dilakukan lewat tunnel sementara ke data asli (debug dimatikan).
 - Data asli `db_pak` sudah diubah hari ini (bobot 6 KPI dan penyamaan isi KPI tahap 1). Perubahan data tidak ikut commit; server lain harus disamakan terpisah.
 - Menunggu keputusan: konfirmasi bobot KPI dan tahap 2 penyamaan Excel (lihat bagian Data di atas); atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).
 
 ## Revisi: capaian otomatis dari target & realisasi (8 Desember 2026)
 
-Status: **sudah dikoding, belum di-commit.** Kode ditulis Gemini (`agy`), lalu ditinjau dan dites. Satu aturan (satuan Hari) dibetulkan manual.
+Bagian besarnya sudah masuk commit `78c8a39`. **Belum di-commit:** target tidak lagi terisi otomatis, persentase boleh lebih dari 100%, dan 2 file tes (versi di `78c8a39` masih lama dan gagal).
 
-### Yang berubah
+### Form Upload Capaian
 
-- Form **Upload Capaian**: karyawan mengisi **Target setahun**, **Satuan**, dan **Realisasi**; persentase muncul otomatis. Dokumen tetap wajib sebagai bukti pendukung.
-- Satuan dan target terisi otomatis dari data KPI (kolom satuan, teks target, nama) dan bisa diganti. Keduanya terkunci setelah ada kuartal yang dikirim.
-- Halaman atasan dan admin menampilkan target dan realisasi di samping persentase.
-- KPI bulanan (saat ini tidak ada di data) tetap mengisi persentase manual.
+- Karyawan mengisi **Target kuartal ini** dan **Realisasi kuartal ini**; persentase muncul otomatis. Dokumen tetap wajib sebagai bukti pendukung.
+- Target dari data KPI adalah **target setahun**: hanya ditampilkan sebagai keterangan, karyawan sendiri yang memecahnya per kuartal.
+- **Satuan** berupa pilihan (%, Dokumen, Laporan, Kali, Kejadian, LHA, Poin, Hari, Jam, Bulan, Rupiah, Orang, Unit, Ton) dan "Lainnya (ketik sendiri)". Pilihan awal mengikuti data KPI. Terkunci setelah ada kuartal yang dikirim.
+- Satuan Rupiah diberi titik ribuan otomatis (koma untuk desimal).
+- Halaman atasan dan admin menampilkan target dan realisasi per kuartal.
 
 ### Cara hitung
 
-| Satuan / jenis | Yang diisi karyawan | Nilai KPI |
-|---|---|---|
-| %, Poin, Hari, "per ..." | total sampai kuartal itu | kuartal terisi paling akhir |
-| Dokumen, Kali, Kejadian, LHA, Rupiah, dll. | tambahan kuartal itu (dijumlah sistem) | kuartal terisi paling akhir |
-| Data Konsolidasi "Rata-Rata" | realisasi kuartal itu | rata-rata kuartal |
+- **Bar tiap kuartal** = realisasi ÷ target kuartal itu.
+- **Nilai KPI** = total realisasi ÷ total target dari kuartal yang sudah diisi.
 
-- Persentase = realisasi ÷ target, maksimal 100%.
-- "Makin kecil makin baik" (Minimize): 100% kalau realisasi tidak melebihi target, selebihnya target ÷ realisasi.
-- Target 0 (mis. "Nihil"): realisasi 0 = 100%, selain itu 0%.
-- Contoh: target 4 Dokumen, diisi 0, 2, 0, 2 → 0%, 50%, 50%, 100%.
-- Capaian lama yang hanya berupa persentase tetap dihitung seperti sebelumnya (rata-rata).
+| Kuartal | Target / realisasi | Bar | Nilai KPI |
+|---|---|---|---|
+| Q1 | 80 / 85 ton | 106,25% | 106,25% |
+| Q2 | 50 / 20 ton | 40% | 80,77% |
+| Q3 | 40 / 40 ton | 100% | 85,29% |
+
+- Boleh **lebih dari 100%** (mis. 100 dari 50 = 200%); batas teknis 999,99%. Panjang bar tetap berhenti di penuh.
+- Warna bar: merah < 40%, kuning < 80%, hijau 80% ke atas.
+- "Makin kecil makin baik" (Minimize): maksimal 100%; kalau realisasi melebihi target = target ÷ realisasi.
+- Target 0: untuk Minimize atau target "Nihil", realisasi 0 = 100% dan selain itu 0%. Untuk yang lain, "tidak ada target" (realisasi di atas 0 = 100%).
+- KPI dengan Data Konsolidasi "Rata-Rata": tetap rata-rata kuartal.
+- Capaian lama yang hanya berupa persentase dan KPI bulanan: tidak berubah.
 - Rumus uji coba khusus akun Roys sudah dihapus.
 
-### Verifikasi
+### Pengerjaan & verifikasi
 
-- Tes otomatis: 117 lulus, 4 gagal. 3 gagal lama; 1 (`draft tidak terlihat oleh skor maupun atasan`) karena perubahan lain yang membuat draft ikut dihitung.
-- Chrome pada salinan data: isian karyawan (Dokumen dan %) serta tampilan atasan benar, tanpa error. **Halaman admin belum dicek di browser.**
-- Tebakan satuan pada 1.602 KPI (tanpa KPI Wajib): 1.535 "%", sisanya Kejadian, Hari, Kali, LHA, Rupiah, dll.
+- Kode ditulis lewat `agy` (Gemini untuk server, Claude untuk tampilan), ditinjau dan dibetulkan manual; tes ditulis manual.
+- Tes otomatis: 116 lulus, 4 gagal. 3 gagal lama; 1 (`draft tidak terlihat oleh skor maupun atasan`) karena perubahan lain yang membuat draft ikut dihitung.
+- Chrome pada salinan data: isian karyawan, rumus lengkap, dan tampilan atasan benar, tanpa error. **Halaman admin belum dicek di browser.**
 
 ### Data & deploy
 
-- Wajib `php artisan migrate`: kolom `target_angka`, `satuan_realisasi` (kpi_individu) dan `realisasi` (kpi_capaian_kuartal).
-- Di `db_pak` sudah dijalankan, data lama tidak berubah. Backup di Downloads: `backup_db_pak_sebelum_kolom_realisasi_20261208_091329.sql`.
+- Wajib `php artisan migrate`: `satuan_realisasi` (kpi_individu), `target_angka` dan `realisasi` (kpi_capaian_kuartal).
+- Di `db_pak` sudah dijalankan, data lama tidak berubah. Backup terakhir di Downloads: `backup_db_pak_sebelum_target_per_kuartal_20261208_094728.sql`.
+- Server yang sempat menjalankan migrasi versi pertama (target setahun) harus `php artisan migrate:rollback --step=1` dulu **sebelum** mengambil kode baru, lalu `migrate` lagi.
 
 ### Perlu dikonfirmasi ke atasan
 
-1. KPI yang harus dijaga tiap kuartal tapi tertulis "Nilai Akhir" di Excel: Q1-Q3 jelek dan Q4 bagus tetap dinilai bagus. Contoh: Plant Availability (target 100%), ketersediaan armada relokasi (95%), ketersediaan layanan dokter perusahaan (90%). Tetap ikut Excel atau dirata-rata?
-2. Target setahun diisi karyawan lalu dicek atasan (yang berjalan sekarang), atau ditetapkan saat KPI di-approve?
-3. Rumus "makin kecil makin baik" di atas sudah sesuai?
-4. Evidence yang masih draft sekarang ikut masuk skor. Memang diinginkan?
+1. Persentase di atas 100% perlu batas atas (mis. 120%)? Sekarang satu KPI bisa menutupi KPI lain yang kurang. Nilai PAK akhir tetap dibatasi skala maksimalnya.
+2. KPI "makin kecil makin baik" juga boleh lebih dari 100%?
+3. Kuartal yang belum diisi tidak ikut dihitung (dulu dihitung 0). Di akhir tahun, perlu mengurangi nilai?
+4. Target per kuartal diisi karyawan sendiri; atasan harus mengecek angka targetnya, bukan hanya realisasi.
+5. Evidence yang masih draft sekarang ikut masuk skor. Memang diinginkan?
