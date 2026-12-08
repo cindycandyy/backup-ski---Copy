@@ -1541,7 +1541,7 @@ Sudah di-commit: `78c8a39` dan `f39042c`.
 
 ## Revisi Soft Comp: 3 pilihan, maksimal 2 per departemen (8 Desember 2026)
 
-Status: sudah dikoding, **belum di-commit**. Menggantikan aturan "2 pilihan beda departemen" (7 Desember), yang ternyata salah tangkap.
+Status: sudah dikoding dan di-commit (`0bb1e37`). Menggantikan aturan "2 pilihan beda departemen" (7 Desember), yang ternyata salah tangkap.
 
 ### Aturan
 
@@ -1562,10 +1562,45 @@ Status: sudah dikoding, **belum di-commit**. Menggantikan aturan "2 pilihan beda
 
 - Contoh ton (bar per kuartal, nilai KPI gabungan, boleh lebih dari 100%) **sudah disetujui atasan**.
 - Rumusnya sama untuk semua satuan; satuan hanya label di belakang angka.
-- Diperbaiki: target berbunyi "Zero ..." (mis. Zero Temuan Major) berpolaritas Maximize sebelumnya dinilai 100% walau ada temuan. Sekarang 0%. Belum ada isian yang terdampak. Tes: 117 lulus, 4 gagal lama. **Belum di-commit.**
+- Diperbaiki: target berbunyi "Zero ..." (mis. Zero Temuan Major) berpolaritas Maximize sebelumnya dinilai 100% walau ada temuan. Sekarang 0%. Belum ada isian yang terdampak. Tes: 117 lulus, 4 gagal lama. Sudah di-commit (`0bb1e37`).
 
-### Belum diputuskan: KPI tenggat waktu tertulis Maximize
+### KPI tenggat waktu diubah ke Minimize (data)
 
-- Contoh: Ketepatan waktu pelaporan hasil stock opname, target maksimal H+3. Realisasi 6 hari (telat) sekarang dinilai **200%**, seharusnya sekitar 50%.
-- Yang paling jelas terdampak: KPI bersatuan Hari/Waktu (sekitar 13 isian, kebanyakan SPI). KPI lain dengan target tenggat tapi satuan % perlu dicek terpisah.
-- Usul: ubah polaritasnya menjadi Minimize (data KPI dari HR, belum diubah; backup dulu sebelum mengubah).
+- Masalah: KPI tenggat waktu tertulis Maximize, jadi telat malah dinilai tinggi (target 3 hari, realisasi 6 hari = 200%; seharusnya 50%).
+- Diubah di `db_pak`: polaritas 12 isian bersatuan Waktu / H+3 menjadi **Minimize** (id 3, 4, 7, 43, 45, 64, 77, 78, 89, 90, 93, 3199). Belum ada capaian yang terisi di KPI tersebut.
+- Tidak diubah: Laporan Rencana Audit Tahunan (RAT), karena targetnya 100% (persentase). Satuan awalnya masih tampil "Hari", jadi pemiliknya perlu menggantinya ke "%" saat mengisi.
+- Karyawan harus mengisi **jumlah hari** untuk 12 isian ini; kalau diisi persen, angka yang lebih kecil justru dinilai 100%.
+- Target berupa tanggal (30 Juni, 31 Maret): jangan isi angka tanggalnya saja (selesai 5 Juli akan terbaca 5 < 30 = tepat waktu). Isi jumlah hari dari awal periode, mis. 30 Juni = 181, 5 Juli = 186. **Perlu disampaikan ke pemilik KPI**; form belum mengingatkannya.
+- Backup di Downloads: `backup_db_pak_sebelum_polaritas_tenggat_20261208_100915.sql`.
+- Perubahan data tidak ikut commit; server lain harus disamakan, dan impor ulang Excel bisa mengembalikannya ke Maximize kalau file Excel-nya tidak ikut dibetulkan.
+
+## Evidence: hapus per file & tambah dokumen saat upload ulang (8 Desember 2026)
+
+Status: sudah dikoding dan diuji, **belum di-commit**.
+
+### Perubahan
+
+- Sebelumnya upload ulang mengganti **semua** dokumen lama. Sekarang file baru **ditambahkan**, dan file lama dihapus satu per satu.
+- Berlaku untuk isian draft dan yang dikembalikan atasan. Penghapusan baru terjadi saat **Simpan**.
+- Setiap kuartal harus punya minimal 1 dan maksimal 10 dokumen.
+- Tampilan daftar "Dokumen tersimpan": satu baris per file (jenis file, "Dokumen N", Lihat, Hapus). Yang ditandai hapus berlatar merah muda dengan tulisan "Akan dihapus saat disimpan" dan tombol Batal.
+
+### Pengerjaan & verifikasi
+
+- Fitur ditulis manual (`agy` gagal: kuota Gemini habis, Claude di `agy` berhenti). Perbaikan tampilan ditulis lewat `agy` (Claude).
+- File berubah: `UploadCapaianKuartalRequest`, `KpiIndividuController::uploadCapaian`, `kpi/index.blade.php`, `KpiUploadCapaianTest`.
+- Tes otomatis: 118 lulus, 4 gagal (kegagalan lama).
+- Chrome pada salinan data: hapus 1 sambil tambah 1, ganti semua file, hapus semua tanpa file baru (ditolak), catatan atasan tampil saat dikembalikan, tombol Batal.
+- Tidak ada migrasi. Di server lain jalankan `npm run build` (ada class tampilan baru).
+
+### Insiden: 2 file evidence asli tertimpa saat pengujian
+
+- Server uji memakai salinan database tetapi masih menulis ke folder file asli.
+- Terdampak: KPI **Keterisian Manning Power** (Roys), evidence **Q1 dan Q2** (draft). `2026_TP19417_2202_Q1_1.pdf` dan `..._Q2_1.pdf` sekarang berisi PDF uji kosong; aslinya tidak ada cadangannya.
+- **Belum diperbaiki:** upload ulang kedua dokumen itu lewat form.
+- Sisa 4 file uji yang tidak dipakai data mana pun (`2026_TP19417_2199_Q1_1.pdf`, `2199_Q2_1`, `2202_Q3_1`, `2202_Q4_1`) belum dihapus.
+- Pencegahan: server uji wajib memakai folder penyimpanan sendiri, dan server uji lama dimatikan dulu.
+
+### Perlu dikonfirmasi ke atasan
+
+- Kriteria KPI Keterisian Manning Power membatasi pencapaian di **110%**, sedangkan sistem belum menerapkan batas itu (terkait pertanyaan batas atas di atas).

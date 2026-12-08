@@ -188,11 +188,11 @@
             <input type="hidden" id="persentase_capaian" name="persentase_capaian">
             <input type="hidden" id="klaim_skor" name="klaim_skor">
             <div>
-                <label class="form-label">Dokumen Pendukung</label>
+                <label class="form-label" id="labelDokumen" for="dokumen_pendukung">Dokumen Pendukung</label>
                 <input class="form-input" id="dokumen_pendukung" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx" multiple onchange="tambahFileTerpilih(this.files); this.value='';">
                 <small class="text-slate-500 text-xs">Format PDF/DOC/JPG/PNG/XLS, maksimum 5MB per file, maksimum 10 file. Bisa upload beberapa kali, file akan terkumpul di bawah.</small>
                 <div id="daftarFileTerpilih" class="mt-2 space-y-1"></div>
-                <div id="fileLama" class="mt-2 text-sm"></div>
+                <div id="fileLama" class="mt-2 text-sm space-y-1"></div>
             </div>
             <div>
                 <label class="form-label">Penjelasan Evidence (opsional)</label>
@@ -992,6 +992,39 @@ function hitungPreviewRealisasi(){
 // polos. Reset ke [] cuma saat modal upload dibuka ulang (lihat bukaUploadCapaian()).
 var fileTerpilih = [];
 
+// Dokumen yang sudah tersimpan: bisa ditandai hapus (baru benar-benar dihapus saat Simpan).
+var fileLama = [], fileDihapus = new Set();
+
+function setFileLama(files){
+    fileLama = files || [];
+    fileDihapus = new Set();
+    renderFileLama();
+}
+
+function toggleHapusFileLama(i){
+    if(!fileDihapus.delete(i)){ fileDihapus.add(i); }
+    renderFileLama();
+}
+
+function renderFileLama(){
+    document.getElementById('labelDokumen').textContent = fileLama.length ? 'Tambah Dokumen' : 'Dokumen Pendukung';
+    document.getElementById('fileLama').innerHTML = !fileLama.length ? '' :
+        '<div class="text-xs font-medium text-slate-500 mb-1">Dokumen tersimpan</div>' +
+        fileLama.map(function(nama, i){
+            var dihapus = fileDihapus.has(i);
+            var ext = (String(nama).split('.').pop() || 'FILE').slice(0, 5).toUpperCase();
+            return '<div class="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-sm '+(dihapus ? 'bg-rose-50 border-rose-200' : 'bg-white border-slate-200')+'">' +
+                '<div class="flex min-w-0 items-center gap-2">' +
+                    '<span class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">'+escapeHtml(ext)+'</span>' +
+                    '<div class="min-w-0"><span class="'+(dihapus ? 'text-slate-400' : 'text-slate-700')+'">Dokumen '+(i+1)+'</span> ' +
+                    '<a href="/storage/fileKpiIndividu/'+encodeURIComponent(nama)+'" target="_blank" rel="noopener" class="text-xs text-teal-700 hover:underline">Lihat</a>' +
+                    (dihapus ? '<div class="text-xs text-rose-600">Akan dihapus saat disimpan</div>' : '') + '</div>' +
+                '</div>' +
+                '<button type="button" class="shrink-0 text-xs font-medium '+(dihapus ? 'text-slate-600' : 'text-rose-600')+' hover:underline" aria-label="'+(dihapus ? 'Batal hapus file ini' : 'Hapus file ini')+'" onclick="toggleHapusFileLama('+i+');">'+(dihapus ? 'Batal' : 'Hapus')+'</button>' +
+            '</div>';
+        }).join('');
+}
+
 function tambahFileTerpilih(fileList){
     Array.from(fileList).forEach(function(f){ fileTerpilih.push(f); });
     renderDaftarFileTerpilih();
@@ -1052,10 +1085,7 @@ function isiIsianKuartalModal(){
     }
     document.getElementById('catatan_karyawan').value = (p && p.catatan_karyawan) ? p.catatan_karyawan : '';
     document.getElementById('catatanRevisi').textContent = (p && p.catatan_pengembalian) ? ('Catatan atasan: ' + p.catatan_pengembalian) : '';
-    var files = p && p.dokumen ? p.dokumen : [];
-    document.getElementById('fileLama').innerHTML = files.length
-        ? '<div class="text-xs text-slate-500 mb-1">File sebelumnya (tetap dipakai kalau tidak upload yang baru):</div>' + pakTombolEvidence(files)
-        : '';
+    setFileLama(p && p.dokumen ? p.dokumen : []);
     hitungPreviewRealisasi();
 }
 
@@ -1082,7 +1112,7 @@ function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
     fileTerpilih = [];
     document.getElementById('daftarFileTerpilih').innerHTML = '';
     document.getElementById('catatanRevisi').innerHTML = '';
-    document.getElementById('fileLama').innerHTML = '';
+    setFileLama([]);
     document.querySelector('#modalUploadCapaian .progress-bar').style.width = '0%';
     document.getElementById('upload_kpi_id').value = kpiId;
     document.getElementById('upload_kpi_id').dataset.frekuensi = frekuensi || '';
@@ -1161,10 +1191,7 @@ function muatCapaianUntukEdit(kpiId, kuartal, bulan){
             if(p.catatan_pengembalian){
                 document.getElementById('catatanRevisi').textContent = 'Catatan atasan: ' + p.catatan_pengembalian;
             }
-            var files = res.dokumen[kunci] && res.dokumen[kunci].files ? res.dokumen[kunci].files : [];
-            if(files.length){
-                document.getElementById('fileLama').innerHTML = '<div class="text-xs text-slate-500 mb-1">File sebelumnya (tetap dipakai kalau tidak upload yang baru):</div>' + pakTombolEvidence(files);
-            }
+            setFileLama(res.dokumen[kunci] && res.dokumen[kunci].files ? res.dokumen[kunci].files : []);
         });
 }
 
@@ -1189,6 +1216,7 @@ function kirimSatuCapaian(bulan){
         fileTerpilih.forEach(function(file){
             formData.append('dokumen_pendukung[]', file);
         });
+        fileDihapus.forEach(function(i){ formData.append('hapus_dokumen[]', fileLama[i]); });
 
         var xhr = new XMLHttpRequest();
         xhr.open('POST', ROUTE.capaian);
@@ -1235,11 +1263,12 @@ function uploadCapaian(btnEl){
             return;
         }
     }
-    if(fileTerpilih.length === 0 && !document.getElementById('fileLama').innerHTML){
+    var jumlahDokumen = fileLama.length - fileDihapus.size + fileTerpilih.length;
+    if(jumlahDokumen < 1){
         tampilkanError('pesanUploadCapaian', 'Upload minimal 1 dokumen pendukung dulu, ya.');
         return;
     }
-    if(fileTerpilih.length > 10){
+    if(jumlahDokumen > 10){
         tampilkanError('pesanUploadCapaian', 'Maksimum 10 file dokumen pendukung.');
         return;
     }

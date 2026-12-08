@@ -381,7 +381,8 @@ class KpiIndividuController extends Controller
         // Dibungkus transaction krn multi-write (capaian + hapus/ganti dokumen) -- kalau
         // upload file kedua gagal di tengah loop, capaian jgn sampai ter-commit dgn dokumen
         // cuma separuh terganti.
-        $capaian = DB::transaction(function () use ($request, $kpi, $validated, $nik, $pakaiRealisasi) {
+        $dibuang = [];
+        $capaian = DB::transaction(function () use ($request, $kpi, $validated, $nik, $pakaiRealisasi, &$dibuang) {
             $kpi = KpiIndividu::whereKey($kpi->id)->lockForUpdate()->first();
 
             // dicek di dalam transaksi + lock, supaya tidak bisa menimpa baris yang barusan dikirim
@@ -393,6 +394,15 @@ class KpiIndividuController extends Controller
 
             if ($existing && ! in_array($existing->status_penilaian, ['draft', 'belum_dinilai', 'dikembalikan'], true)) {
                 return null;
+            }
+
+            // hanya nama file milik baris ini yang boleh dihapus
+            $dokumenLama = collect($existing?->namaFileDokumen() ?? []);
+            $hapus = $dokumenLama->intersect($validated['hapus_dokumen'] ?? [])->values();
+            $baru = $request->file('dokumen_pendukung') ?? [];
+            $jumlah = $dokumenLama->count() - $hapus->count() + count($baru);
+            if ($jumlah < 1 || $jumlah > 10) {
+                return $jumlah < 1 ? 'Sisakan atau upload minimal 1 dokumen pendukung.' : 'Maksimum 10 dokumen pendukung per kuartal.';
             }
 
             if ($pakaiRealisasi && ! $kpi->satuanTerkunci()) {
@@ -431,20 +441,27 @@ class KpiIndividuController extends Controller
                 ]
             );
 
-            // Submit ulang = reset penilaian (lihat komentar di atas) -- dokumen lama ikut
-            // dibersihkan & diganti set baru, supaya evidence yang direview selalu evidence
-            // versi terbaru, bukan campuran lama+baru.
-            if ($request->hasFile('dokumen_pendukung')) {
-                $capaian->dokumen()->delete();
+            // Dokumen lama tetap ada kecuali dipilih untuk dihapus; upload baru menambah.
+            if ($hapus->isNotEmpty() || $baru) {
+                // data lama sebelum multi-file: pindahkan ke tabel dokumen dulu
+                if ($capaian->dokumen->isEmpty() && $capaian->dokumen_pendukung) {
+                    $capaian->dokumen()->create(['nama_file' => $capaian->dokumen_pendukung, 'urutan' => 1]);
+                }
+                $capaian->update(['dokumen_pendukung' => null]);
 
-                foreach ($request->file('dokumen_pendukung') as $urutan => $file) {
-                    $ext = $file->getClientOriginalExtension();
-                    $labelPeriode = $validated['kuartal'].(isset($validated['bulan']) ? '-B'.$validated['bulan'] : '');
-                    $namaFile = "{$validated['tahun']}_{$nik}_{$kpi->id}_{$labelPeriode}_".($urutan + 1).".{$ext}";
+                // dihitung SEBELUM menghapus, supaya file baru tidak memakai nama file yang sedang dibuang
+                $urutan = (int) $capaian->dokumen()->max('urutan');
+                $capaian->dokumen()->whereIn('nama_file', $hapus)->delete();
+
+                $labelPeriode = $validated['kuartal'].(isset($validated['bulan']) ? '-B'.$validated['bulan'] : '');
+                foreach ($baru as $file) {
+                    $urutan++;
+                    $namaFile = "{$validated['tahun']}_{$nik}_{$kpi->id}_{$labelPeriode}_{$urutan}.{$file->getClientOriginalExtension()}";
                     $file->storeAs('fileKpiIndividu', $namaFile, 'public');
 
-                    $capaian->dokumen()->create(['nama_file' => $namaFile, 'urutan' => $urutan + 1]);
+                    $capaian->dokumen()->create(['nama_file' => $namaFile, 'urutan' => $urutan]);
                 }
+                $dibuang = $hapus->all();
             }
 
             return $capaian;
@@ -452,6 +469,14 @@ class KpiIndividuController extends Controller
 
         if (! $capaian) {
             return response()->json(['pesan' => 'gagal', 'error' => 'Evidence ini sudah dikirim ke atasan dan tidak bisa diubah lagi.'], 422);
+        }
+        if (is_string($capaian)) {
+            return response()->json(['pesan' => 'gagal', 'error' => $capaian], 422);
+        }
+
+        // file fisik dibuang setelah transaksi berhasil
+        foreach ($dibuang as $nama) {
+            Storage::disk('public')->delete('fileKpiIndividu/'.$nama);
         }
 
         $kpi->refresh()->load([

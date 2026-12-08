@@ -40,7 +40,9 @@ class UploadCapaianKuartalRequest extends FormRequest
             'target_angka' => ['nullable', 'required_with:realisasi', 'numeric', 'min:0'],
             'satuan_realisasi' => ['nullable', 'required_with:realisasi', 'string', 'max:30'],
             'persentase_capaian' => ['nullable', 'required_without:realisasi', 'numeric', 'min:0', 'max:100'],
-            // saat revisi/ubah draft, file lama tetap dipakai kalau tidak upload yang baru
+            // saat revisi/ubah draft, file lama tetap dipakai; upload baru MENAMBAH, hapus_dokumen membuang yang dipilih
+            'hapus_dokumen' => ['nullable', 'array'],
+            'hapus_dokumen.*' => ['string'],
             'dokumen_pendukung' => [$this->punyaDokumenLama() ? 'nullable' : 'required', 'array', 'min:1', 'max:10'],
             'dokumen_pendukung.*' => ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png,xls,xlsx', 'max:5120'],
             'klaim_skor' => ['nullable', 'required_without:realisasi', 'integer', 'min:1', 'max:4'],

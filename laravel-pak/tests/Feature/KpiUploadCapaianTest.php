@@ -61,7 +61,7 @@ class KpiUploadCapaianTest extends TestCase
         Storage::disk('public')->assertExists('fileKpiIndividu/'.$capaian->dokumen->first()->nama_file);
     }
 
-    public function test_upload_ulang_mengganti_dokumen_lama_bukan_menumpuk(): void
+    public function test_upload_ulang_dengan_hapus_dokumen_lama_mengganti(): void
     {
         Storage::fake('public');
         $user = User::factory()->create(['akses' => 'user']);
@@ -76,10 +76,11 @@ class KpiUploadCapaianTest extends TestCase
         $capaianAwal = KpiCapaianKuartal::withoutGlobalScope('terkirim')->where('kpi_individu_id', $kpi->id)->where('kuartal', 'Q1')->first();
         $idDokumenLama = $capaianAwal->dokumen->first()->id;
 
-        // submit ulang dgn dokumen baru -- dokumen lama harus diganti, bukan ditumpuk
+        // submit ulang dgn dokumen baru + dokumen lama ditandai hapus
         $this->actingAs($user)->post('/kpi-individu/capaian', [
             'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
             'persentase_capaian' => 90, 'klaim_skor' => 4,
+            'hapus_dokumen' => [$capaianAwal->dokumen->first()->nama_file],
             'dokumen_pendukung' => [$this->pdfPalsu('baru.pdf')],
         ], ['Accept' => 'application/json'])->assertOk();
 
@@ -478,5 +479,37 @@ class KpiUploadCapaianTest extends TestCase
         $capaian->refresh();
         $this->assertSame('draft', $capaian->status_penilaian);
         $this->assertSame(1, $capaian->dokumen()->count());
+    }
+
+    public function test_dokumen_lama_bisa_dihapus_satu_satu_dan_ditambah(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($user, now()->year);
+        $kirim = fn (array $tambahan) => $this->actingAs($user)->post('/kpi-individu/capaian', [
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
+            'persentase_capaian' => 50, 'klaim_skor' => 2, ...$tambahan,
+        ], ['Accept' => 'application/json']);
+        $nama = fn () => KpiCapaianKuartal::withoutGlobalScope('terkirim')->where('kpi_individu_id', $kpi->id)->firstOrFail()->namaFileDokumen();
+
+        $kirim(['dokumen_pendukung' => [$this->pdfPalsu('a.pdf'), $this->pdfPalsu('b.pdf')]])->assertOk();
+        [$a, $b] = $nama();
+
+        // upload tanpa menghapus = menambah
+        $kirim(['dokumen_pendukung' => [$this->pdfPalsu('c.pdf')]])->assertOk();
+        $this->assertCount(3, $nama());
+
+        // hapus satu + tambah satu: file baru tidak memakai nama lama
+        $kirim(['hapus_dokumen' => [$b, 'bukan-milik-saya.pdf'], 'dokumen_pendukung' => [$this->pdfPalsu('d.pdf')]])->assertOk();
+        $this->assertCount(3, $nama());
+        $this->assertNotContains($b, $nama());
+        Storage::disk('public')->assertMissing('fileKpiIndividu/'.$b);
+        Storage::disk('public')->assertExists('fileKpiIndividu/'.$a);
+
+        // semua dihapus tanpa pengganti -> ditolak, tidak ada yang hilang
+        $semua = $nama();
+        $kirim(['hapus_dokumen' => $semua])->assertStatus(422);
+        $this->assertSame($semua, $nama());
+        Storage::disk('public')->assertExists('fileKpiIndividu/'.$a);
     }
 }
