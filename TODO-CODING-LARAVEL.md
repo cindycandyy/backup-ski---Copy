@@ -1468,10 +1468,61 @@ riwayat.
 - Belum dibandingkan: pengelompokan bagian dan induk/sub KPI.
 - Bug importer yang belum diperbaiki: bobot berupa rumus Excel (mis. `=5*3/100`) terbaca 0 (`bacaBobotPersen`).
 
+### Perbaikan: KPI Wajib tidak ikut dihitung di jumlah KPI
+
+- Masalah: halaman KPI TP03195 menulis "dari 20 KPI" padahal daftarnya 13 (7 sisanya KPI Wajib). Dikerjakan Gemini (kode & tes), ditinjau dan diuji di sini.
+- `KpiIndividu::jumlahKpiUtama()` sekarang melewati KPI Wajib; ringkasan di halaman karyawan ikut. Rekap laporan admin ("x/y dinilai") juga dihitung per KPI utama tanpa KPI Wajib dan baris judul (sebelumnya karyawan tidak mungkin berstatus "Sudah"). Header Riwayat persetujuan target dihitung per KPI utama.
+- Dicek: 134 karyawan, hitungan daftar = server = rekap (0 beda); di Chrome TP03195 13/13, TP19417 8/8, TP12242 7/7, rekap admin 0/13, tanpa error JS.
+- Tes: 110 lulus, 4 gagal. 3 gagal lama; 1 baru (`draft tidak terlihat oleh skor maupun atasan`) berasal dari perubahan lain yang dibuat bersamaan (draft capaian ikut dimuat di `KpiScoreCalculator::hitungTotalKaryawan`), **belum diputuskan**.
+
 ### Status akhir hari ini
 
-- Sudah di-commit: sampai `2db85e1` (termasuk hitungan jumlah KPI per KPI utama).
-- Belum di-commit: penghapusan klaim rentang, perbaikan Riwayat Atasan 2, aturan Soft Comp 2 pilihan beda departemen, dan catatan ini. Semuanya sudah dites otomatis (108 lulus, 3 gagal lama) dan dicek di Chrome.
+- Sudah di-commit: sampai `4670aad` (hitungan per KPI utama, penghapusan klaim rentang, perbaikan Riwayat Atasan 2, Soft Comp 2 pilihan beda departemen).
+- Belum di-commit: perbaikan KPI Wajib tidak ikut dihitung (dites dan dicek di Chrome), dan revisi target & realisasi di bawah (8 Desember).
 - Testing dilakukan lewat tunnel sementara ke data asli (debug dimatikan).
 - Data asli `db_pak` sudah diubah hari ini (bobot 6 KPI dan penyamaan isi KPI tahap 1). Perubahan data tidak ikut commit; server lain harus disamakan terpisah.
 - Menunggu keputusan: konfirmasi bobot KPI dan tahap 2 penyamaan Excel (lihat bagian Data di atas); atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).
+
+## Revisi: capaian otomatis dari target & realisasi (8 Desember 2026)
+
+Status: **sudah dikoding, belum di-commit.** Kode ditulis Gemini (`agy`), lalu ditinjau dan dites. Satu aturan (satuan Hari) dibetulkan manual.
+
+### Yang berubah
+
+- Form **Upload Capaian**: karyawan mengisi **Target setahun**, **Satuan**, dan **Realisasi**; persentase muncul otomatis. Dokumen tetap wajib sebagai bukti pendukung.
+- Satuan dan target terisi otomatis dari data KPI (kolom satuan, teks target, nama) dan bisa diganti. Keduanya terkunci setelah ada kuartal yang dikirim.
+- Halaman atasan dan admin menampilkan target dan realisasi di samping persentase.
+- KPI bulanan (saat ini tidak ada di data) tetap mengisi persentase manual.
+
+### Cara hitung
+
+| Satuan / jenis | Yang diisi karyawan | Nilai KPI |
+|---|---|---|
+| %, Poin, Hari, "per ..." | total sampai kuartal itu | kuartal terisi paling akhir |
+| Dokumen, Kali, Kejadian, LHA, Rupiah, dll. | tambahan kuartal itu (dijumlah sistem) | kuartal terisi paling akhir |
+| Data Konsolidasi "Rata-Rata" | realisasi kuartal itu | rata-rata kuartal |
+
+- Persentase = realisasi ÷ target, maksimal 100%.
+- "Makin kecil makin baik" (Minimize): 100% kalau realisasi tidak melebihi target, selebihnya target ÷ realisasi.
+- Target 0 (mis. "Nihil"): realisasi 0 = 100%, selain itu 0%.
+- Contoh: target 4 Dokumen, diisi 0, 2, 0, 2 → 0%, 50%, 50%, 100%.
+- Capaian lama yang hanya berupa persentase tetap dihitung seperti sebelumnya (rata-rata).
+- Rumus uji coba khusus akun Roys sudah dihapus.
+
+### Verifikasi
+
+- Tes otomatis: 117 lulus, 4 gagal. 3 gagal lama; 1 (`draft tidak terlihat oleh skor maupun atasan`) karena perubahan lain yang membuat draft ikut dihitung.
+- Chrome pada salinan data: isian karyawan (Dokumen dan %) serta tampilan atasan benar, tanpa error. **Halaman admin belum dicek di browser.**
+- Tebakan satuan pada 1.602 KPI (tanpa KPI Wajib): 1.535 "%", sisanya Kejadian, Hari, Kali, LHA, Rupiah, dll.
+
+### Data & deploy
+
+- Wajib `php artisan migrate`: kolom `target_angka`, `satuan_realisasi` (kpi_individu) dan `realisasi` (kpi_capaian_kuartal).
+- Di `db_pak` sudah dijalankan, data lama tidak berubah. Backup di Downloads: `backup_db_pak_sebelum_kolom_realisasi_20261208_091329.sql`.
+
+### Perlu dikonfirmasi ke atasan
+
+1. KPI yang harus dijaga tiap kuartal tapi tertulis "Nilai Akhir" di Excel: Q1-Q3 jelek dan Q4 bagus tetap dinilai bagus. Contoh: Plant Availability (target 100%), ketersediaan armada relokasi (95%), ketersediaan layanan dokter perusahaan (90%). Tetap ikut Excel atau dirata-rata?
+2. Target setahun diisi karyawan lalu dicek atasan (yang berjalan sekarang), atau ditetapkan saat KPI di-approve?
+3. Rumus "makin kecil makin baik" di atas sudah sesuai?
+4. Evidence yang masih draft sekarang ikut masuk skor. Memang diinginkan?

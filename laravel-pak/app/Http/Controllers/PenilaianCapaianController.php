@@ -96,6 +96,8 @@ class PenilaianCapaianController extends Controller
                 $capaian = $kpi->capaianKuartal->where('tahun', $periode)->mapWithKeys(fn (KpiCapaianKuartal $c) => [$c->kuartal => [
                     'id' => $c->id,
                     'persentase_capaian' => $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null,
+                    'target_angka' => $c->target_angka !== null ? (float) $c->target_angka : null,
+                    'realisasi' => $c->realisasi !== null ? (float) $c->realisasi : null,
                     'dokumen' => $c->namaFileDokumen(),
                     'klaim_skor' => $c->klaim_skor,
                     'catatan_karyawan' => $c->catatan_karyawan,
@@ -114,7 +116,9 @@ class PenilaianCapaianController extends Controller
                     'induk' => $kpi->induk,
                     'sub' => $kpi->sub,
                     'target' => $kpi->target,
+                    'satuan' => $kpi->satuan_realisasi ?: $kpi->satuan,
                     'bobot' => (float) $kpi->bobot,
+                    'polaritas' => $kpi->polaritas,
                     'kriteria_skor_4' => $kpi->kriteria_skor_4,
                     'kriteria_skor_3' => $kpi->kriteria_skor_3,
                     'kriteria_skor_2' => $kpi->kriteria_skor_2,
@@ -123,6 +127,7 @@ class PenilaianCapaianController extends Controller
                     'capaian' => $capaian,
                     'achievement' => $hasil['achievement'],
                     'kontribusi' => $hasil['kontribusi'],
+                    'gabungan' => $hasil['gabungan'],
                 ];
             });
 

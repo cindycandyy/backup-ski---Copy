@@ -72,4 +72,29 @@ class KpiScoreCalculatorTest extends TestCase
 
         $this->assertSame(50.0, $hasil['achievement'], 'skip 2 kuartal wajib tidak boleh menghasilkan achievement 100%');
     }
+
+    public function test_kpi_dengan_realisasi_non_rata_memakai_nilai_kuartal_terakhir(): void
+    {
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = KpiIndividu::create([
+            'karyawan_id' => $user->nik, 'nama' => 'KPI Realisasi', 'tipe_kpi' => 'Teknis Individu',
+            'satuan' => '%', 'satuan_realisasi' => '%', 'target_angka' => 100,
+            'bobot' => 50, 'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Quarterly',
+            'status' => 'aktif', 'status_approval' => 'aktif', 'periode' => now()->year,
+        ]);
+        foreach (['Q1' => 100, 'Q2' => 20] as $kuartal => $nilai) {
+            KpiCapaianKuartal::create([
+                'kpi_individu_id' => $kpi->id, 'kuartal' => $kuartal, 'tahun' => now()->year,
+                'realisasi' => $nilai, 'persentase_capaian' => $nilai, 'klaim_skor' => 1,
+                'status_penilaian' => 'disetujui', 'skor_final' => 4,
+                'tanggal_upload' => now(), 'diupload_oleh' => $user->nik,
+            ]);
+        }
+
+        $hasil = $this->calculator()->hitungSatuKpi($kpi->fresh('capaianKuartal'), now()->year);
+
+        $this->assertTrue($hasil['nilai_terakhir']);
+        $this->assertSame(20.0, $hasil['achievement']);
+        $this->assertSame(10.0, $hasil['kontribusi']);
+    }
 }

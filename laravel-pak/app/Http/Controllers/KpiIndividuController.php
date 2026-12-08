@@ -51,6 +51,9 @@ class KpiIndividuController extends Controller
             'id' => $c->id,
             'bulan' => $c->bulan,
             'persentase_capaian' => $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null,
+            'target_angka' => $c->target_angka !== null ? (float) $c->target_angka : null,
+            'realisasi' => $c->realisasi !== null ? (float) $c->realisasi : null,
+            'dokumen' => $c->namaFileDokumen(),
             'klaim_skor' => $c->klaim_skor,
             'catatan_karyawan' => $c->catatan_karyawan,
             'status_penilaian' => $c->status_penilaian,
@@ -90,8 +93,8 @@ class KpiIndividuController extends Controller
         $achievementPerId = $hasil['items']->keyBy(fn (array $item) => $item['kpi']->id);
 
         $semuaKpi = KpiIndividu::with([
-            'capaianKuartal.dokumen',
-            'capaianTermasukDraft' => fn ($q) => $q->where('tahun', $periode),
+            'capaianKuartal' => fn ($q) => $q->withoutGlobalScope('terkirim')->where('tahun', $periode)->with('dokumen'),
+            'capaianTermasukDraft' => fn ($q) => $q->where('tahun', $periode)->with('dokumen'),
         ])
             ->untukKaryawanPeriode($nik, $periode)
             ->urutNoUrut()
@@ -133,6 +136,11 @@ class KpiIndividuController extends Controller
                 'sub' => $kpi->sub,
                 'tipe_kpi' => $kpi->tipe_kpi,
                 'target' => $kpi->target,
+                'satuan_realisasi' => $kpi->satuan_realisasi,
+                'satuan_saran' => $kpi->satuanSaran(),
+                'target_saran' => $kpi->targetSaran(),
+                'satuan_terkunci' => $kpi->satuanTerkunci($periode),
+                'data_konsolidasi' => $kpi->data_konsolidasi,
                 'bobot' => (float) $kpi->bobot,
                 'polaritas' => $kpi->polaritas,
                 'tipe_cascade' => $kpi->tipe_cascade,
@@ -147,6 +155,7 @@ class KpiIndividuController extends Controller
                 'capaian' => $hasilKpi['capaian'],
                 'achievement' => $hasilKpi['achievement'],
                 'kontribusi' => $hasilKpi['kontribusi'],
+                'gabungan' => $hasilKpi['gabungan'],
                 'kuartal_wajib' => $kuartalWajib,
                 'kuartal_terkirim' => $kuartalTerkirim,
                 'status_approval' => $kpi->status_approval,
@@ -173,9 +182,11 @@ class KpiIndividuController extends Controller
         }
 
         $periode = (int) $request->query('periode', now()->year);
+        $kpi->load([
+            'capaianKuartal' => fn ($q) => $q->withoutGlobalScope('terkirim')->where('tahun', $periode),
+            'capaianTermasukDraft.dokumen',
+        ]);
         $hasil = $this->calculator->hitungSatuKpi($kpi, $periode);
-
-        $kpi->load('capaianTermasukDraft.dokumen');
 
         $dokumen = $kpi->capaianTermasukDraft
             ->where('tahun', $periode)
@@ -194,6 +205,10 @@ class KpiIndividuController extends Controller
             'capaian' => $hasil['capaian'],
             'achievement' => $hasil['achievement'],
             'kontribusi' => $hasil['kontribusi'],
+            'gabungan' => $hasil['gabungan'],
+            'satuan_saran' => $kpi->satuanSaran(),
+            'target_saran' => $kpi->targetSaran(),
+            'satuan_terkunci' => $kpi->satuanTerkunci($periode),
             'dokumen' => $dokumen,
             'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
             'status_approval' => $kpi->status_approval,
@@ -355,14 +370,22 @@ class KpiIndividuController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Pilih bulan yang sesuai dengan kuartalnya.'], 422);
         }
 
+        if ($kpi->frekuensi === 'Monthly' && (($validated['persentase_capaian'] ?? null) === null || ($validated['klaim_skor'] ?? null) === null)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI bulanan wajib mengisi persentase capaian.'], 422);
+        }
+
         if (! in_array($validated['kuartal'], $this->calculator->kuartalWajib($kpi->frekuensi), true)) {
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI tahunan hanya diisi pada Q4.'], 422);
         }
 
+        $pakaiRealisasi = $kpi->frekuensi !== 'Monthly' && ($validated['realisasi'] ?? null) !== null;
+
         // Dibungkus transaction krn multi-write (capaian + hapus/ganti dokumen) -- kalau
         // upload file kedua gagal di tengah loop, capaian jgn sampai ter-commit dgn dokumen
         // cuma separuh terganti.
-        $capaian = DB::transaction(function () use ($request, $kpi, $validated, $nik) {
+        $capaian = DB::transaction(function () use ($request, $kpi, $validated, $nik, $pakaiRealisasi) {
+            $kpi = KpiIndividu::whereKey($kpi->id)->lockForUpdate()->first();
+
             // dicek di dalam transaksi + lock, supaya tidak bisa menimpa baris yang barusan dikirim
             $existing = $kpi->capaianTermasukDraft()
                 ->where('kuartal', $validated['kuartal'])
@@ -374,6 +397,19 @@ class KpiIndividuController extends Controller
                 return null;
             }
 
+            if ($pakaiRealisasi && ! $kpi->satuanTerkunci()) {
+                $kpi->update(['satuan_realisasi' => trim((string) $validated['satuan_realisasi'])]);
+            }
+
+            $targetAngka = $pakaiRealisasi ? (float) $validated['target_angka'] : null;
+            $realisasi = $pakaiRealisasi ? (float) $validated['realisasi'] : null;
+            $persen = $pakaiRealisasi
+                ? KpiIndividu::hitungPersentaseRealisasi($targetAngka, $realisasi, $kpi->polaritas, $kpi->target)
+                : $validated['persentase_capaian'];
+            $klaimSkor = $pakaiRealisasi
+                ? ($persen !== null ? KpiIndividu::skorDariPersentase($persen) : null)
+                : $validated['klaim_skor'];
+
             // WAJIB tanpa scope: bulan NULL lolos unique index, jadi bisa tercipta baris ganda
             $capaian = KpiCapaianKuartal::withoutGlobalScope('terkirim')->updateOrCreate(
                 [
@@ -383,10 +419,12 @@ class KpiIndividuController extends Controller
                     'bulan' => $validated['bulan'] ?? null,
                 ],
                 [
-                    'persentase_capaian' => $validated['persentase_capaian'],
+                    'target_angka' => $targetAngka,
+                    'realisasi' => $realisasi,
+                    'persentase_capaian' => $persen,
                     'tanggal_upload' => now(),
                     'diupload_oleh' => $nik,
-                    'klaim_skor' => $validated['klaim_skor'],
+                    'klaim_skor' => $klaimSkor,
                     'catatan_karyawan' => $validated['catatan_karyawan'] ?? null,
                     'status_penilaian' => 'draft',
                     'skor_final' => null,
@@ -418,7 +456,10 @@ class KpiIndividuController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Evidence ini sudah dikirim ke atasan dan tidak bisa diubah lagi.'], 422);
         }
 
-        $kpi->load('capaianKuartal.dokumen', 'capaianTermasukDraft');
+        $kpi->refresh()->load([
+            'capaianKuartal' => fn ($q) => $q->withoutGlobalScope('terkirim')->where('tahun', (int) $validated['tahun'])->with('dokumen'),
+            'capaianTermasukDraft',
+        ]);
         $satuKpi = $this->calculator->hitungSatuKpi($kpi, (int) $validated['tahun']);
         $total = $this->calculator->hitungTotalKaryawan($nik, (int) $validated['tahun']);
 
@@ -432,6 +473,7 @@ class KpiIndividuController extends Controller
             'capaian' => $satuKpi['capaian'],
             'achievement' => $satuKpi['achievement'],
             'kontribusi' => $satuKpi['kontribusi'],
+            'gabungan' => $satuKpi['gabungan'],
             'total_bobot' => $total['total_bobot'],
             'total_pencapaian' => $total['total_pencapaian'],
             'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
@@ -442,13 +484,11 @@ class KpiIndividuController extends Controller
     /** Per kuartal yang punya draft: apa yang akan dikirim & KPI mana yang masih kosong. */
     private function ringkasanKirim(string $nik, int $periode): array
     {
-        $kpiList = KpiIndividu::with(['capaianTermasukDraft' => fn ($q) => $q->where('tahun', $periode)])
-            ->untukKaryawanPeriode($nik, $periode)->aktif()->urutNoUrut()->orderBy('id')->get()
-            ->reject(fn (KpiIndividu $k) => $k->sub === 'KPI Wajib');
-        // Baris judul sub-KPI (bobot 0) cuma kepala kartu, tidak perlu evidence.
-        $rapikan = fn (?string $s) => rtrim(trim(preg_replace('/\s+/', ' ', (string) $s)), ': ');
-        $judul = $kpiList->pluck('induk')->filter()->map($rapikan);
-        $kpiList = $kpiList->reject(fn (KpiIndividu $k) => (float) $k->bobot === 0.0 && $judul->contains($rapikan($k->nama)));
+        $kpiList = KpiIndividu::tanpaBarisJudul(
+            KpiIndividu::with(['capaianTermasukDraft' => fn ($q) => $q->where('tahun', $periode)])
+                ->untukKaryawanPeriode($nik, $periode)->aktif()->urutNoUrut()->orderBy('id')->get()
+                ->reject(fn (KpiIndividu $k) => $k->sub === 'KPI Wajib')
+        );
 
         $hasil = [];
         foreach (['Q1', 'Q2', 'Q3', 'Q4'] as $q) {

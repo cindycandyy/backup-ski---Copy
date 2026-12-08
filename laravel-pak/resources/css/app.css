@@ -401,9 +401,6 @@
     .kpi-quarter-labels span {
         @apply flex-1;
     }
-    .kpi-avg-label {
-        @apply text-sm text-slate-700 mb-0.5;
-    }
     .employee-avatar-fallback {
         @apply w-16 h-16 rounded-full bg-teal-600 text-white flex items-center justify-center text-2xl font-bold;
     }

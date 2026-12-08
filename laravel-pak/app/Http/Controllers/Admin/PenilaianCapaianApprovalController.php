@@ -249,8 +249,12 @@ class PenilaianCapaianApprovalController extends Controller
                     'karyawan_nama' => $pegawai->nama ?? '-',
                     'kpi_nama' => $kpi->nama,
                     'target' => $kpi->target,
+                    'target_angka' => $c->target_angka !== null ? (float) $c->target_angka : null,
+                    'satuan' => $kpi->satuan_realisasi ?: $kpi->satuan,
                     'bobot' => (float) $kpi->bobot,
+                    'polaritas' => $kpi->polaritas,
                     'persentase_capaian' => $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null,
+                    'realisasi' => $c->realisasi !== null ? (float) $c->realisasi : null,
                     'dokumen' => $c->namaFileDokumen(),
                     'klaim_skor' => $c->klaim_skor,
                     'catatan_karyawan' => $c->catatan_karyawan,
@@ -259,6 +263,7 @@ class PenilaianCapaianApprovalController extends Controller
                     'capaian' => $hasil['capaian'],
                     'achievement' => $hasil['achievement'],
                     'kontribusi' => $hasil['kontribusi'],
+                    'gabungan' => $hasil['gabungan'],
                     'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
                 ];
             });

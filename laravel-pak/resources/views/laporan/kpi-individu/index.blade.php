@@ -407,6 +407,22 @@ function escapeHtml(text){
     return div.innerHTML;
 }
 
+function formatAngka(n){
+    var x = parseFloat(n);
+    return isNaN(x) ? '-' : x.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+}
+
+function adaPersentase(v){
+    return v !== null && v !== undefined && v !== '' && !isNaN(parseFloat(v));
+}
+
+function infoTargetRealisasi(targetAngka, realisasi, satuan){
+    if(realisasi === null || realisasi === undefined) return '';
+    var s = satuan ? ' ' + escapeHtml(satuan) : '';
+    var t = (targetAngka !== null && targetAngka !== undefined) ? formatAngka(targetAngka) + s : '-';
+    return 'Target: ' + t + ' &middot; Realisasi: ' + formatAngka(realisasi) + s;
+}
+
 /* ---------------- Approval KPI (gate akhir admin) ---------------- */
 
 // Cache data terakhir (grouped per karyawan) -- dipakai bukaTolakApproval utk ambil nama
@@ -441,7 +457,9 @@ function lihatKpiLengkap(id){
             });
             res.capaian.forEach(function(c){
                 var bukti = pakTombolEvidence(c.dokumen);
-                html += baris('Capaian ' + c.kuartal, teks(c.persentase) + '% &middot; ' + (c.status === 'disetujui' ? 'Sudah dinilai' : 'Belum selesai dinilai') +
+                var trInfo = infoTargetRealisasi(c.target_angka, c.realisasi, c.satuan);
+                var teksPersen = adaPersentase(c.persentase) ? escapeHtml(String(c.persentase)) + '%' : 'Tidak ada target';
+                html += baris('Capaian ' + c.kuartal, teksPersen + (trInfo ? ' (' + trInfo + ')' : '') + ' &middot; ' + (c.status === 'disetujui' ? 'Sudah dinilai' : 'Belum selesai dinilai') +
                     ' &middot; Skor ' + (c.skor_final ?? '-') + ' / 4' + (c.catatan_karyawan ? '<br>' + escapeHtml(c.catatan_karyawan) : '') + (c.catatan_atasan_2 ? '<br>Catatan Atasan 2: ' + escapeHtml(c.catatan_atasan_2) : '') + bukti);
             });
             isi.innerHTML = html;
@@ -685,11 +703,14 @@ const tabelApprovalCapaian = pakTabel({
     kosong: 'Tidak ada penilaian KPI yang menunggu persetujuan Anda.',
     baris: function(g){
         var isi = g.item.map(function(c){
+            var trInfo = infoTargetRealisasi(c.target_angka, c.realisasi, c.satuan);
+            var teksPersen = adaPersentase(c.persentase_capaian) ? parseFloat(c.persentase_capaian).toFixed(0)+'%' : 'Tidak ada target';
             return '<tr>' +
                 '<td><div class="font-semibold text-slate-900">'+escapeHtml(c.kpi_nama)+'</div>' +
                     '<div class="mt-2">'+pakTombolEvidence(c.dokumen)+'</div></td>' +
                 '<td>'+c.kuartal+'</td>' +
-                '<td>'+parseFloat(c.persentase_capaian).toFixed(0)+'%</td>' +
+                '<td><div>'+teksPersen+'</div>' +
+                    (trInfo ? '<div class="text-xs text-slate-500 mt-0.5">'+trInfo+'</div>' : '') + '</td>' +
                 '<td class="whitespace-nowrap">'+(c.skor_final ?? '-')+' / 4</td>' +
                 '<td class="text-right"><div class="flex flex-wrap justify-end gap-2">' +
                     '<button type="button" class="btn-secondary '+BTN+'" onclick="expandedCapaian.add('+c.id+'); lihatKpiLengkap('+c.kpi_individu_id+');">Lihat</button>' +
@@ -1043,7 +1064,7 @@ function renderProgressBar(capaian, kuartalWajib){
 }
 
 function renderKeteranganKuartal(k){
-    if(k.frekuensi === 'Yearly'){ return ''; }
+    if(k.frekuensi === 'Yearly' || k.gabungan){ return ''; }
     if(k.jml_kuartal_terisi === undefined || k.jml_kuartal_terisi >= 4){ return ''; }
     return '<div class="text-xs text-slate-500 mt-1">Rata-rata dihitung dari '+k.jml_kuartal_terisi+' dari 4 kuartal yang sudah diisi</div>';
 }
@@ -1063,23 +1084,54 @@ function badgeStatusPenilaian(status){
 
 /* Ringkasan badge status penilaian per kuartal -- skip kuartal yang belum_dinilai
    (belum ada capaian sama sekali) supaya tidak berisik dengan badge abu-abu kosong. */
-function renderBadgePenilaianKuartal(penilaian, kuartalWajib){
+function renderBadgePenilaianKuartal(penilaian, kuartalWajib, satuan){
     if(!penilaian) return '';
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
     var html = '';
+    var rincianRealisasi = [];
     quarters.forEach(function(q){
         var p = penilaian[q];
-        if(!p || p.status_penilaian === 'belum_dinilai') return;
+        if(!p) return;
+        var trInfo = infoTargetRealisasi(p.target_angka, p.realisasi, satuan);
+        if(trInfo){
+            var ket = !adaPersentase(p.persentase_capaian) ? ' (Tidak ada target)' : '';
+            rincianRealisasi.push('<div><strong>'+q+'</strong>: '+trInfo+ket+'</div>');
+        }
+        if(p.status_penilaian === 'belum_dinilai') return;
         html += '<span class="inline-flex items-center gap-1 text-xs">'+q+' '+badgeStatusPenilaian(p.status_penilaian)+'</span>';
     });
-    return html ? '<div class="flex flex-wrap gap-2 mt-2">'+html+'</div>' : '';
+    return (rincianRealisasi.length ? '<div class="text-xs text-slate-500 mt-1.5 space-y-0.5">'+rincianRealisasi.join('')+'</div>' : '') +
+        (html ? '<div class="flex flex-wrap gap-2 mt-2">'+html+'</div>' : '');
 }
 
-function renderAvgLabel(achievement){
-    if(achievement === null || achievement === undefined){
-        return '<div class="kpi-avg-label text-muted">Belum ada capaian yang diunggah.</div>';
+function renderAvgLabel(achievement, gabungan){
+    if(!adaPersentase(achievement)){
+        return '<div class="kpi-avg-label text-muted">'+(gabungan ? 'Capaian akhir: Tidak ada target' : 'Belum ada capaian yang diunggah.')+'</div>';
     }
-    return '<div class="kpi-avg-label">Rata-rata: '+parseFloat(achievement).toFixed(2)+'%</div>';
+    return '<div class="kpi-avg-label">'+(gabungan ? 'Capaian akhir: ' : 'Rata-rata: ')+parseFloat(achievement).toFixed(2)+'%</div>';
+}
+
+function teksRumusGabungan(gabungan, achievement, polaritas){
+    var isMinimize = String(polaritas || '').toLowerCase() === 'minimize';
+    var r = formatAngka(gabungan.realisasi);
+    var t = formatAngka(gabungan.target);
+    if(!adaPersentase(achievement)){
+        return '<strong class="text-slate-700">Achievement</strong> = Tidak ada target (total realisasi '+r+' dari total target '+t+')';
+    }
+    var ach = formatAngka(achievement) + '%';
+    if(isMinimize){
+        if(parseFloat(gabungan.target) === 0){
+            return '<strong class="text-slate-700">Achievement</strong> = sasaran 0 (Minimize), total realisasi = '+r+' = <strong>'+ach+'</strong>';
+        }
+        if(parseFloat(gabungan.realisasi) <= parseFloat(gabungan.target)){
+            return '<strong class="text-slate-700">Achievement</strong> = total realisasi &le; total target = '+r+' &le; '+t+' = <strong>'+ach+'</strong>';
+        }
+        return '<strong class="text-slate-700">Achievement</strong> = total target / total realisasi = '+t+' / '+r+' = <strong>'+ach+'</strong>';
+    }
+    if(parseFloat(gabungan.target) === 0){
+        return '<strong class="text-slate-700">Achievement</strong> = total realisasi '+r+' dari total target 0 = <strong>'+ach+'</strong>';
+    }
+    return '<strong class="text-slate-700">Achievement</strong> = total realisasi / total target = '+r+' / '+t+' = <strong>'+ach+'</strong>';
 }
 
 /**
@@ -1087,27 +1139,39 @@ function renderAvgLabel(achievement){
  * itu muncul, bukan cuma template rumus generik. SINKRONKAN dengan
  * app/Services/KpiScoreCalculator.php (hitungAchievement/hitungKontribusi) kalau formula berubah.
  */
-function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi){
+function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, gabungan, polaritas, penilaian){
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
     var html = '<div class="hidden mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-2" id="rumus-'+idUnik+'">';
 
     var rincian = quarters.map(function(q){
         var v = capaian[q];
-        return v === null || v === undefined ? q+': belum diisi' : q+': '+parseFloat(v).toFixed(2)+'%';
+        if(adaPersentase(v)) return q+': '+parseFloat(v).toFixed(2)+'%';
+        var p = penilaian && penilaian[q];
+        if(p && p.realisasi !== null && p.realisasi !== undefined) return q+': Tidak ada target';
+        return q+': belum diisi';
     }).join(', ');
-    var terisi = quarters.filter(function(q){ return capaian[q] !== null && capaian[q] !== undefined; });
 
-    html += '<div><strong class="text-slate-700">Achievement</strong> = rata-rata kuartal yang sudah diisi<br>';
-    html += rincian+'<br>';
-    if(terisi.length === 0){
-        html += 'Belum ada kuartal terisi -- achievement belum bisa dihitung.</div>';
+    if(gabungan){
+        html += '<div>'+teksRumusGabungan(gabungan, achievement, polaritas)+'<br>'+rincian+'</div>';
+        if(adaPersentase(achievement)){
+            html += '<div><strong class="text-slate-700">Kontribusi ke Total</strong> = (Achievement / 100) &times; Bobot<br>';
+            html += '= ('+parseFloat(achievement).toFixed(2)+' / 100) &times; '+parseFloat(bobot).toFixed(0)+'%<br>';
+            html += '= <strong>'+parseFloat(kontribusi).toFixed(2)+'%</strong></div>';
+        }
     } else {
-        html += '= ('+terisi.map(function(q){ return parseFloat(capaian[q]).toFixed(2)+'%'; }).join(' + ')+') / '+terisi.length+' kuartal terisi<br>';
-        html += '= <strong>'+parseFloat(achievement).toFixed(2)+'%</strong></div>';
+        var terisi = quarters.filter(function(q){ return adaPersentase(capaian[q]); });
+        html += '<div><strong class="text-slate-700">Achievement</strong> = rata-rata kuartal yang sudah diisi<br>';
+        html += rincian+'<br>';
+        if(terisi.length === 0){
+            html += 'Belum ada kuartal terisi -- achievement belum bisa dihitung.</div>';
+        } else {
+            html += '= ('+terisi.map(function(q){ return parseFloat(capaian[q]).toFixed(2)+'%'; }).join(' + ')+') / '+terisi.length+' kuartal terisi<br>';
+            html += '= <strong>'+parseFloat(achievement).toFixed(2)+'%</strong></div>';
 
-        html += '<div><strong class="text-slate-700">Kontribusi ke Total</strong> = (Achievement / 100) &times; Bobot<br>';
-        html += '= ('+parseFloat(achievement).toFixed(2)+' / 100) &times; '+parseFloat(bobot).toFixed(0)+'%<br>';
-        html += '= <strong>'+parseFloat(kontribusi).toFixed(2)+'%</strong></div>';
+            html += '<div><strong class="text-slate-700">Kontribusi ke Total</strong> = (Achievement / 100) &times; Bobot<br>';
+            html += '= ('+parseFloat(achievement).toFixed(2)+' / 100) &times; '+parseFloat(bobot).toFixed(0)+'%<br>';
+            html += '= <strong>'+parseFloat(kontribusi).toFixed(2)+'%</strong></div>';
+        }
     }
 
     html += '</div>';
@@ -1192,11 +1256,11 @@ function renderIsiDetail(items, totalBobot, totalPencapaian){
         html += '</div>';
         html += '<div class="flex gap-1 shrink-0" id="aksi-kpi-'+k.id+'"></div>';
         html += '</div>';
-        html += '<div class="mt-3">'+renderAvgLabel(k.achievement)+renderKeteranganKuartal(k)+renderProgressBar(k.capaian, k.kuartal_wajib)+renderBadgePenilaianKuartal(k.penilaian, k.kuartal_wajib)+'</div>';
+        html += '<div class="mt-3">'+renderAvgLabel(k.achievement, k.gabungan)+renderKeteranganKuartal(k)+renderProgressBar(k.capaian, k.kuartal_wajib)+renderBadgePenilaianKuartal(k.penilaian, k.kuartal_wajib, k.satuan)+'</div>';
         html += '<div class="mt-2 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'kpi-'+k.id+'\');">';
         html += '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-kpi-'+k.id+'">&#9656;</span> Lihat rumus lengkap';
         html += '</div>';
-        html += renderRumusPerhitungan('kpi-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi);
+        html += renderRumusPerhitungan('kpi-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi, k.gabungan, k.polaritas, k.penilaian);
         html += '</div>';
         return html;
     }, function(teks, induk){

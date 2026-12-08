@@ -32,6 +32,9 @@ class KpiScoreCalculator
         );
 
         return [
+            'persentase_capaian' => $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null,
+            'target_angka' => $c->target_angka !== null ? (float) $c->target_angka : null,
+            'realisasi' => $c->realisasi !== null ? (float) $c->realisasi : null,
             'status_penilaian' => $c->status_penilaian,
             'skor_final' => $c->skor_final,
             'status_penilaian_label' => $label['label'],
@@ -140,15 +143,38 @@ class KpiScoreCalculator
     /**
      * Hitung achievement/kontribusi 1 KPI (dipakai setelah upload capaian, tidak perlu query semua KPI).
      *
-     * @return array{kpi: KpiIndividu, capaian: array, achievement: float|null, kontribusi: float}
+     * @return array{kpi: KpiIndividu, capaian: array, achievement: float|null, kontribusi: float, gabungan: array{target: float, realisasi: float}|null}
      */
     public function hitungSatuKpi(KpiIndividu $kpi, int $periode): array
     {
         $capaian = $this->ambilCapaian($kpi, $periode);
-        $achievement = $this->hitungAchievement($capaian, $this->kuartalWajib($kpi->frekuensi));
+        $wajib = $this->kuartalWajib($kpi->frekuensi);
+        $barisRealisasi = ($kpi->frekuensi !== 'Monthly' && ! $kpi->adalahRata())
+            ? $kpi->capaianKuartal->where('tahun', $periode)->filter(fn (KpiCapaianKuartal $c) => $c->realisasi !== null)
+            : collect();
+
+        $gabungan = null;
+        if ($barisRealisasi->isNotEmpty()) {
+            $totalTarget = round((float) $barisRealisasi->sum(fn (KpiCapaianKuartal $c) => (float) ($c->target_angka ?? 0)), 2);
+            $totalRealisasi = round((float) $barisRealisasi->sum(fn (KpiCapaianKuartal $c) => (float) $c->realisasi), 2);
+            $gabungan = [
+                'target' => $totalTarget,
+                'realisasi' => $totalRealisasi,
+            ];
+            $achievement = KpiIndividu::hitungPersentaseRealisasi($totalTarget, $totalRealisasi, $kpi->polaritas, $kpi->target);
+        } else {
+            $achievement = $this->hitungAchievement($capaian, $wajib);
+        }
+
         $kontribusi = $this->hitungKontribusi($achievement, (float) $kpi->bobot);
 
-        return compact('kpi', 'capaian', 'achievement', 'kontribusi');
+        return [
+            'kpi' => $kpi,
+            'capaian' => $capaian,
+            'achievement' => $achievement,
+            'kontribusi' => $kontribusi,
+            'gabungan' => $gabungan,
+        ];
     }
 
     /**
@@ -158,7 +184,9 @@ class KpiScoreCalculator
      */
     public function hitungTotalKaryawan(string $nik, int $periode): array
     {
-        $kpiList = KpiIndividu::with('capaianKuartal')
+        $kpiList = KpiIndividu::with([
+            'capaianKuartal' => fn ($q) => $q->withoutGlobalScope('terkirim')->where('tahun', $periode),
+        ])
             ->untukKaryawanPeriode($nik, $periode)
             ->aktif()
             ->urutNoUrut()
@@ -220,6 +248,12 @@ class KpiScoreCalculator
             ->map(function (string $nik) use ($periode, $pegawaiByNik) {
                 $pegawai = $pegawaiByNik->get($nik);
                 $hasil = $this->hitungTotalKaryawan($nik, $periode);
+                $kpiList = KpiIndividu::tanpaBarisJudul(
+                    $hasil['items']->pluck('kpi')->reject(fn (KpiIndividu $k) => $k->sub === 'KPI Wajib')
+                );
+                $belum = $kpiList->reject(fn (KpiIndividu $k) => $k->capaianKuartal
+                    ->where('tahun', $periode)->contains('status_penilaian', 'disetujui'));
+                $kpiTotal = KpiIndividu::jumlahKpiUtama($kpiList);
 
                 return [
                     'nik' => $nik,
@@ -229,10 +263,9 @@ class KpiScoreCalculator
                     'total_bobot' => $hasil['total_bobot'],
                     'total_pencapaian' => $hasil['total_pencapaian'],
                     'punishment_reward' => $hasil['punishment_reward'],
-                    // "sudah dinilai" = KPI punya minimal 1 capaian yang disetujui final
-                    'kpi_total' => $hasil['items']->count(),
-                    'kpi_dinilai' => $hasil['items']->filter(fn (array $i) => $i['kpi']->capaianKuartal
-                        ->where('tahun', $periode)->contains('status_penilaian', 'disetujui'))->count(),
+                    // Dihitung per KPI utama (tanpa KPI Wajib & baris judul); dinilai jika tiap sub punya capaian disetujui.
+                    'kpi_total' => $kpiTotal,
+                    'kpi_dinilai' => $kpiTotal - KpiIndividu::jumlahKpiUtama($belum),
                 ];
             })
             ->when($departemen, fn (Collection $c) => $c->filter(fn ($r) => $r['departemen'] === $departemen))
@@ -281,6 +314,7 @@ class KpiScoreCalculator
                     'induk' => $r['kpi']->induk,
                     'sub' => $r['kpi']->sub,
                     'target' => $r['kpi']->target,
+                    'satuan' => $r['kpi']->satuan_realisasi ?: $r['kpi']->satuan,
                     'bobot' => (float) $r['kpi']->bobot,
                     'polaritas' => $r['kpi']->polaritas,
                     'tipe_kpi' => $r['kpi']->tipe_kpi,
@@ -288,6 +322,7 @@ class KpiScoreCalculator
                     'capaian' => $r['capaian'],
                     'achievement' => $r['achievement'],
                     'kontribusi' => $r['kontribusi'],
+                    'gabungan' => $r['gabungan'],
                     'kuartal_wajib' => $kuartalWajib,
                     'jml_kuartal_terisi' => $jmlTerisi,
                     'penilaian' => $penilaian,

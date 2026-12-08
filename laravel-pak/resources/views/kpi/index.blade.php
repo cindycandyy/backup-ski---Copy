@@ -143,13 +143,50 @@
                 <label class="form-label">Bulan (boleh pilih lebih dari 1, mis. submit beberapa bulan sekaligus)</label>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="pilihanBulan"></div>
             </div>
-            <div>
+            <div id="blokRealisasiCapaian" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="form-label" for="target_angka_input">Target kuartal ini</label>
+                        <div class="flex items-center gap-2">
+                            <input class="form-input flex-1 min-w-0" id="target_angka_input" type="text" inputmode="decimal" autocomplete="off" placeholder="Misal: 4" oninput="rapikanAngka(this); hitungPreviewRealisasi();">
+                            <span class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 shrink-0" data-satuan-suffix>%</span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1" id="hintTargetAsli"></p>
+                    </div>
+                    <div>
+                        <label class="form-label">Satuan</label>
+                        <div class="relative" id="wadahSatuan" x-data="pakDropdown('satuan_pilihan')" @click.outside="open = false">
+                            <select class="sr-only" id="satuan_pilihan" onchange="pilihSatuan();"></select>
+                            <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                                <span x-text="label"></span>
+                            </button>
+                            <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                                <template x-for="opt in options" :key="opt.value">
+                                    <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                                </template>
+                            </ul>
+                        </div>
+                        <input class="form-input mt-2 hidden" id="satuan_realisasi_input" type="text" maxlength="30" aria-label="Satuan lainnya" placeholder="Ketik satuan" oninput="perbaruiSatuanModal();">
+                    </div>
+                </div>
+                <div>
+                    <label class="form-label" id="labelRealisasiInput" for="realisasi_input">Realisasi kuartal ini</label>
+                    <div class="flex items-center gap-2">
+                        <input class="form-input flex-1 min-w-0" id="realisasi_input" type="text" inputmode="decimal" autocomplete="off" placeholder="Misal: 2" oninput="rapikanAngka(this); hitungPreviewRealisasi();">
+                        <span class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 shrink-0" data-satuan-suffix>%</span>
+                    </div>
+                </div>
+                <div class="rounded-lg bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-sm text-slate-700" id="hasilCapaianOtomatis">
+                    Isi target dan realisasi untuk melihat capaian otomatis.
+                </div>
+            </div>
+            <div id="blokPersentaseManual" class="hidden">
                 <label class="form-label">Persentase Capaian</label>
                 <p class="text-xs text-slate-500 mb-2">Masukkan angka progres pekerjaan Anda sejauh ini (0–100, boleh 2 angka di belakang koma).</p>
                 <input class="form-input" id="persentase_capaian_input" type="number" min="0" max="100" step="0.01" placeholder="Misal: 76.03" oninput="isiPersentaseCapaian(this.value);">
-                <input type="hidden" id="persentase_capaian" name="persentase_capaian" required>
-                <input type="hidden" id="klaim_skor" name="klaim_skor" required>
             </div>
+            <input type="hidden" id="persentase_capaian" name="persentase_capaian">
+            <input type="hidden" id="klaim_skor" name="klaim_skor">
             <div>
                 <label class="form-label">Dokumen Pendukung</label>
                 <input class="form-input" id="dokumen_pendukung" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx" multiple onchange="tambahFileTerpilih(this.files); this.value='';">
@@ -219,11 +256,31 @@ function renderProgressBar(capaian, kuartalWajib){
     return segHtml + labelHtml;
 }
 
-function renderAvgLabel(achievement){
-    if(achievement === null || achievement === undefined){
-        return '<div class="kpi-avg-label text-muted">Belum ada capaian yang Anda unggah.</div>';
+function adaPersentase(v){
+    return v !== null && v !== undefined && v !== '' && !isNaN(parseFloat(v));
+}
+
+function teksRumusGabungan(gabungan, achievement, polaritas){
+    var isMinimize = String(polaritas || '').toLowerCase() === 'minimize';
+    var r = formatAngka(gabungan.realisasi);
+    var t = formatAngka(gabungan.target);
+    if(!adaPersentase(achievement)){
+        return '<strong class="text-slate-700">Achievement</strong> = Tidak ada target (total realisasi '+r+' dari total target '+t+')';
     }
-    return '<div class="kpi-avg-label">Rata-rata: '+parseFloat(achievement).toFixed(2)+'%</div>';
+    var ach = formatAngka(achievement) + '%';
+    if(isMinimize){
+        if(parseFloat(gabungan.target) === 0){
+            return '<strong class="text-slate-700">Achievement</strong> = sasaran 0 (Minimize), total realisasi = '+r+' = <strong>'+ach+'</strong>';
+        }
+        if(parseFloat(gabungan.realisasi) <= parseFloat(gabungan.target)){
+            return '<strong class="text-slate-700">Achievement</strong> = total realisasi &le; total target = '+r+' &le; '+t+' = <strong>'+ach+'</strong>';
+        }
+        return '<strong class="text-slate-700">Achievement</strong> = total target / total realisasi = '+t+' / '+r+' = <strong>'+ach+'</strong>';
+    }
+    if(parseFloat(gabungan.target) === 0){
+        return '<strong class="text-slate-700">Achievement</strong> = total realisasi '+r+' dari total target 0 = <strong>'+ach+'</strong>';
+    }
+    return '<strong class="text-slate-700">Achievement</strong> = total realisasi / total target = '+r+' / '+t+' = <strong>'+ach+'</strong>';
 }
 
 /**
@@ -236,7 +293,7 @@ function renderAvgLabel(achievement){
  * ROIC/WACC, threshold skor 4-1), beda dari rumus Achievement/Kontribusi di bawahnya yang
  * generik utk semua KPI (cuma dari rata-rata capaian kuartal).
  */
-function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, formulaPenilaian){
+function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, formulaPenilaian, gabungan, polaritas, penilaian){
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
     var html = '<div class="hidden mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-2" id="rumus-'+idUnik+'">';
 
@@ -247,22 +304,33 @@ function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievemen
 
     var rincian = quarters.map(function(q){
         var v = capaian[q];
-        return v === null || v === undefined ? q+': belum diisi' : q+': '+parseFloat(v).toFixed(2)+'%';
+        if(adaPersentase(v)) return q+': '+parseFloat(v).toFixed(2)+'%';
+        var p = penilaian && penilaian[q];
+        if(p && p.realisasi !== null && p.realisasi !== undefined) return q+': Tidak ada target';
+        return q+': belum diisi';
     }).join(', ');
-    var terisi = quarters.filter(function(q){ return capaian[q] !== null && capaian[q] !== undefined; });
 
-    html += '<div><strong class="text-slate-700">Achievement</strong> = rata-rata kuartal yang sudah diisi<br>';
-    html += rincian+'<br>';
-    if(terisi.length === 0){
-        html += 'Belum ada kuartal terisi -- achievement belum bisa dihitung.</div>';
+    if(gabungan){
+        html += '<div>'+teksRumusGabungan(gabungan, achievement, polaritas)+'<br>'+rincian+'</div>';
+        if(adaPersentase(achievement)){
+            html += '<div><strong class="text-slate-700">Kontribusi ke Total</strong> = (Achievement / 100) &times; Bobot<br>';
+            html += '= ('+parseFloat(achievement).toFixed(2)+' / 100) &times; '+parseFloat(bobot).toFixed(0)+'%<br>';
+            html += '= <strong>'+parseFloat(kontribusi).toFixed(2)+'%</strong></div>';
+        }
     } else {
-        var jumlah = terisi.reduce(function(sum, q){ return sum + parseFloat(capaian[q]); }, 0);
-        html += '= ('+terisi.map(function(q){ return parseFloat(capaian[q]).toFixed(2)+'%'; }).join(' + ')+') / '+terisi.length+' kuartal terisi<br>';
-        html += '= <strong>'+parseFloat(achievement).toFixed(2)+'%</strong></div>';
+        var terisi = quarters.filter(function(q){ return adaPersentase(capaian[q]); });
+        html += '<div><strong class="text-slate-700">Achievement</strong> = rata-rata kuartal yang sudah diisi<br>';
+        html += rincian+'<br>';
+        if(terisi.length === 0){
+            html += 'Belum ada kuartal terisi -- achievement belum bisa dihitung.</div>';
+        } else {
+            html += '= ('+terisi.map(function(q){ return parseFloat(capaian[q]).toFixed(2)+'%'; }).join(' + ')+') / '+terisi.length+' kuartal terisi<br>';
+            html += '= <strong>'+parseFloat(achievement).toFixed(2)+'%</strong></div>';
 
-        html += '<div><strong class="text-slate-700">Kontribusi ke Total</strong> = (Achievement / 100) &times; Bobot<br>';
-        html += '= ('+parseFloat(achievement).toFixed(2)+' / 100) &times; '+parseFloat(bobot).toFixed(0)+'%<br>';
-        html += '= <strong>'+parseFloat(kontribusi).toFixed(2)+'%</strong></div>';
+            html += '<div><strong class="text-slate-700">Kontribusi ke Total</strong> = (Achievement / 100) &times; Bobot<br>';
+            html += '= ('+parseFloat(achievement).toFixed(2)+' / 100) &times; '+parseFloat(bobot).toFixed(0)+'%<br>';
+            html += '= <strong>'+parseFloat(kontribusi).toFixed(2)+'%</strong></div>';
+        }
     }
 
     html += '</div>';
@@ -311,9 +379,10 @@ function warnaTepiKartu(status){
    yang muncul di antara semua KPI (ditolak > menunggu > disetujui), supaya karyawan
    langsung tahu ada yang butuh tindakan tanpa scroll ke tiap kartu. */
 function renderRingkasanApproval(semuaKpi){
-    // dihitung per KPI utama; status kelompok = status sub yang paling belum beres
+    // dihitung per KPI utama (tanpa KPI Wajib); status kelompok = status sub yang paling belum beres
+    var kpiUtama = semuaKpi.filter(function(k){ return k.sub !== 'KPI Wajib'; });
     var urutan = ['ditolak', 'revisi', 'menunggu_atasan', 'menunggu_atasan_2', 'menunggu_admin', 'draft', 'aktif'];
-    var status = pakKelompokSubKpi(semuaKpi).map(function(g){
+    var status = pakKelompokSubKpi(kpiUtama).map(function(g){
         return urutan.find(function(s){ return g.anak.some(function(k){ return k.status_approval === s; }); });
     });
     var jml = function(){ var s = Array.prototype.slice.call(arguments); return status.filter(function(x){ return s.indexOf(x) !== -1; }).length; };
@@ -321,7 +390,7 @@ function renderRingkasanApproval(semuaKpi){
         [jml('aktif'), 'disetujui final'], [jml('menunggu_atasan_2', 'menunggu_admin'), 'menunggu tahap berikutnya'],
         [jml('menunggu_atasan'), 'menunggu Atasan 1'], [jml('revisi'), 'perlu revisi'], [jml('ditolak'), 'ditolak'],
     ].filter(function(r){ return r[0] > 0; }).map(function(r){ return r[0] + ' ' + r[1]; });
-    document.getElementById('ringkasanApproval').textContent = semuaKpi.length === 0 ? '' :
+    document.getElementById('ringkasanApproval').textContent = kpiUtama.length === 0 ? '' :
         'Sudah di-approve ' + jml('aktif', 'menunggu_atasan_2', 'menunggu_admin') + ' dari ' + status.length + ' KPI (' + rincian.join(', ') + ')';
 }
 
@@ -449,11 +518,11 @@ function renderKartu(k, nomor, anak){
             '</div>' +
             '<div class="flex gap-2 shrink-0" id="aksi-kpi-'+k.id+'"></div>' +
         '</div>' +
-        '<div class="mt-3">'+renderAvgLabel(k.achievement) + renderProgressBar(k.capaian, k.kuartal_wajib)+'</div>' +
+        '<div class="mt-3">' + renderProgressBar(k.capaian, k.kuartal_wajib)+'</div>' +
         '<div class="mt-2 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'kartu-'+k.id+'\');">' +
             '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-kartu-'+k.id+'">&#9656;</span> Lihat rumus lengkap' +
         '</div>' +
-        renderRumusPerhitungan('kartu-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi, k.formula_penilaian);
+        renderRumusPerhitungan('kartu-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi, k.formula_penilaian, k.gabungan, k.polaritas, k.penilaian);
 
     var aksi = kartu.querySelector('#aksi-kpi-'+k.id);
     var kpiAktif = k.status_approval === 'aktif';
@@ -560,7 +629,7 @@ function renderKpiWajib(semuaKpi){
 var kpiPerId = {};
 
 function loadKpiIndividu(){
-    return fetch(ROUTE.data + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
+    return fetch(ROUTE.data + '?periode=' + PERIODE_AKTIF + '&t=' + Date.now(), { headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' } })
         .then(r => r.json())
         .then(res => {
             if(res.pesan === 'berhasil'){
@@ -582,7 +651,7 @@ function loadKpiIndividu(){
 function lihatDetail(id){
     document.getElementById('isiModalDetail').innerHTML = 'Memuat...';
     pakModalOpen('modalDetail');
-    fetch(ROUTE.showBase + '/' + id + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
+    fetch(ROUTE.showBase + '/' + id + '?periode=' + PERIODE_AKTIF + '&t=' + Date.now(), { headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' } })
         .then(r => r.json())
         .then(res => {
             if(res.pesan !== 'berhasil'){
@@ -651,10 +720,10 @@ function lihatDetail(id){
                 '<div class="text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'detail-'+k.id+'\');">' +
                     '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-detail-'+k.id+'">&#9656;</span> Lihat rumus lengkap' +
                 '</div>' +
-                renderRumusPerhitungan('detail-'+k.id, res.capaian, res.kuartal_wajib, k.bobot, res.achievement, res.kontribusi, k.formula_penilaian);
+                renderRumusPerhitungan('detail-'+k.id, res.capaian, res.kuartal_wajib, k.bobot, res.achievement, res.kontribusi, k.formula_penilaian, res.gabungan, k.polaritas, res.penilaian);
 
             var progress =
-                baris('Progress Q1-Q4', renderAvgLabel(res.achievement)+renderProgressBar(res.capaian, res.kuartal_wajib)+pemicuRumus) +
+                baris('Progress Q1-Q4', renderProgressBar(res.capaian, res.kuartal_wajib)+pemicuRumus) +
                 baris('Kontribusi ke Total', parseFloat(res.kontribusi).toFixed(2)+'%') +
                 baris('Status Penilaian per Kuartal', statusKuartalHtml) +
                 baris('Dokumen Pendukung', dokumenHtml);
@@ -695,7 +764,7 @@ function bukaIsiKpi(k){
     isiFormKpi(null);
     if(k){
         // detail lengkap diambil terpisah -- data daftar tidak membawa semua kolom
-        fetch(ROUTE.showBase + '/' + k.id + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
+        fetch(ROUTE.showBase + '/' + k.id + '?periode=' + PERIODE_AKTIF + '&t=' + Date.now(), { headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' } })
             .then(r => r.json())
             .then(res => {
                 if(res.pesan === 'berhasil'){ isiFormKpi(res.kpi); }
@@ -753,6 +822,171 @@ function isiPersentaseCapaian(nilai){
     pengingat.classList.toggle('hidden', persen >= 40);
 }
 
+const OPSI_SATUAN_DEFAULT = ['%', 'Dokumen', 'Laporan', 'Kali', 'Kejadian', 'LHA', 'Poin', 'Hari', 'Jam', 'Bulan', 'Rupiah', 'Orang', 'Unit', 'Ton'];
+const URUTAN_KUARTAL = ['Q1', 'Q2', 'Q3', 'Q4'];
+
+function formatAngka(n){
+    var x = parseFloat(n);
+    return isNaN(x) ? '0' : x.toLocaleString('id-ID', { maximumFractionDigits: 2 });
+}
+
+// Input target/realisasi: satuan Rupiah diberi titik ribuan otomatis (koma = desimal).
+function satuanRupiah(){
+    return /rupiah|\brp\b/i.test(document.getElementById('satuan_realisasi_input').value);
+}
+
+function titikRibuan(teks){
+    var bagian = String(teks).replace(/[^\d,]/g, '').split(',');
+    var bulat = bagian[0].replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return bagian.length > 1 ? bulat + ',' + bagian[1].slice(0, 2) : bulat;
+}
+
+function rapikanAngka(input){
+    input.dataset.rupiah = satuanRupiah() ? '1' : '';
+    if(input.dataset.rupiah){ input.value = titikRibuan(input.value); }
+}
+
+/** Isi input sebagai angka murni ("1250000.5"); '' kalau kosong. */
+function nilaiAngka(id){
+    var input = document.getElementById(id);
+    var v = input.value.trim();
+    if(input.dataset.rupiah){ v = v.replace(/\./g, ''); }
+    return v.replace(',', '.');
+}
+
+function setAngka(id, nilai){
+    var input = document.getElementById(id);
+    var kosong = nilai === '' || nilai === null || nilai === undefined || isNaN(Number(nilai));
+    var teks = kosong ? '' : String(Math.round(Number(nilai) * 100) / 100);
+    input.dataset.rupiah = satuanRupiah() ? '1' : '';
+    input.value = input.dataset.rupiah ? titikRibuan(teks.replace('.', ',')) : teks;
+}
+
+function adalahRataJs(kpi){
+    return !!kpi && String(kpi.data_konsolidasi || '').toLowerCase().indexOf('rata') !== -1;
+}
+
+function nolAdalahTujuanJs(polaritas, targetTeks){
+    return String(polaritas || '').toLowerCase() === 'minimize'
+        || /^(nihil|nol)\b/i.test(String(targetTeks || '').trim());
+}
+
+/** SINKRONKAN dengan KpiIndividu::hitungPersentaseRealisasi() di PHP. */
+function hitungPersentaseRealisasiJs(target, realisasi, polaritas, targetTeks){
+    var persen;
+    if(target === 0){
+        if(nolAdalahTujuanJs(polaritas, targetTeks)){
+            return realisasi === 0 ? 100 : 0;
+        }
+        return realisasi > 0 ? 100 : null;
+    } else if(String(polaritas || '').toLowerCase() === 'minimize'){
+        persen = realisasi <= target ? 100 : (target / realisasi * 100);
+    } else {
+        persen = Math.min(100, (realisasi / target) * 100);
+    }
+    return Math.round(Math.max(0, Math.min(100, persen)) * 100) / 100;
+}
+
+const SATUAN_LAINNYA = '__lainnya';
+
+/** Isi pilihan satuan; satuan di luar daftar ditambahkan supaya tetap bisa dipilih. */
+function isiPilihanSatuan(saran){
+    var daftar = OPSI_SATUAN_DEFAULT.slice();
+    if(daftar.indexOf(saran) === -1){ daftar.unshift(saran); }
+    var select = document.getElementById('satuan_pilihan');
+    select.innerHTML = '';
+    daftar.forEach(function(s){ select.add(new Option(s, s)); });
+    select.add(new Option('Lainnya (ketik sendiri)', SATUAN_LAINNYA));
+    select.value = saran;
+    pakDropdownSync('satuan_pilihan');
+    var input = document.getElementById('satuan_realisasi_input');
+    input.value = saran;
+    input.classList.add('hidden');
+}
+
+function pilihSatuan(){
+    var pilihan = document.getElementById('satuan_pilihan').value;
+    var input = document.getElementById('satuan_realisasi_input');
+    var lainnya = pilihan === SATUAN_LAINNYA;
+    input.value = lainnya ? '' : pilihan;
+    input.classList.toggle('hidden', !lainnya);
+    if(lainnya){ input.focus(); }
+    perbaruiSatuanModal();
+}
+
+function perbaruiSatuanModal(){
+    var satuan = document.getElementById('satuan_realisasi_input').value.trim();
+    document.querySelectorAll('[data-satuan-suffix]').forEach(function(el){
+        el.textContent = satuan || '-';
+    });
+    ['target_angka_input', 'realisasi_input'].forEach(function(id){ setAngka(id, nilaiAngka(id)); }); // format ikut satuan
+    hitungPreviewRealisasi();
+}
+
+function hitungPreviewRealisasi(){
+    var kpiId = document.getElementById('upload_kpi_id').value;
+    var info = kpiPerId[kpiId];
+    var targetRaw = nilaiAngka('target_angka_input');
+    var realisasiRaw = nilaiAngka('realisasi_input');
+    var satuan = document.getElementById('satuan_realisasi_input').value.trim();
+    var kuartal = document.getElementById('upload_kuartal').value;
+    var kotak = document.getElementById('hasilCapaianOtomatis');
+    var pengingat = document.getElementById('pengingatCapaianRendah');
+
+    var target = parseFloat(targetRaw);
+    var realisasi = parseFloat(realisasiRaw);
+    if(targetRaw === '' || realisasiRaw === '' || isNaN(target) || target < 0 || isNaN(realisasi) || realisasi < 0){
+        kotak.innerHTML = '<span class="text-slate-500">Isi target dan realisasi untuk melihat capaian otomatis.</span>';
+        document.getElementById('persentase_capaian').value = '';
+        document.getElementById('klaim_skor').value = '';
+        pengingat.classList.add('hidden');
+        return;
+    }
+
+    var polaritas = info && info.polaritas;
+    var targetTeks = info && info.target;
+    var persenKuartal = hitungPersentaseRealisasiJs(target, realisasi, polaritas, targetTeks);
+    var satuanTeks = satuan ? ' ' + escapeHtml(satuan) : '';
+
+    var baris1 = persenKuartal === null
+        ? '<div>Capaian ' + escapeHtml(kuartal) + ': <strong class="text-slate-700">tidak ada target</strong></div>'
+        : '<div>Capaian ' + escapeHtml(kuartal) + ': <strong class="text-slate-900">' + formatAngka(persenKuartal) + '%</strong> (' + formatAngka(realisasi) + ' dari ' + formatAngka(target) + satuanTeks + ')</div>';
+
+    var baris2 = '';
+    if(!adalahRataJs(info) && info && info.penilaian){
+        var adaKuartalLain = false;
+        var totalTarget = target;
+        var totalRealisasi = realisasi;
+        URUTAN_KUARTAL.forEach(function(q){
+            if(q === kuartal) return;
+            var p = info.penilaian[q];
+            if(p && p.realisasi !== null && p.realisasi !== undefined){
+                adaKuartalLain = true;
+                totalTarget += parseFloat(p.target_angka || 0);
+                totalRealisasi += parseFloat(p.realisasi);
+            }
+        });
+        if(adaKuartalLain){
+            var persenGabungan = hitungPersentaseRealisasiJs(totalTarget, totalRealisasi, polaritas, targetTeks);
+            baris2 = persenGabungan === null
+                ? '<div>Gabungan semua kuartal: <strong class="text-slate-700">tidak ada target</strong></div>'
+                : '<div>Gabungan semua kuartal: <strong class="text-slate-900">' + formatAngka(persenGabungan) + '%</strong> (' + formatAngka(totalRealisasi) + ' dari ' + formatAngka(totalTarget) + satuanTeks + ')</div>';
+        }
+    }
+
+    kotak.innerHTML = baris1 + baris2;
+
+    if(persenKuartal === null){
+        document.getElementById('persentase_capaian').value = '';
+        document.getElementById('klaim_skor').value = '';
+        pengingat.classList.add('hidden');
+    } else {
+        document.getElementById('persentase_capaian').value = persenKuartal;
+        document.getElementById('klaim_skor').value = bucketDariPersentase(persenKuartal);
+        pengingat.classList.toggle('hidden', persenKuartal >= 40);
+    }
+}
+
 // Keranjang file evidence -- diisi tiap kali user buka dialog "Choose Files" (bisa berkali-kali,
 // satu file per klik atau beberapa sekaligus via Ctrl+klik), TIDAK saling mengganti spt <input type=file>
 // polos. Reset ke [] cuma saat modal upload dibuka ulang (lihat bukaUploadCapaian()).
@@ -800,6 +1034,31 @@ function renderPilihanBulan(){
     });
 }
 
+/** Muat target/realisasi tersimpan untuk kuartal yang sedang dipilih, atau prefill/kosong jika belum ada. */
+function isiIsianKuartalModal(){
+    var kpiId = document.getElementById('upload_kpi_id').value;
+    var info = kpiPerId[kpiId];
+    if(!info) return;
+    var kuartal = document.getElementById('upload_kuartal').value;
+    var p = info.penilaian && info.penilaian[kuartal];
+    var adaTersimpan = p && ((p.realisasi !== null && p.realisasi !== undefined) || (p.target_angka !== null && p.target_angka !== undefined));
+
+    if(adaTersimpan){
+        setAngka('target_angka_input', p.target_angka);
+        setAngka('realisasi_input', p.realisasi);
+    } else {
+        setAngka('target_angka_input', info.target_saran);
+        setAngka('realisasi_input', '');
+    }
+    document.getElementById('catatan_karyawan').value = (p && p.catatan_karyawan) ? p.catatan_karyawan : '';
+    document.getElementById('catatanRevisi').textContent = (p && p.catatan_pengembalian) ? ('Catatan atasan: ' + p.catatan_pengembalian) : '';
+    var files = p && p.dokumen ? p.dokumen : [];
+    document.getElementById('fileLama').innerHTML = files.length
+        ? '<div class="text-xs text-slate-500 mb-1">File sebelumnya (tetap dipakai kalau tidak upload yang baru):</div>' + pakTombolEvidence(files)
+        : '';
+    hitungPreviewRealisasi();
+}
+
 /**
  * kuartalEdit/bulanEdit diisi hanya saat dibuka dari tombol "Edit" riwayat (lihatDetail())
  * -- pre-fill form dgn capaian yang sudah ada supaya karyawan lihat isian lamanya, bukan
@@ -830,34 +1089,65 @@ function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
     document.getElementById('klaim_skor').value = '';
     document.getElementById('persentase_capaian').value = '';
     document.getElementById('persentase_capaian_input').value = '';
+    document.getElementById('realisasi_input').value = '';
+    document.getElementById('realisasi_input').dataset.rupiah = '';
     document.getElementById('catatan_karyawan').value = '';
     document.getElementById('pengingatCapaianRendah').classList.add('hidden');
 
+    var isMonthly = frekuensi === 'Monthly';
     var wadahBulan = document.getElementById('wadahPilihanBulan');
-    if(frekuensi === 'Monthly'){
+    var blokManual = document.getElementById('blokPersentaseManual');
+    var blokRealisasi = document.getElementById('blokRealisasiCapaian');
+
+    if(isMonthly){
         wadahBulan.classList.remove('hidden');
+        blokManual.classList.remove('hidden');
+        blokRealisasi.classList.add('hidden');
         renderPilihanBulan();
         if(bulanEdit){
             var chk = document.querySelector('.chk-bulan[value="'+bulanEdit+'"]');
             if(chk) chk.checked = true;
         }
+        if(kuartalEdit){
+            muatCapaianUntukEdit(kpiId, kuartalEdit, bulanEdit);
+        }
     } else {
         wadahBulan.classList.add('hidden');
-    }
+        blokManual.classList.add('hidden');
+        blokRealisasi.classList.remove('hidden');
 
-    if(kuartalEdit){
-        muatCapaianUntukEdit(kpiId, kuartalEdit, bulanEdit);
+        var satuanTerkunci = !!info.satuan_terkunci;
+        isiPilihanSatuan(info.satuan_saran || '%');
+        document.getElementById('wadahSatuan').classList.toggle('pointer-events-none', satuanTerkunci);
+        document.querySelector('#wadahSatuan button').disabled = satuanTerkunci;
+        document.querySelector('#wadahSatuan button').classList.toggle('bg-slate-100', satuanTerkunci);
+
+        document.getElementById('hintTargetAsli').textContent = 'Target di KPI: ' + (info.target || 'Belum diatur');
+        perbaruiSatuanModal();
+        isiIsianKuartalModal();
+
+        if(kuartalEdit){
+            muatCapaianUntukEdit(kpiId, kuartalEdit, bulanEdit);
+        }
     }
 
     pakModalOpen('modalUploadCapaian');
 }
 
-/** Isi ulang persentase & catatan dari capaian yang sudah tersimpan, saat form dibuka via "Edit". */
+/** Isi ulang realisasi/persentase & catatan dari capaian yang sudah tersimpan, saat form dibuka via "Edit". */
 function muatCapaianUntukEdit(kpiId, kuartal, bulan){
     fetch(ROUTE.showBase + '/' + kpiId + '?periode=' + PERIODE_AKTIF, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
             if(res.pesan !== 'berhasil') return;
+            if(kpiPerId[kpiId]){
+                kpiPerId[kpiId].penilaian = res.penilaian || {};
+            }
+            var isMonthly = document.getElementById('upload_kpi_id').dataset.frekuensi === 'Monthly';
+            if(!isMonthly){
+                isiIsianKuartalModal();
+                return;
+            }
             var kunci = bulan ? (kuartal+'-'+bulan) : kuartal;
             var p = res.penilaian && res.penilaian[kunci];
             if(!p) return;
@@ -881,13 +1171,20 @@ function muatCapaianUntukEdit(kpiId, kuartal, bulan){
 /** Kirim 1 request upload ke server -- dipanggil sekali (non-Monthly) atau berkali-kali berurutan per bulan yang dicentang (Monthly). */
 function kirimSatuCapaian(bulan){
     return new Promise(function(resolve, reject){
+        var isMonthly = document.getElementById('upload_kpi_id').dataset.frekuensi === 'Monthly';
         var formData = new FormData();
         formData.append('kpi_individu_id', document.getElementById('upload_kpi_id').value);
         formData.append('kuartal', document.getElementById('upload_kuartal').value);
         if(bulan){ formData.append('bulan', bulan); }
         formData.append('tahun', PERIODE_AKTIF);
-        formData.append('persentase_capaian', document.getElementById('persentase_capaian').value);
-        formData.append('klaim_skor', document.getElementById('klaim_skor').value);
+        if(isMonthly){
+            formData.append('persentase_capaian', document.getElementById('persentase_capaian').value);
+            formData.append('klaim_skor', document.getElementById('klaim_skor').value);
+        } else {
+            formData.append('target_angka', nilaiAngka('target_angka_input'));
+            formData.append('satuan_realisasi', document.getElementById('satuan_realisasi_input').value.trim());
+            formData.append('realisasi', nilaiAngka('realisasi_input'));
+        }
         formData.append('catatan_karyawan', document.getElementById('catatan_karyawan').value);
         fileTerpilih.forEach(function(file){
             formData.append('dokumen_pendukung[]', file);
@@ -915,9 +1212,28 @@ function kirimSatuCapaian(bulan){
 
 function uploadCapaian(btnEl){
     kosongkanPesan('pesanUploadCapaian');
-    if(!document.getElementById('klaim_skor').value){
-        tampilkanError('pesanUploadCapaian', 'Isi Persentase Capaian dulu, ya.');
-        return;
+    var isMonthly = document.getElementById('upload_kpi_id').dataset.frekuensi === 'Monthly';
+    if(isMonthly){
+        if(!document.getElementById('klaim_skor').value){
+            tampilkanError('pesanUploadCapaian', 'Isi Persentase Capaian dulu, ya.');
+            return;
+        }
+    } else {
+        var targetVal = nilaiAngka('target_angka_input');
+        var satuanVal = document.getElementById('satuan_realisasi_input').value.trim();
+        var realisasiVal = nilaiAngka('realisasi_input');
+        if(targetVal === '' || isNaN(parseFloat(targetVal)) || parseFloat(targetVal) < 0){
+            tampilkanError('pesanUploadCapaian', 'Isi Target kuartal ini dulu, ya.');
+            return;
+        }
+        if(!satuanVal){
+            tampilkanError('pesanUploadCapaian', 'Isi Satuan dulu, ya.');
+            return;
+        }
+        if(realisasiVal === '' || isNaN(parseFloat(realisasiVal)) || parseFloat(realisasiVal) < 0){
+            tampilkanError('pesanUploadCapaian', 'Isi Realisasi dulu, ya.');
+            return;
+        }
     }
     if(fileTerpilih.length === 0 && !document.getElementById('fileLama').innerHTML){
         tampilkanError('pesanUploadCapaian', 'Upload minimal 1 dokumen pendukung dulu, ya.');
@@ -928,7 +1244,6 @@ function uploadCapaian(btnEl){
         return;
     }
 
-    var isMonthly = document.getElementById('upload_kpi_id').dataset.frekuensi === 'Monthly';
     var bulanTerpilih = isMonthly
         ? Array.from(document.querySelectorAll('.chk-bulan:checked')).map(function(c){ return c.value; })
         : [null];
@@ -1006,6 +1321,8 @@ document.addEventListener('DOMContentLoaded', function(){
     document.getElementById('upload_kuartal').addEventListener('change', function(){
         if(document.getElementById('upload_kpi_id').dataset.frekuensi === 'Monthly'){
             renderPilihanBulan();
+        } else {
+            isiIsianKuartalModal();
         }
     });
 });

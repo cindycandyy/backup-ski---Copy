@@ -36,11 +36,14 @@ class UploadCapaianKuartalRequest extends FormRequest
             'kuartal' => ['required', 'in:Q1,Q2,Q3,Q4'],
             'bulan' => ['nullable', 'integer', 'min:1', 'max:12'],
             'tahun' => ['required', 'digits:4'],
-            'persentase_capaian' => ['required', 'numeric', 'min:0', 'max:100'],
+            'realisasi' => ['nullable', 'numeric', 'min:0'],
+            'target_angka' => ['nullable', 'required_with:realisasi', 'numeric', 'min:0'],
+            'satuan_realisasi' => ['nullable', 'required_with:realisasi', 'string', 'max:30'],
+            'persentase_capaian' => ['nullable', 'required_without:realisasi', 'numeric', 'min:0', 'max:100'],
             // saat revisi/ubah draft, file lama tetap dipakai kalau tidak upload yang baru
             'dokumen_pendukung' => [$this->punyaDokumenLama() ? 'nullable' : 'required', 'array', 'min:1', 'max:10'],
             'dokumen_pendukung.*' => ['file', 'mimes:pdf,doc,docx,jpg,jpeg,png,xls,xlsx', 'max:5120'],
-            'klaim_skor' => ['required', 'integer', 'min:1', 'max:4'],
+            'klaim_skor' => ['nullable', 'required_without:realisasi', 'integer', 'min:1', 'max:4'],
             'catatan_karyawan' => ['nullable', 'string', 'max:1000'],
         ];
     }

@@ -20,6 +20,8 @@ class KpiCapaianKuartal extends Model
         'bulan',
         'tahun',
         'persentase_capaian',
+        'target_angka',
+        'realisasi',
         'dokumen_pendukung',
         'tanggal_upload',
         'diupload_oleh',
@@ -36,6 +38,8 @@ class KpiCapaianKuartal extends Model
 
     protected $casts = [
         'persentase_capaian' => 'decimal:2',
+        'target_angka' => 'decimal:2',
+        'realisasi' => 'decimal:2',
         'tahun' => 'integer',
         'bulan' => 'integer',
         'tanggal_upload' => 'datetime',
