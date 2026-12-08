@@ -153,11 +153,11 @@ class KpiIndividu extends Model
         return stripos((string) $this->data_konsolidasi, 'rata') !== false;
     }
 
-    /** Apakah target 0 berarti "nol adalah sasaran" (Minimize atau teks target diawali Nihil/Nol). */
+    /** Apakah target 0 berarti "nol adalah sasaran" (Minimize atau teks target diawali Nihil/Nol/Zero). */
     public static function nolAdalahTujuan(?string $polaritas, ?string $targetTeks = null): bool
     {
         return strcasecmp((string) $polaritas, 'Minimize') === 0
-            || (bool) preg_match('/^(nihil|nol)\b/i', trim((string) $targetTeks));
+            || (bool) preg_match('/^(nihil|nol|zero)\b/i', trim((string) $targetTeks));
     }
 
     /** Konversi target + realisasi ke persentase capaian (Maximize boleh lebih dari 100, dibulatkan 2 desimal; null jika tidak ada target terencana & realisasi 0). */

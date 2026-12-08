@@ -868,7 +868,7 @@ function adalahRataJs(kpi){
 
 function nolAdalahTujuanJs(polaritas, targetTeks){
     return String(polaritas || '').toLowerCase() === 'minimize'
-        || /^(nihil|nol)\b/i.test(String(targetTeks || '').trim());
+        || /^(nihil|nol|zero)\b/i.test(String(targetTeks || '').trim());
 }
 
 /** SINKRONKAN dengan KpiIndividu::hitungPersentaseRealisasi() di PHP. */

@@ -1477,15 +1477,14 @@ riwayat.
 
 ### Status akhir hari ini
 
-- Sudah di-commit: sampai `78c8a39` (termasuk perbaikan KPI Wajib tidak ikut dihitung dan sebagian besar revisi target & realisasi).
-- Belum di-commit: sisa revisi target & realisasi, lihat bagian 8 Desember di bawah.
+- Sudah di-commit: sampai `f39042c` (termasuk revisi target & realisasi, lihat bagian 8 Desember di bawah).
 - Testing dilakukan lewat tunnel sementara ke data asli (debug dimatikan).
 - Data asli `db_pak` sudah diubah hari ini (bobot 6 KPI dan penyamaan isi KPI tahap 1). Perubahan data tidak ikut commit; server lain harus disamakan terpisah.
 - Menunggu keputusan: konfirmasi bobot KPI dan tahap 2 penyamaan Excel (lihat bagian Data di atas); atasan untuk 5 orang tanpa atasan; atasan 2 staf SPI (file 30 November: Sigit Pribadi, `crosscheck-atasan.xlsx`: Widodo Heru Sulistyo).
 
 ## Revisi: capaian otomatis dari target & realisasi (8 Desember 2026)
 
-Bagian besarnya sudah masuk commit `78c8a39`. **Belum di-commit:** target tidak lagi terisi otomatis, persentase boleh lebih dari 100%, dan 2 file tes (versi di `78c8a39` masih lama dan gagal).
+Sudah di-commit: `78c8a39` dan `f39042c`.
 
 ### Form Upload Capaian
 
@@ -1509,7 +1508,7 @@ Bagian besarnya sudah masuk commit `78c8a39`. **Belum di-commit:** target tidak 
 - Boleh **lebih dari 100%** (mis. 100 dari 50 = 200%); batas teknis 999,99%. Panjang bar tetap berhenti di penuh.
 - Warna bar: merah < 40%, kuning < 80%, hijau 80% ke atas.
 - "Makin kecil makin baik" (Minimize): maksimal 100%; kalau realisasi melebihi target = target ÷ realisasi.
-- Target 0: untuk Minimize atau target "Nihil", realisasi 0 = 100% dan selain itu 0%. Untuk yang lain, "tidak ada target" (realisasi di atas 0 = 100%).
+- Target 0: untuk Minimize atau target "Nihil"/"Nol"/"Zero", realisasi 0 = 100% dan selain itu 0%. Untuk yang lain, "tidak ada target" (realisasi di atas 0 = 100%).
 - KPI dengan Data Konsolidasi "Rata-Rata": tetap rata-rata kuartal.
 - Capaian lama yang hanya berupa persentase dan KPI bulanan: tidak berubah.
 - Rumus uji coba khusus akun Roys sudah dihapus.
@@ -1519,6 +1518,12 @@ Bagian besarnya sudah masuk commit `78c8a39`. **Belum di-commit:** target tidak 
 - Kode ditulis lewat `agy` (Gemini untuk server, Claude untuk tampilan), ditinjau dan dibetulkan manual; tes ditulis manual.
 - Tes otomatis: 116 lulus, 4 gagal. 3 gagal lama; 1 (`draft tidak terlihat oleh skor maupun atasan`) karena perubahan lain yang membuat draft ikut dihitung.
 - Chrome pada salinan data: isian karyawan, rumus lengkap, dan tampilan atasan benar, tanpa error. **Halaman admin belum dicek di browser.**
+
+### Video demo untuk atasan
+
+- `demo-kpi-target-realisasi-ton.mp4` (±1 menit) dan gambar hasil akhirnya `demo-kpi-target-realisasi-ton.png`, di folder Downloads (tidak ikut repo).
+- Data simulasi pada salinan database: KPI "Volume Produksi (CONTOH)", akun Roys. Data asli tidak berubah.
+- Skenario: Q1 80/100 = 125%, Q2 50/20 = 40%, Q3 40/60 = 150%, Q4 60/15 = 25%; nilai KPI akhir 195/230 = 84,78% (hijau). Kelebihan Q1 dan Q3 menutupi kekurangan Q2 dan Q4, bahan untuk pertanyaan nomor 1 di bawah.
 
 ### Data & deploy
 
@@ -1533,3 +1538,34 @@ Bagian besarnya sudah masuk commit `78c8a39`. **Belum di-commit:** target tidak 
 3. Kuartal yang belum diisi tidak ikut dihitung (dulu dihitung 0). Di akhir tahun, perlu mengurangi nilai?
 4. Target per kuartal diisi karyawan sendiri; atasan harus mengecek angka targetnya, bukan hanya realisasi.
 5. Evidence yang masih draft sekarang ikut masuk skor. Memang diinginkan?
+
+## Revisi Soft Comp: 3 pilihan, maksimal 2 per departemen (8 Desember 2026)
+
+Status: sudah dikoding, **belum di-commit**. Menggantikan aturan "2 pilihan beda departemen" (7 Desember), yang ternyata salah tangkap.
+
+### Aturan
+
+- **5 wajib** dari departemen sendiri (tidak berubah) + **3 pilihan** dari departemen lain dalam direktorat yang sama.
+- **Maksimal 2 orang dari departemen yang sama.** Boleh 2 + 1 atau 1 + 1 + 1; 3 dari satu departemen ditolak.
+- Kalau di direktorat itu sudah tidak ada calon dari departemen lain, sisanya boleh dari departemen yang sama, supaya jatah tetap bisa dipenuhi.
+- Unit pimpinan ("Direktorat Keuangan", "Direktorat Operasi") dihitung sebagai departemen tersendiri.
+- Pilihan yang sudah ada tetap dipakai (mis. Roys sudah 2, tinggal 1).
+
+### Pengerjaan & verifikasi
+
+- Logika (`PilihanPenilaiSoftComp`) ditulis lewat `agy` (Claude); teks petunjuk di halaman dan tes dikerjakan manual.
+- Tes otomatis: 117 lulus, 4 gagal (kegagalan yang sama dengan sebelumnya).
+- Chrome pada salinan data, tanpa error: Roys (Dir. Keuangan) 2 Rantai Pasok diterima, ke-3 dari Rantai Pasok ditolak, 1 Adm. Keuangan diterima; karyawan Produksi (Dir. Operasi) 3 unit berbeda diterima.
+- Tidak ada perubahan database; tidak perlu migrasi.
+
+## Tindak lanjut target & realisasi (8 Desember 2026)
+
+- Contoh ton (bar per kuartal, nilai KPI gabungan, boleh lebih dari 100%) **sudah disetujui atasan**.
+- Rumusnya sama untuk semua satuan; satuan hanya label di belakang angka.
+- Diperbaiki: target berbunyi "Zero ..." (mis. Zero Temuan Major) berpolaritas Maximize sebelumnya dinilai 100% walau ada temuan. Sekarang 0%. Belum ada isian yang terdampak. Tes: 117 lulus, 4 gagal lama. **Belum di-commit.**
+
+### Belum diputuskan: KPI tenggat waktu tertulis Maximize
+
+- Contoh: Ketepatan waktu pelaporan hasil stock opname, target maksimal H+3. Realisasi 6 hari (telat) sekarang dinilai **200%**, seharusnya sekitar 50%.
+- Yang paling jelas terdampak: KPI bersatuan Hari/Waktu (sekitar 13 isian, kebanyakan SPI). KPI lain dengan target tenggat tapi satuan % perlu dicek terpisah.
+- Usul: ubah polaritasnya menjadi Minimize (data KPI dari HR, belum diubah; backup dulu sebelum mengubah).

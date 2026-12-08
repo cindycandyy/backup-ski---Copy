@@ -9,12 +9,14 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * 2 pilihan lintas departemen (1 direktorat), masing-masing dari departemen berbeda. "Pilihan" = penilai lintas departemen yang bukan
+ * 3 pilihan lintas departemen (1 direktorat), maksimal 2 orang dari departemen yang sama. "Pilihan" = penilai lintas departemen yang bukan
  * atasan langsung dari pegawai yang dinilai pada periode tersebut, termasuk yang ditambah admin.
  */
 class PilihanPenilaiSoftComp
 {
-    public const JATAH = 2;
+    public const JATAH = 3;
+
+    public const MAKS_PER_DEPARTEMEN = 2;
 
     public const MAKS_DIPILIH = 3;
 
@@ -30,11 +32,12 @@ class PilihanPenilaiSoftComp
         return $jatah > 0 ? min($jatah, $this->semuaKandidat($saya, $periode)->count()) : 0;
     }
 
-    /** 1 pilihan per departemen; boleh dobel hanya kalau departemen lain sudah tidak punya calon. */
+    /** Maksimal 2 pilihan per departemen; boleh lebih hanya kalau departemen lain sudah tidak punya calon. */
     public function kandidat(User $saya, int $periode): Collection
     {
         $semua = $this->semuaKandidat($saya, $periode);
-        $sudah = $this->pilihanSaya($saya, $periode)->pluck('departemen_id');
+        $sudah = $this->pilihanSaya($saya, $periode)->countBy('departemen_id')
+            ->filter(fn ($n) => $n >= self::MAKS_PER_DEPARTEMEN)->keys();
         $baru = $semua->whereNotIn('departemen_id', $sudah)->values();
 
         return $baru->isNotEmpty() ? $baru : $semua;
@@ -77,7 +80,7 @@ class PilihanPenilaiSoftComp
                 return 'Orang ini sudah tidak bisa dipilih (kuotanya penuh). Silakan acak lagi.';
             }
             if (! $this->kandidat($saya, $periode)->contains('nik', $target->nik)) {
-                return 'Anda sudah memilih orang dari departemen ini. Silakan pilih dari departemen lain.';
+                return 'Maksimal '.self::MAKS_PER_DEPARTEMEN.' orang dari departemen yang sama. Silakan pilih dari departemen lain.';
             }
 
             $slot = collect(PenilaiSoftComp::SLOT_KEYS)->first(fn ($k) => empty($row->{$k}));

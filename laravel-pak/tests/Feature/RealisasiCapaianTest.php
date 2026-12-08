@@ -93,6 +93,9 @@ class RealisasiCapaianTest extends TestCase
         $this->isi($nihil, 'Q2', 0, 1, 'Kejadian');
         $this->assertSame(0.0, $this->nilaiKpi($nihil));
 
+        // 'Zero ...' di data Excel sering berpolaritas Maximize
+        $this->assertSame(0.0, KpiIndividu::hitungPersentaseRealisasi(0, 2, 'Maximize', 'Zero Temuan Major'));
+
         $belumAdaRencana = $this->buatKpi();
         $this->isi($belumAdaRencana, 'Q1', 0, 0);
         $this->assertNull($this->baris($belumAdaRencana, 'Q1')->persentase_capaian);
