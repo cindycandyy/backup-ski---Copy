@@ -1691,3 +1691,92 @@ Status: sudah dikoding dan diuji, **belum di-commit**.
 
 - Halaman Pengaturan masih menampilkan kuartal aktif **Q1** (hanya tulisan; bisa diganti ke Q4 di halaman itu).
 - File evidence Q1/Q2 Roys yang tertimpa saat pengujian (lihat insiden di atas) kini tersembunyi karena periode 2026, tetapi isinya masih PDF uji.
+
+## Impor KPI Departemen Komersial (Penjualan) & pindah atasan (9 Desember 2026)
+
+Status: data sudah masuk database lokal `db_pak`; perbaikan importer **belum di-commit**.
+
+Sumber: `Downloads\02 Penjualan All Wilayah - Formulir KPI Individu - Dep Komersial REV_!.xlsx`.
+
+### Hasil impor
+
+- **60 karyawan** periode 2026, masing-masing total bobot **100%** (termasuk 7 KPI Wajib berbobot 0). KPI Penjualan Rizki Andriyan menyusul, lihat di bawah.
+- Total sistem sekarang 193 karyawan ber-KPI (sebelumnya 134).
+- Dilewati: sheet matriks VAM dan dua template kosong ("PPD Luar Jawa", "Adm Penj Pelaksana"). Lingga Rizky N hanya muncul di VAM, tidak punya formulir sendiri.
+
+### Perbaikan importer (`kpi:import-excel`, format `section`)
+
+- Bobot dan target berupa rumus (mis. mengacu ke sheet VAM) sebelumnya terbaca 0; sekarang dibaca dari hasil yang tersimpan di Excel.
+- Judul kelompok ("Nilai Penjualan Produk:", "Performa Penjualan", dsb.) sekarang menjadi induk sub-KPI a/b/c.
+- "a Evaluasi …" (tanpa titik) tetap dianggap sub-KPI.
+- Tes baru `ImportKpiExcelTest`. Tes otomatis: 122 lulus, 4 gagal (kegagalan lama).
+
+### NIK yang diperbaiki berdasarkan nama (perlu dikonfirmasi ke pembuat Excel)
+
+| Nama | Di Excel | Dipakai |
+|---|---|---|
+| Fensian Bhakti Adi | TP16335 (NIK milik M Shohib) | TP09216 |
+| David Marida | TP9434 | TP19434 |
+| Zulpan Iskandar | TP1234 | TP16334 |
+| Mas Tanjung | kosong | TP26463 |
+| Tiwit Yogi Wardani | TP 15294 (STAF PEMULA) | TP15294 |
+| Adriani Kusumadanti | TP16333 (STAF PEMULA) | TP16333 |
+
+Perintah impor yang dipakai (untuk diulang di server lain):
+
+```
+php artisan kpi:import-excel "<file>.xlsx" --skip-sheet="VAM VP PJ Wilayah 1 to All" --skip-sheet="VAM VP PJ Wilayah 2 to All" --skip-sheet="Pengembangan (PPD Luar Jawa)" --skip-sheet="Adm Penj Pelaksana" --nik-override="Mas Tanjung=TP26463" --nik-override="David M=TP19434" --nik-override="Zulpan Iskandar=TP16334" --nik-override="Tiwit=TP15294" --nik-override="Adriani=TP16333" --nik-override="Fensian (Pengembangan)=TP09216"
+```
+
+Tambahkan `--dry-run` untuk melihat dulu.
+
+### Rizki Andriyan (TP18368)
+
+- Sudah pindah departemen: 24 KPI lama (Pengadaan) **dihapus**, diganti 13 baris dari Excel Penjualan (6 KPI + 7 KPI Wajib). Belum ada capaian saat diganti.
+- Perbandingan sebelum diganti: `Downloads\perbandingan-kpi-rizki-andriyan-20261209.xlsx`.
+
+### Atasan & departemen karyawan yang pindah
+
+Aturan: PPD → atasan 1 = **AM wilayahnya**, atasan 2 = **VP** (otomatis dari atasan si AM). Departemen diubah ke Komersial.
+
+| Atasan 1 | Atasan 2 | Yang dipindah |
+|---|---|---|
+| Muammar As'adi | Purbo Sulistyo | 8 PPD (termasuk Rizki) |
+| Bahrudin | Purbo Sulistyo | 5 PPD |
+| Anas Afandi | Purbo Sulistyo | 5 PPD |
+| Sulistyo Herlambang | Teten Andrianto | 2 PPD |
+| Radiyani Mirza | Teten Andrianto | 1 PPD |
+| Dwi Surahman Rangkuti | Teten Andrianto | Fensian (AAM Bengkulu) |
+
+Perubahan atasan dan departemen dilakukan langsung di database (tabel `atasan_karyawan` periode 2026 dan `users.departemen_id`), jadi **harus diulang manual di server lain**.
+
+### Backup (folder Downloads)
+
+- `backup-db_pak-sebelum-impor-penjualan-20261209_074045.sql`
+- `backup-db_pak-sebelum-ganti-kpi-rizki-20261209_080828.sql`
+- `backup-db_pak-sebelum-ganti-atasan-rizki-20261209_081404.sql`
+- `backup-db_pak-sebelum-ganti-atasan-ppd-20261209_081434.sql`
+- `backup-db_pak-sebelum-ganti-atasan-fensian-20261209_081530.sql`
+
+### Belum
+
+- Jabatan 21 PPD dan Fensian di sistem masih jabatan lama.
+
+### Data dummy dihapus (9 Desember 2026)
+
+- Capaian dan file evidence uji coba milik Roys (17), Nurina (16), Ahmad Agung (1), dan Anno (1) sudah dihapus; `satuan_realisasi` KPI mereka dikosongkan lagi. Erfan dan Sigit memang tidak punya capaian. Definisi KPI tidak berubah.
+- Setelah ini tidak ada capaian sama sekali di database lokal. Catatan lama soal evidence Q1/Q2 Roys dan file uji yang tersisa sudah tidak berlaku.
+- Backup: `Downloads\backup-sebelum-hapus-dummy-20261209_081718` (database + 39 file).
+
+### Pengecekan ulang impor Penjualan (9 Desember 2026)
+
+- Setiap baris di 60 sheet karyawan dicocokkan dengan database, terpisah dari importer (nama, bobot, target): 1.202 baris Excel, **1.136 cocok persis**, 66 sisanya baris judul tanpa bobot. Tidak ada yang terlewat atau berlebih; semua total bobot 100%.
+- Tercantum di matriks VAM tetapi **tidak punya formulir** di file, jadi belum punya KPI:
+
+| Nama | NIK | Keterangan |
+|---|---|---|
+| Vendi Riyanto | TP26462 (di VAM: TK24303) | AAM Jawa Tengah I, pegawai terdaftar |
+| Juli Rama L. | TP17346 | tidak terdaftar sebagai pegawai |
+| Lingga Rizky N | 2135598 | tidak terdaftar sebagai pegawai |
+
+- Perlu ditanyakan ke Penjualan: formulir Vendi dan Juli Rama ketinggalan atau belum dibuat, dan apakah Lingga perlu didaftarkan.

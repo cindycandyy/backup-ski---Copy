@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /**
@@ -351,10 +352,18 @@ class ImportKpiIndividuExcel extends Command
                 continue;
             }
 
-            if (preg_match('/^\s*[a-h]\s*[.)]/i', (string) $baris['nama'])) {
+            // "a Evaluasi ..." (titiknya lupa diketik) tetap dianggap sub-KPI.
+            $baris['nama'] = preg_replace('/^([a-h])\s+(?=\p{Lu})/u', '$1. ', (string) $baris['nama']);
+
+            if (preg_match('/^\s*([a-h])\s*[.)]/i', $baris['nama'], $huruf)) {
+                // "a." yang punya nomor sendiri di kolom A = kelompok baru, bukan lanjutan judul sebelumnya.
+                if (strtolower($huruf[1]) === 'a' && ctype_digit($baris['no_urut'])) {
+                    $induk = null;
+                }
                 $baris['induk'] = $induk === null ? null : mb_substr($induk, 0, 255);
             } else {
-                $induk = null;
+                // Judul tanpa bobot tapi bertarget (mis. "Nilai Penjualan Produk:") tetap jadi induk.
+                $induk = (float) $baris['bobot'] === 0.0 && ! in_array($section, self::SECTION_WAJIB_SEMUA, true) ? $judul : null;
             }
 
             $hasil['total_bobot'] += (float) $baris['bobot'];
@@ -453,7 +462,7 @@ class ImportKpiIndividuExcel extends Command
         // beda dgn kolom Bobot yg SELALU persen shg lbh aman dikalkulasi manual di
         // bacaBobotPersen(), kolom Target campuran (kadang teks "Rp 10,20 Miliar"/"3.65 Kali",
         // kadang persen), getFormattedValue() menghormati format asli sel apa pun jenisnya.
-        $target = trim((string) $sheet->getCell("M{$row}")->getFormattedValue());
+        $target = $this->bacaTeksTampil($sheet, "M{$row}");
 
         // Beberapa baris punya frekuensi gabungan spt "Bulanan/Sesuai Audit" atau
         // "Bulanan / Sesuai Jadwal Rapat" -- dikonfirmasi user: kata pertama ("Bulanan")
@@ -466,6 +475,11 @@ class ImportKpiIndividuExcel extends Command
             : null;
 
         $bobot = $this->bacaBobotPersen($sheet, "H{$row}");
+
+        // Baris judul kelompok: tanpa bobot, dan target kosong atau frekuensinya gabungan.
+        if ($bobot === 0.0 && ($target === '' || $frekuensi === null)) {
+            return ['no_urut' => $noUrut, 'nama' => $nama, 'bobot' => 0.0, 'target' => null];
+        }
 
         // Dikonfirmasi user: HR kadang nulis nama+bobot tapi belum sempat isi frekuensi/detail
         // lainnya sama sekali (spt parseBarisKpiFlat()) -- bobotnya nyata & harus tetap
@@ -693,6 +707,21 @@ class ImportKpiIndividuExcel extends Command
         return $teks !== '' ? $teks : null;
     }
 
+    /** Sel rumus (mis. ='[1]VAM ...'!L9, file lain) dibaca dari hasil yang tersimpan di Excel. */
+    private function bacaNilai(Worksheet $sheet, string $coordinate): mixed
+    {
+        $cell = $sheet->getCell($coordinate);
+
+        return $cell->isFormula() ? $cell->getOldCalculatedValue() : $cell->getValue();
+    }
+
+    private function bacaTeksTampil(Worksheet $sheet, string $coordinate): string
+    {
+        $format = $sheet->getCell($coordinate)->getStyle()->getNumberFormat()->getFormatCode();
+
+        return trim((string) NumberFormat::toFormattedString($this->bacaNilai($sheet, $coordinate), $format));
+    }
+
     /**
      * Excel menyimpan sel format persen sbg pecahan desimal mentah (0.05 utk tampilan "5%"),
      * bukan angka 5 -- getValue() polos mengembalikan 0.05 apa adanya, harus dikali 100 supaya
@@ -700,8 +729,7 @@ class ImportKpiIndividuExcel extends Command
      */
     private function bacaBobotPersen(Worksheet $sheet, string $coordinate): float
     {
-        $cell = $sheet->getCell($coordinate);
-        $nilai = $cell->getValue();
+        $nilai = $this->bacaNilai($sheet, $coordinate);
 
         if (is_numeric($nilai)) {
             return round(((float) $nilai) * 100, 4);
