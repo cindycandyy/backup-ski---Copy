@@ -74,6 +74,42 @@
         <div x-show="tabPersetujuan === 'pr'" x-cloak>
             <p class="text-sm text-slate-500 mb-4">Kurangi atau tambah pencapaian KPI akhir karyawan (poin persen), berlaku ke satu karyawan atau semua karyawan pada periode yang dipilih di atas.</p>
             <div id="pesanPr" class="mb-4"></div>
+
+            <div class="border border-slate-200 bg-slate-50/60 rounded-xl p-4 mb-5">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-sm font-semibold text-slate-800">Penilaian KPI Wajib dari Excel</h3>
+                        <p class="text-xs text-slate-500">Unduh template sesuai periode terpilih, isi kolom indikator dengan Ya/Tidak, lalu periksa pratinjau sebelum menerapkan.</p>
+                    </div>
+                    <a id="linkTemplateKpiWajib"
+                       href="{{ route('master-data.punishment-reward.template', ['periode' => $periodeAktif]) }}"
+                       onclick="this.href = ROUTE.prTemplate + '?periode=' + encodeURIComponent(document.getElementById('cariPeriode').value);"
+                       class="btn-secondary btn-sm">Unduh Template</a>
+                </div>
+                <div class="flex flex-wrap items-center gap-3">
+                    <input type="file" id="pr_file_excel" accept=".xlsx"
+                           onchange="bersihkanPratinjauKpiWajib(); kosongkanPesan('pesanPr');"
+                           class="form-input !py-1.5 text-sm bg-white flex-1 min-w-[14rem]">
+                    <button type="button" class="btn-primary btn-sm" id="btnPratinjauExcel" onclick="pratinjauKpiWajib(this);">Pratinjau</button>
+                </div>
+                <div id="wadahPratinjauExcel" class="hidden mt-4 pt-4 border-t border-slate-200">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                        <div id="ringkasanPratinjauExcel" class="flex flex-wrap items-center gap-2 text-xs"></div>
+                        <button type="button" class="btn-success btn-sm" id="btnTerapkanExcel" onclick="terapkanKpiWajib(this);" disabled>Terapkan</button>
+                    </div>
+                    <div id="errorPratinjauExcel" class="hidden mb-3"></div>
+                    <div class="overflow-auto max-h-96 border border-slate-200 rounded-lg bg-white">
+                        <table class="table-modern">
+                            <thead class="sticky top-0 bg-slate-50">
+                                <tr><th>NIK</th><th>Nama</th><th>Rincian</th><th>Hasil</th></tr>
+                            </thead>
+                            <tbody id="bodyPratinjauExcel"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="text-sm font-semibold text-slate-800 mb-2">Atur manual</h3>
             <form id="formPr" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end mb-4">
                 <div>
                     <label class="form-label">NIK Karyawan <span class="font-normal text-slate-500">(opsional)</span></label>
@@ -377,6 +413,8 @@ const ROUTE = {
     detail: "{{ route('laporan.kpi.detail') }}",
     kpiWajib: "{{ route('laporan.kpi.kpi-wajib') }}",
     prData: "{{ route('master-data.punishment-reward.data') }}",
+    prTemplate: "{{ route('master-data.punishment-reward.template') }}",
+    prImport: "{{ route('master-data.punishment-reward.import') }}",
     prStore: "{{ route('master-data.punishment-reward.store') }}",
     prDestroy: "{{ route('master-data.punishment-reward.destroy') }}",
     kpiStoreBase: "{{ url('/master-data/kpi-individu') }}",
@@ -396,6 +434,14 @@ function updateLinkExport(){
     var qs = '?periode=' + periode + '&departemen=' + encodeURIComponent(departemen);
     document.getElementById('linkExportPdf').href = ROUTE.exportPdf + qs;
     document.getElementById('linkExportExcel').href = ROUTE.exportExcel + qs;
+    updateLinkTemplatePr();
+}
+
+function updateLinkTemplatePr(){
+    var link = document.getElementById('linkTemplateKpiWajib');
+    if(link){
+        link.href = ROUTE.prTemplate + '?periode=' + encodeURIComponent(document.getElementById('cariPeriode').value);
+    }
 }
 
 // NIK karyawan yang panel detailnya sedang terbuka -- di-set oleh bukaDetail().
@@ -971,10 +1017,167 @@ const tabelPr = pakTabel({
 });
 
 function loadPunishmentReward(){
+    updateLinkTemplatePr();
     var periode = document.getElementById('cariPeriode').value;
     fetch(ROUTE.prData + '?periode=' + periode, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => { tabelPr.set(res.pesan === 'berhasil' ? res.data : []); });
+}
+
+var jumlahBarisSiapImpor = 0;
+
+function bersihkanPratinjauKpiWajib(){
+    jumlahBarisSiapImpor = 0;
+    var wadah = document.getElementById('wadahPratinjauExcel');
+    if(wadah) wadah.classList.add('hidden');
+    var ringkasan = document.getElementById('ringkasanPratinjauExcel');
+    if(ringkasan) ringkasan.innerHTML = '';
+    var err = document.getElementById('errorPratinjauExcel');
+    if(err){ err.className = 'hidden mb-3'; err.innerHTML = ''; }
+    var body = document.getElementById('bodyPratinjauExcel');
+    if(body) body.innerHTML = '';
+    var btn = document.getElementById('btnTerapkanExcel');
+    if(btn) btn.disabled = true;
+}
+
+function badgeHasilImporKpiWajib(item){
+    if(item.tipe === 'reward') return '<span class="badge-success">Reward +' + Number(item.persen) + '%</span>';
+    if(item.tipe === 'punishment') return '<span class="badge-danger">Punishment -' + Number(item.persen) + '%</span>';
+    return '<span class="badge-secondary">Normal</span>';
+}
+
+function ekstrakPesanGagalAman(data, status){
+    if(data && data.errors){
+        var daftar = Array.isArray(data.errors) ? data.errors : Object.values(data.errors).flat();
+        if(daftar.length > 1){
+            return '<ul class="mb-0">' + daftar.map(function(p){ return '<li>' + escapeHtml(String(p)) + '</li>'; }).join('') + '</ul>';
+        }
+        if(daftar.length === 1){
+            return escapeHtml(String(daftar[0]));
+        }
+    }
+    if(data && data.error) return escapeHtml(String(data.error));
+    if(data && data.message) return escapeHtml(String(data.message));
+    return 'Terjadi kesalahan (' + status + ').';
+}
+
+function kirimImporKpiWajib(terapkan, btnEl, onSukses, onGagal){
+    var input = document.getElementById('pr_file_excel');
+    var file = input && input.files ? input.files[0] : null;
+    if(!file){
+        tampilkanError('pesanPr', 'Pilih file Excel (.xlsx) terlebih dahulu.');
+        return;
+    }
+
+    var fd = new FormData();
+    fd.append('file', file);
+    fd.append('periode', document.getElementById('cariPeriode').value);
+    fd.append('terapkan', terapkan ? '1' : '0');
+
+    if(btnEl) btnEl.disabled = true;
+    fetch(ROUTE.prImport, {
+        method: 'POST',
+        headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+        body: fd
+    })
+        .then(async function(r){
+            var json = null;
+            try { json = await r.json(); } catch(e) {}
+            if(!r.ok){
+                tampilkanError('pesanPr', ekstrakPesanGagalAman(json, r.status));
+                if(typeof onGagal === 'function') onGagal(json, r.status);
+                return null;
+            }
+            return json;
+        })
+        .then(function(res){
+            if(!res) return;
+            if(btnEl) btnEl.disabled = false;
+            onSukses(res);
+        })
+        .catch(function(){
+            tampilkanError('pesanPr', 'Tidak dapat terhubung ke server, silakan coba lagi.');
+            if(typeof onGagal === 'function') onGagal(null, 0);
+        })
+        .finally(function(){
+            if(btnEl && btnEl.id !== 'btnTerapkanExcel'){
+                btnEl.disabled = false;
+            }
+        });
+}
+
+function renderPratinjauKpiWajib(res){
+    var rk = res.ringkasan || {};
+    var data = Array.isArray(res.data) ? res.data : [];
+    var errors = Array.isArray(res.errors) ? res.errors : [];
+
+    document.getElementById('ringkasanPratinjauExcel').innerHTML =
+        '<span class="badge-success">Reward: ' + Number(rk.reward || 0) + '</span>' +
+        '<span class="badge-danger">Punishment: ' + Number(rk.punishment || 0) + '</span>' +
+        '<span class="badge-secondary">Normal: ' + Number(rk.normal || 0) + '</span>' +
+        '<span class="badge-secondary">Dilewati: ' + Number(rk.dilewati || 0) + '</span>';
+
+    var elErr = document.getElementById('errorPratinjauExcel');
+    if(errors.length > 0){
+        elErr.className = 'alert alert-danger mb-3';
+        elErr.innerHTML = '<div class="font-semibold mb-1">Ditemukan ' + errors.length + ' kesalahan:</div>' +
+            '<ul class="list-disc pl-5 space-y-0.5 text-xs">' +
+            errors.map(function(e){ return '<li>' + escapeHtml(String(e)) + '</li>'; }).join('') +
+            '</ul>';
+    } else {
+        elErr.className = 'hidden mb-3';
+        elErr.innerHTML = '';
+    }
+
+    var body = document.getElementById('bodyPratinjauExcel');
+    if(data.length === 0){
+        body.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Tidak ada baris penilaian untuk diterapkan.</td></tr>';
+    } else {
+        body.innerHTML = data.map(function(item){
+            return '<tr>' +
+                '<td class="whitespace-nowrap">' + escapeHtml(String(item.nik || '')) + '</td>' +
+                '<td>' + escapeHtml(String(item.nama || '')) + '</td>' +
+                '<td>' + escapeHtml(String(item.rincian || '-')) + '</td>' +
+                '<td class="whitespace-nowrap">' + badgeHasilImporKpiWajib(item) + '</td>' +
+            '</tr>';
+        }).join('');
+    }
+
+    var siapTerapkan = errors.length === 0 && data.length > 0;
+    jumlahBarisSiapImpor = siapTerapkan ? data.length : 0;
+    document.getElementById('btnTerapkanExcel').disabled = !siapTerapkan;
+    document.getElementById('wadahPratinjauExcel').classList.remove('hidden');
+}
+
+function pratinjauKpiWajib(btnEl){
+    kosongkanPesan('pesanPr');
+    kirimImporKpiWajib(false, btnEl, function(res){
+        renderPratinjauKpiWajib(res);
+    }, function(){
+        bersihkanPratinjauKpiWajib();
+    });
+}
+
+function terapkanKpiWajib(btnEl){
+    if(!jumlahBarisSiapImpor) return;
+    kosongkanPesan('pesanPr');
+    var periode = document.getElementById('cariPeriode').value;
+
+    pakKonfirmasi(
+        'Terapkan hasil penilaian KPI Wajib ke ' + jumlahBarisSiapImpor + ' karyawan pada periode ' + periode + '? Data punishment/reward sebelumnya pada karyawan tersebut akan ditimpa.',
+        function(){
+            kirimImporKpiWajib(true, btnEl, function(){
+                tampilkanSukses('pesanPr', 'Penilaian KPI Wajib berhasil diterapkan.');
+                document.getElementById('pr_file_excel').value = '';
+                bersihkanPratinjauKpiWajib();
+                loadPunishmentReward();
+                loadRekap();
+            }, function(){
+                if(btnEl) btnEl.disabled = !jumlahBarisSiapImpor;
+            });
+        },
+        { judul: 'Konfirmasi Terapkan KPI Wajib', labelSetuju: 'Ya, Terapkan', gaya: 'btn-success' }
+    );
 }
 
 function simpanPr(){
@@ -1347,6 +1550,14 @@ function hapusKpi(id){
 }
 
 document.addEventListener('DOMContentLoaded', function(){
+    var selectPeriode = document.getElementById('cariPeriode');
+    if(selectPeriode){
+        selectPeriode.addEventListener('change', function(){
+            updateLinkTemplatePr();
+            bersihkanPratinjauKpiWajib();
+            loadPunishmentReward();
+        });
+    }
     loadRekap();
     loadApproval();
     loadApprovalCapaian();

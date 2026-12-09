@@ -279,6 +279,8 @@ Route::middleware('auth')->group(function () {
         // Dipanggil dari tab "Punishment/Reward" di Laporan KPI Individu, bukan halaman tersendiri.
         Route::prefix('punishment-reward')->name('punishment-reward.')->group(function () {
             Route::get('/data', [KpiPunishmentRewardController::class, 'data'])->name('data');
+            Route::get('/template', [KpiPunishmentRewardController::class, 'template'])->name('template');
+            Route::post('/import', [KpiPunishmentRewardController::class, 'import'])->name('import');
             Route::post('/', [KpiPunishmentRewardController::class, 'store'])->name('store');
             Route::delete('/', [KpiPunishmentRewardController::class, 'destroy'])->name('destroy');
         });

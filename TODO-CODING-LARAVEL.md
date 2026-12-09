@@ -1657,7 +1657,7 @@ Status: sudah dikoding dan diuji, **belum di-commit**.
 
 ## Migrasi: periode 2026 hanya Q4 & satuan ikut kuartal sebelumnya (8 Desember 2026)
 
-Status: sudah dikoding dan diuji, **belum di-commit**.
+Status: sudah dikoding, diuji, dan di-commit.
 
 ### Hanya Q4 untuk periode 2026
 
@@ -1694,7 +1694,7 @@ Status: sudah dikoding dan diuji, **belum di-commit**.
 
 ## Impor KPI Departemen Komersial (Penjualan) & pindah atasan (9 Desember 2026)
 
-Status: data sudah masuk database lokal `db_pak`; perbaikan importer **belum di-commit**.
+Status: data sudah masuk database lokal `db_pak`; perbaikan importer sudah di-commit (cb80323).
 
 Sumber: `Downloads\02 Penjualan All Wilayah - Formulir KPI Individu - Dep Komersial REV_!.xlsx`.
 
@@ -1776,7 +1776,54 @@ Perubahan atasan dan departemen dilakukan langsung di database (tabel `atasan_ka
 | Nama | NIK | Keterangan |
 |---|---|---|
 | Vendi Riyanto | TP26462 (di VAM: TK24303) | AAM Jawa Tengah I, pegawai terdaftar |
-| Juli Rama L. | TP17346 | tidak terdaftar sebagai pegawai |
-| Lingga Rizky N | 2135598 | tidak terdaftar sebagai pegawai |
+| Juli Rama L. | TP17346 | resign; memang tidak terdaftar sebagai pegawai |
+| Lingga Rizky N | 2135598 | sudah keluar, digantikan Robby Ariesta Bram (2166527) |
 
-- Perlu ditanyakan ke Penjualan: formulir Vendi dan Juli Rama ketinggalan atau belum dibuat, dan apakah Lingga perlu didaftarkan.
+- Vendi (pegawai baru) sudah terdaftar lengkap dengan atasannya; **formulir KPI-nya menyusul**.
+- Robby sudah tercatat sebagai SVP Komersial dan atasan Purbo serta Teten, tetapi **belum punya KPI 2026**. Kolom Lingga di sheet VAM berisi 19 KPI (total 100%) yang bisa dipakai kalau disetujui.
+
+### Pegawai resign (9 Desember 2026)
+
+- Idham SP (TP07203) dan Fajar Setyabudi (TP10217) dinonaktifkan (users.aktif = 0), tidak dihapus. Keduanya masih tercatat sebagai penilai Soft Comp untuk 5 orang.
+- Juli Rama tidak terdaftar di sistem. Nama Damayanti tidak ditemukan, perlu NIK atau nama lengkap.
+- Backup sebelum dinonaktifkan: `Downloads/backup-db_pak-sebelum-nonaktifkan-resign-20261209_083134.sql`.
+- Departemen pegawai tersimpan di dua tempat (users.departemen_id serta teks users.departemen/iddep). Saat pemindahan hanya yang pertama diubah, sehingga 18 orang masih tampil di departemen lama; sudah disamakan (backup: Downloads/backup-db_pak-sebelum-samakan-departemen-20261209_083917.sql). Di server lain, ubah ketiganya sekaligus.
+
+## Impor Excel penilaian KPI Wajib & panduan penggunaan (9 Desember 2026)
+
+Status: sudah dikoding dan diuji, **belum di-commit**.
+
+### Cara pakai (admin)
+
+Laporan KPI Individu → tab **Punishment/Reward** → blok "Penilaian KPI Wajib dari Excel":
+
+1. **Unduh Template** sesuai periode terpilih (daftar karyawan ber-KPI sudah terisi).
+2. Isi tiap indikator dengan **Ya** (target tercapai) atau **Tidak**. Kosong = belum dinilai.
+3. Pilih file → **Pratinjau** (belum menyimpan apa pun) → **Terapkan**.
+
+### Aturan hitung
+
+| Jenis | Indikator | Ya | Tidak |
+|---|---|---|---|
+| Punishment | Zero Indisipliner, Zero Accident, Compliance Commitment | 0 | −poin |
+| Reward | Learning Effectiveness, Corporate Innovation Contribution | +poin | 0 |
+| Reward/Punishment | Performance Management Compliance, Risk Management Compliance | +poin | −poin |
+
+- Poin bawaan **2** per indikator (bisa diubah di baris "Poin (%)" template, bilangan bulat 0–10); hasil bersih dibatasi **±10%**. **Angka ini usulan, belum dikonfirmasi atasan.**
+- Hasil disimpan ke `kpi_punishment_reward` (satu per karyawan per periode, menimpa yang lama); rincian dicatat di Alasan. Hasil 0 menghapus data lama karyawan itu.
+- Baris yang ketujuh indikatornya kosong tidak diubah. Kalau ada satu baris salah (NIK tidak dikenal/dobel, isian selain Ya/Tidak), tidak ada yang disimpan.
+- Reward tidak bisa membuat total pencapaian melebihi total bobot (aturan lama).
+
+### Pengerjaan & verifikasi
+
+- Dikoding Gemini di `agy`, direview dan diuji Claude. Satu tes buatan Gemini salah cara membuat file ujinya, sudah diperbaiki.
+- File: `Admin/KpiPunishmentRewardController` (`template`, `import`), `routes/web.php`, view `laporan/kpi-individu`, tes baru `ImportKpiWajibTest`. Tidak ada migrasi. Di server lain jalankan `npm run build`.
+- Tes otomatis: 131 lulus, 4 gagal (kegagalan lama).
+- Chrome pada salinan data, tanpa error: contoh 3 karyawan menghasilkan Reward 2%, Normal, dan Punishment 8%. Database asli belum diisi.
+
+### Panduan penggunaan (folder Downloads)
+
+- `Panduan-Penggunaan-KPI-PAK-2026.pptx` (30 slide: Karyawan, Atasan 1, Atasan 2, Admin, KPI Wajib).
+- `prompt-ppt-panduan-kpi.txt` dan `screenshot-panduan-kpi/` (25 gambar) untuk membuat ulang.
+- `template-kpi-wajib-2026.xlsx` dan `contoh-pengisian-kpi-wajib-2026.xlsx`.
+- PPT dan gambar menampilkan nama dan NIK asli, hanya untuk internal.
