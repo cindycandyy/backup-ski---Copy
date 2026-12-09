@@ -1913,3 +1913,18 @@ Permintaan: setelah Atasan 1 menilai (misal 3/4 atau 4/4), Atasan 2 perlu meliha
 
 - NIK David Marida, Tiwit, Adriani, Zulpan perlu dicek ke data pegawai atau pembuat Excel.
 - Alur persetujuan untuk staf tanpa Atasan 2 perlu dicek.
+
+### Hasil cek 4 NIK yang tidak ketemu (9 Desember 2026)
+
+Keempatnya ada di sistem dan KPI 2026-nya sudah masuk dari impor sebelumnya. Sheet terlewati hanya karena NIK di Excel salah tulis; tidak ada data hilang, tidak perlu impor ulang.
+
+| Sheet | NIK di Excel | NIK di sistem | Nama | KPI 2026 |
+|---|---|---|---|---|
+| David M | TP9434 | TP19434 | David Marida | 23 |
+| Tiwit | TP 15294 (STAF PEMULA) | TP15294 | Tiwit Yogi Wardani | 15 |
+| Adriani | TP16333 (STAF PEMULA) | TP16333 | Adriani Kusumadanti | 14 |
+| Zulpan Iskandar | TP1234 | TP16334 | Zulpan Iskandar | 23 |
+
+- Atasan keempatnya sudah terisi: David → Sulistiyo Wahyudi, Tiwit → Purbo Sulistyo, Adriani → Teten Andrianto, Zulpan → Candra Wahyu W.
+- Sheet sisa yang memang tidak perlu diimpor: 2 sheet acuan VAM dan 2 sheet kosong ("PPD Luar Jawa", "Adm Penj Pelaksana").
+- Tindak lanjut: pembuat Excel perlu memperbaiki NIK di filenya. Item "NIK David, Tiwit, Adriani, Zulpan perlu dicek" di bagian Belum di atas sudah selesai.
