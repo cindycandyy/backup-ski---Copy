@@ -3,89 +3,180 @@
 @section('title', 'Laporan KPI Individu - PAK Laravel')
 
 @section('page-title', 'Laporan KPI Individu')
-@section('page-subtitle', 'Rekap capaian KPI Individu seluruh karyawan. Klik baris untuk lihat rincian & kelola KPI.')
+@section('page-subtitle', 'Rekap dan pengelolaan KPI Individu seluruh karyawan.')
 @section('page-actions')
-    <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
+    <div class="flex items-center gap-2">
+        <label class="text-sm font-medium text-slate-700">Periode</label>
+        <div class="relative" x-data="pakDropdown('cariPeriode')" @click.outside="open = false">
+            <select class="sr-only" id="cariPeriode">
+                @foreach($opsiPeriode as $p)
+                    <option value="{{ $p }}" @selected($p === $periodeAktif)>{{ $p }}</option>
+                @endforeach
+            </select>
+            <button type="button" class="form-select w-28 flex items-center justify-between" @click="toggle()">
+                <span x-text="label"></span>
+            </button>
+            <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                <template x-for="opt in options" :key="opt.value">
+                    <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                </template>
+            </ul>
+        </div>
+    </div>
 @endsection
 
 @section('content')
-<div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-    <div class="bg-white border border-slate-200 rounded-lg p-4">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Karyawan</p>
-        <p class="text-2xl font-bold text-slate-900 mt-1" id="ringkasanTotalKaryawan">0</p>
+<div x-data="{ tab: 'rekap' }">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+        <div class="bg-white border border-slate-200 rounded-lg p-4">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Karyawan</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1" id="ringkasanTotalKaryawan">0</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg p-4">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Rata-rata Pencapaian</p>
+            <p class="text-2xl font-bold text-slate-900 mt-1" id="ringkasanRataPencapaian">0%</p>
+        </div>
+        <button type="button" @click="tab = 'target'" class="bg-white border border-slate-200 rounded-lg p-4 text-left cursor-pointer hover:border-teal-400 transition-colors">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Persetujuan Target KPI</p>
+            <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingTargetKpi">0</p>
+        </button>
+        <button type="button" @click="tab = 'capaian'" class="bg-white border border-slate-200 rounded-lg p-4 text-left cursor-pointer hover:border-teal-400 transition-colors">
+            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Persetujuan Capaian</p>
+            <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingCapaian">0</p>
+        </button>
     </div>
-    <div class="bg-white border border-slate-200 rounded-lg p-4">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Rata-rata Pencapaian</p>
-        <p class="text-2xl font-bold text-slate-900 mt-1" id="ringkasanRataPencapaian">0%</p>
-    </div>
-    <div class="bg-white border border-slate-200 rounded-lg p-4">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Persetujuan Target KPI</p>
-        <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingTargetKpi">0</p>
-    </div>
-    <div class="bg-white border border-slate-200 rounded-lg p-4">
-        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Menunggu Persetujuan Capaian</p>
-        <p class="text-2xl font-bold text-amber-600 mt-1" id="ringkasanPendingCapaian">0</p>
-    </div>
-</div>
 
-<div class="card mb-6" x-data="{ tabPersetujuan: 'target' }">
-    <div class="card-header !p-0">
-        <ul class="flex gap-1 px-5 pt-2" role="tablist">
-            <li class="nav-item">
-                <a href="#" @click.prevent="tabPersetujuan = 'target'"
-                   :class="tabPersetujuan === 'target' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Persetujuan Target KPI <span class="badge-warning ml-1" id="badgeJumlahPending">0</span></a>
-            </li>
-            <li class="nav-item">
-                <a href="#" @click.prevent="tabPersetujuan = 'capaian'"
-                   :class="tabPersetujuan === 'capaian' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Persetujuan Capaian <span class="badge-warning ml-1" id="badgeJumlahPendingCapaian">0</span></a>
-            </li>
-            <li class="nav-item">
-                <a href="#" @click.prevent="tabPersetujuan = 'wajib'; loadKpiWajib();"
-                   :class="tabPersetujuan === 'wajib' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">KPI Wajib</a>
-            </li>
-            <li class="nav-item">
-                <a href="#" @click.prevent="tabPersetujuan = 'pr'; loadPunishmentReward();"
-                   :class="tabPersetujuan === 'pr' ? 'border-teal-600 text-teal-600' : 'border-transparent text-slate-500 hover:text-slate-700'"
-                   class="inline-block px-4 py-2.5 text-sm font-semibold border-b-2 cursor-pointer">Punishment/Reward</a>
-            </li>
-        </ul>
+    <div class="flex gap-1 overflow-x-auto border-b border-slate-200 mb-5" role="tablist">
+        <a href="#" @click.prevent="tab = 'rekap'"
+           :class="tab === 'rekap' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-700'"
+           class="inline-flex items-center px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap cursor-pointer">Rekap Karyawan</a>
+        <a href="#" @click.prevent="tab = 'target'"
+           :class="tab === 'target' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-700'"
+           class="inline-flex items-center px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap cursor-pointer">Persetujuan Target KPI <span class="badge-warning ml-1" id="badgeJumlahPending">0</span></a>
+        <a href="#" @click.prevent="tab = 'capaian'"
+           :class="tab === 'capaian' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-700'"
+           class="inline-flex items-center px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap cursor-pointer">Persetujuan Capaian <span class="badge-warning ml-1" id="badgeJumlahPendingCapaian">0</span></a>
+        <a href="#" @click.prevent="tab = 'wajib'; loadKpiWajib();"
+           :class="tab === 'wajib' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-700'"
+           class="inline-flex items-center px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap cursor-pointer">KPI Wajib</a>
+        <a href="#" @click.prevent="tab = 'pr'; loadPunishmentReward();"
+           :class="tab === 'pr' ? 'border-teal-600 text-teal-700' : 'border-transparent text-slate-500 hover:text-slate-700'"
+           class="inline-flex items-center px-4 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap cursor-pointer">Punishment/Reward</a>
     </div>
-    <div class="card-body">
-        <div x-show="tabPersetujuan === 'target'">
-            <div id="pesanApproval" class="mb-3"></div>
-            <div id="kontrolApproval"></div>
-            <div id="isiApproval"><p class="text-muted">Memuat...</p></div>
-            <div id="navApproval"></div>
-        </div>
-        <div x-show="tabPersetujuan === 'capaian'" x-cloak>
-            <div id="pesanApprovalCapaian" class="mb-3"></div>
-            <div id="kontrolApprovalCapaian"></div>
-            <div id="isiApprovalCapaian"><p class="text-muted">Memuat...</p></div>
-            <div id="navApprovalCapaian"></div>
-        </div>
-        <div x-show="tabPersetujuan === 'wajib'" x-cloak>
-            <div id="kontrolKpiWajib"></div>
-            <div id="bodyKpiWajib" class="space-y-2"></div>
-            <div id="navKpiWajib"></div>
-        </div>
-        <div x-show="tabPersetujuan === 'pr'" x-cloak>
-            <p class="text-sm text-slate-500 mb-4">Kurangi atau tambah pencapaian KPI akhir karyawan (poin persen), berlaku ke satu karyawan atau semua karyawan pada periode yang dipilih di atas.</p>
-            <div id="pesanPr" class="mb-4"></div>
 
-            <div class="border border-slate-200 bg-slate-50/60 rounded-xl p-4 mb-5">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div>
-                        <h3 class="text-sm font-semibold text-slate-800">Penilaian KPI Wajib dari Excel</h3>
-                        <p class="text-xs text-slate-500">Unduh template sesuai periode terpilih, isi kolom indikator dengan Ya/Tidak, lalu periksa pratinjau sebelum menerapkan.</p>
-                    </div>
-                    <a id="linkTemplateKpiWajib"
-                       href="{{ route('master-data.punishment-reward.template', ['periode' => $periodeAktif]) }}"
-                       onclick="this.href = ROUTE.prTemplate + '?periode=' + encodeURIComponent(document.getElementById('cariPeriode').value);"
-                       class="btn-secondary btn-sm">Unduh Template</a>
+    <div x-show="tab === 'rekap'" class="space-y-5">
+        <div class="card">
+            <div class="card-header !text-base flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div>Rekap Karyawan</div>
+                    <p class="text-sm font-normal text-slate-500 mt-0.5">Klik baris karyawan untuk melihat rincian dan mengelola KPI-nya.</p>
                 </div>
+                <div class="flex gap-2">
+                    <a id="linkExportPdf" href="#" class="btn-outline-danger btn-sm" target="_blank">Export PDF</a>
+                    <a id="linkExportExcel" href="#" class="btn-outline-success btn-sm">Export Excel</a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="flex flex-wrap items-end gap-3 mb-5 pb-5 border-b border-slate-100">
+                    <div class="relative" x-data="pakDropdown('cariDepartemen', 'Semua Departemen')" @click.outside="open = false">
+                        <label class="form-label">Departemen</label>
+                        <select class="sr-only" id="cariDepartemen">
+                            <option value="">Semua Departemen</option>
+                            @foreach($opsiDepartemen as $dep)
+                                <option value="{{ $dep }}">{{ in_array($dep, $departemenContoh, true) ? "{$dep} [Contoh]" : $dep }}</option>
+                            @endforeach
+                        </select>
+                        <button type="button" class="form-select w-56 flex items-center justify-between" @click="toggle()">
+                            <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                        </button>
+                        <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                            <template x-for="opt in options" :key="opt.value">
+                                <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                            </template>
+                        </ul>
+                    </div>
+                    <div class="relative" x-data="pakDropdown('cariRentang', 'Semua Rentang')" @click.outside="open = false">
+                        <label class="form-label">Rentang Pencapaian</label>
+                        <select class="sr-only" id="cariRentang">
+                            <option value="">Semua Rentang</option>
+                            <option value="rendah">Merah (&lt; 40%)</option>
+                            <option value="sedang">Kuning (40–79%)</option>
+                            <option value="tinggi">Hijau (&ge; 80%)</option>
+                        </select>
+                        <button type="button" class="form-select w-44 flex items-center justify-between" @click="toggle()">
+                            <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
+                        </button>
+                        <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                            <template x-for="opt in options" :key="opt.value">
+                                <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                            </template>
+                        </ul>
+                    </div>
+                    <button type="button" class="btn-primary" onclick="loadRekap();">Cari</button>
+                </div>
+                <div id="kontrolRekap"></div>
+                <div class="overflow-x-auto">
+                    <table class="table-modern">
+                        <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Total Bobot</th><th>Total Pencapaian</th><th>Penilaian</th></tr></thead>
+                        <tbody id="bodyRekap"></tbody>
+                    </table>
+                </div>
+                <div id="navRekap"></div>
+                <p class="text-xs text-slate-500 mt-3">Total Pencapaian dibatasi maksimal Total Bobot.</p>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="tab === 'target'" x-cloak class="space-y-5">
+        <div class="card">
+            <div class="card-header !text-base">Persetujuan Target KPI</div>
+            <div class="card-body">
+                <div id="pesanApproval" class="mb-3 empty:hidden"></div>
+                <div id="kontrolApproval"></div>
+                <div id="isiApproval"><p class="text-muted">Memuat...</p></div>
+                <div id="navApproval"></div>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="tab === 'capaian'" x-cloak class="space-y-5">
+        <div class="card">
+            <div class="card-header !text-base">Persetujuan Capaian</div>
+            <div class="card-body">
+                <div id="pesanApprovalCapaian" class="mb-3 empty:hidden"></div>
+                <div id="kontrolApprovalCapaian"></div>
+                <div id="isiApprovalCapaian"><p class="text-muted">Memuat...</p></div>
+                <div id="navApprovalCapaian"></div>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="tab === 'wajib'" x-cloak class="space-y-5">
+        <div class="card">
+            <div class="card-header !text-base">KPI Wajib</div>
+            <div class="card-body">
+                <div id="kontrolKpiWajib"></div>
+                <div id="bodyKpiWajib" class="space-y-2"></div>
+                <div id="navKpiWajib"></div>
+            </div>
+        </div>
+    </div>
+
+    <div x-show="tab === 'pr'" x-cloak class="space-y-5">
+        <div id="pesanPr" class="empty:hidden"></div>
+
+        <div class="card">
+            <div class="card-header !text-base flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <div>1. Nilai dari Excel</div>
+                    <p class="text-sm font-normal text-slate-500 mt-0.5">Unduh template sesuai periode terpilih, isi kolom indikator dengan Ya/Tidak, lalu periksa pratinjau sebelum menerapkan.</p>
+                </div>
+                <a id="linkTemplateKpiWajib"
+                   href="{{ route('master-data.punishment-reward.template', ['periode' => $periodeAktif]) }}"
+                   onclick="this.href = ROUTE.prTemplate + '?periode=' + encodeURIComponent(document.getElementById('cariPeriode').value);"
+                   class="btn-secondary btn-sm">Unduh Template</a>
+            </div>
+            <div class="card-body">
                 <div class="flex flex-wrap items-center gap-3">
                     <input type="file" id="pr_file_excel" accept=".xlsx"
                            onchange="bersihkanPratinjauKpiWajib(); kosongkanPesan('pesanPr');"
@@ -108,125 +199,62 @@
                     </div>
                 </div>
             </div>
+        </div>
 
-            <h3 class="text-sm font-semibold text-slate-800 mb-2">Atur manual</h3>
-            <form id="formPr" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end mb-4">
-                <div>
-                    <label class="form-label">NIK Karyawan <span class="font-normal text-slate-500">(opsional)</span></label>
-                    <input class="form-input" id="pr_nik" type="text" placeholder="Kosongkan = semua karyawan">
-                </div>
-                <div class="relative" x-data="pakDropdown('pr_tipe')" @click.outside="open = false">
-                    <label class="form-label">Tipe</label>
-                    <select class="sr-only" id="pr_tipe">
-                        <option value="punishment">Punishment (kurangi)</option>
-                        <option value="reward">Reward (tambah)</option>
-                    </select>
-                    <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
-                        <span x-text="label"></span>
-                    </button>
-                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                        <template x-for="opt in options" :key="opt.value">
-                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                        </template>
-                    </ul>
-                </div>
-                <div>
-                    <label class="form-label">Persen</label>
-                    <input class="form-input" id="pr_persen" type="number" min="1" max="100" value="10" required>
-                </div>
-                <div class="sm:col-span-2 lg:col-span-2">
-                    <label class="form-label">Alasan <span class="font-normal text-slate-500">(opsional)</span></label>
-                    <input class="form-input" id="pr_alasan" type="text" placeholder="Mis. Tidak submit laporan bulanan tepat waktu">
-                </div>
-                <div>
-                    <button type="button" class="btn-primary w-full" onclick="simpanPr();">Terapkan</button>
-                </div>
-            </form>
-            <p class="text-xs text-slate-500 mb-4">Menerapkan ke karyawan/periode yang sudah punya punishment atau reward akan MENIMPA yang lama (bukan menumpuk).</p>
-            <div id="kontrolPr"></div>
-            <div class="overflow-x-auto">
-            <table class="table-modern">
-                <thead><tr><th>NIK</th><th>Nama</th><th>Departemen</th><th>Pencapaian KPI</th><th>Status</th><th class="w-20">Aksi</th></tr></thead>
-                <tbody id="bodyPr"></tbody>
-            </table>
+        <div class="card">
+            <div class="card-header !text-base">
+                <div>2. Atur manual</div>
+                <p class="text-sm font-normal text-slate-500 mt-0.5">Untuk satu karyawan atau semua karyawan pada periode terpilih. Nilai baru menimpa yang lama, tidak menumpuk.</p>
             </div>
-            <div id="navPr"></div>
+            <div class="card-body">
+                <form id="formPr" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="form-label">NIK Karyawan <span class="font-normal text-slate-500">(opsional)</span></label>
+                        <input class="form-input" id="pr_nik" type="text" placeholder="Kosongkan = semua karyawan">
+                    </div>
+                    <div class="relative" x-data="pakDropdown('pr_tipe')" @click.outside="open = false">
+                        <label class="form-label">Tipe</label>
+                        <select class="sr-only" id="pr_tipe">
+                            <option value="punishment">Punishment (kurangi)</option>
+                            <option value="reward">Reward (tambah)</option>
+                        </select>
+                        <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
+                            <span x-text="label"></span>
+                        </button>
+                        <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
+                            <template x-for="opt in options" :key="opt.value">
+                                <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
+                            </template>
+                        </ul>
+                    </div>
+                    <div>
+                        <label class="form-label">Persen</label>
+                        <input class="form-input" id="pr_persen" type="number" min="1" max="100" value="10" required>
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label class="form-label">Alasan <span class="font-normal text-slate-500">(opsional)</span></label>
+                        <input class="form-input" id="pr_alasan" type="text" placeholder="Mis. Tidak submit laporan bulanan tepat waktu">
+                    </div>
+                    <div class="sm:col-span-3 flex justify-end">
+                        <button type="button" class="btn-primary" onclick="simpanPr();">Terapkan</button>
+                    </div>
+                </form>
+            </div>
         </div>
-    </div>
-</div>
 
-<div class="card mb-6">
-    <div class="card-body">
-        <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 mb-5 pb-5 border-b border-slate-100">
-            <div class="flex flex-wrap items-end gap-3">
-                <div class="relative" x-data="pakDropdown('cariPeriode')" @click.outside="open = false">
-                    <label class="form-label">Periode</label>
-                    <select class="sr-only" id="cariPeriode">
-                        @foreach($opsiPeriode as $p)
-                            <option value="{{ $p }}" @selected($p === $periodeAktif)>{{ $p }}</option>
-                        @endforeach
-                    </select>
-                    <button type="button" class="form-select w-28 flex items-center justify-between" @click="toggle()">
-                        <span x-text="label"></span>
-                    </button>
-                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                        <template x-for="opt in options" :key="opt.value">
-                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                        </template>
-                    </ul>
+        <div class="card">
+            <div class="card-header !text-base">Daftar Punishment/Reward</div>
+            <div class="card-body">
+                <div id="kontrolPr"></div>
+                <div class="overflow-x-auto">
+                    <table class="table-modern">
+                        <thead><tr><th>NIK</th><th>Nama</th><th>Departemen</th><th>Pencapaian KPI</th><th>Status</th><th class="w-20">Aksi</th></tr></thead>
+                        <tbody id="bodyPr"></tbody>
+                    </table>
                 </div>
-                <div class="relative" x-data="pakDropdown('cariDepartemen', 'Semua Departemen')" @click.outside="open = false">
-                    <label class="form-label">Departemen</label>
-                    <select class="sr-only" id="cariDepartemen">
-                        <option value="">Semua Departemen</option>
-                        @foreach($opsiDepartemen as $dep)
-                            <option value="{{ $dep }}">{{ in_array($dep, $departemenContoh, true) ? "{$dep} [Contoh]" : $dep }}</option>
-                        @endforeach
-                    </select>
-                    <button type="button" class="form-select w-56 flex items-center justify-between" @click="toggle()">
-                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
-                    </button>
-                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                        <template x-for="opt in options" :key="opt.value">
-                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                        </template>
-                    </ul>
-                </div>
-                <div class="relative" x-data="pakDropdown('cariRentang', 'Semua Rentang')" @click.outside="open = false">
-                    <label class="form-label">Rentang Pencapaian</label>
-                    <select class="sr-only" id="cariRentang">
-                        <option value="">Semua Rentang</option>
-                        <option value="rendah">Merah (&lt; 40%)</option>
-                        <option value="sedang">Kuning (40–79%)</option>
-                        <option value="tinggi">Hijau (&ge; 80%)</option>
-                    </select>
-                    <button type="button" class="form-select w-44 flex items-center justify-between" @click="toggle()">
-                        <span :class="{ 'form-select-placeholder': !label }" x-text="label || placeholder"></span>
-                    </button>
-                    <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
-                        <template x-for="opt in options" :key="opt.value">
-                            <li class="dropdown-option" :class="{ active: opt.value === value }" @click="pilih(opt.value)" x-text="opt.text"></li>
-                        </template>
-                    </ul>
-                </div>
-                <button type="button" class="btn-primary" onclick="loadRekap();">Cari</button>
-            </div>
-            <div class="flex gap-2">
-                <a id="linkExportPdf" href="#" class="btn-outline-danger" target="_blank">Export PDF</a>
-                <a id="linkExportExcel" href="#" class="btn-outline-success">Export Excel</a>
+                <div id="navPr"></div>
             </div>
         </div>
-        <div id="kontrolRekap"></div>
-        <div class="overflow-x-auto">
-        <table class="table-modern">
-            <thead><tr><th>NIK</th><th>Nama</th><th>Jabatan</th><th>Departemen</th><th>Total Bobot</th><th>Total Pencapaian</th><th>Penilaian</th></tr></thead>
-            <tbody id="bodyRekap"></tbody>
-        </table>
-        </div>
-        <div id="navRekap"></div>
-        <p class="text-xs text-slate-500 mt-3">
-            Klik baris karyawan untuk lihat rincian per-KPI & kelola (tambah/edit/hapus). Total Pencapaian dibatasi maksimal Total Bobot.
-        </p>
     </div>
 </div>
 
@@ -624,6 +652,8 @@ function loadApproval(){
             document.getElementById('badgeJumlahPending').textContent = data.length;
             document.getElementById('ringkasanPendingTargetKpi').textContent = data.length;
             tabelApproval.set(data);
+            document.getElementById('kontrolApproval').classList.toggle('hidden', data.length === 0);
+            document.getElementById('navApproval').classList.toggle('hidden', data.length === 0);
         });
 }
 
@@ -741,6 +771,16 @@ function bukaRiwayat(tipe, id){
 
 /* ---------------- Approval Capaian (gate akhir admin, rantai penilaian capaian) ---------------- */
 
+// Rentang tiap skor (kriteria skor 4..1 milik KPI); skor yang diberi atasan disorot.
+function rentangSkorAdmin(c){
+    var baris = [4,3,2,1].filter(function(s){ return c['kriteria_skor_'+s]; });
+    if(!baris.length){ return ''; }
+    return '<div class="mt-1.5 space-y-0.5 text-xs">' + baris.map(function(s){
+        var dipilih = c.skor_final === s;
+        return '<div class="'+(dipilih ? 'font-semibold text-teal-800' : 'text-slate-500')+'">Skor '+s+(dipilih ? ' (dipilih)' : '')+': '+escapeHtml(c['kriteria_skor_'+s])+'</div>';
+    }).join('') + '</div>';
+}
+
 const tabelApprovalCapaian = pakTabel({
     body: 'isiApprovalCapaian',
     kontrol: 'kontrolApprovalCapaian',
@@ -757,7 +797,7 @@ const tabelApprovalCapaian = pakTabel({
                 '<td>'+pakNamaKuartal(c.kuartal, c.frekuensi)+'</td>' +
                 '<td><div>'+teksPersen+'</div>' +
                     (trInfo ? '<div class="text-xs text-slate-500 mt-0.5">'+trInfo+'</div>' : '') + '</td>' +
-                '<td class="whitespace-nowrap">'+(c.skor_final ?? '-')+' / 4</td>' +
+                '<td><div class="whitespace-nowrap">'+(c.skor_final ?? '-')+' / 4</div>'+rentangSkorAdmin(c)+'</td>' +
                 '<td class="text-right"><div class="flex flex-wrap justify-end gap-2">' +
                     '<button type="button" class="btn-secondary '+BTN+'" onclick="expandedCapaian.add('+c.id+'); lihatKpiLengkap('+c.kpi_individu_id+');">Lihat</button>' +
                     '<button type="button" class="btn-secondary '+BTN+'" onclick="bukaRiwayat(\'capaian\', '+c.id+');">Riwayat</button>' +
@@ -779,6 +819,8 @@ function loadApprovalCapaian(){
             document.getElementById('badgeJumlahPendingCapaian').textContent = data.length;
             document.getElementById('ringkasanPendingCapaian').textContent = data.length;
             tabelApprovalCapaian.set(pakKelompokKaryawan(data));
+            document.getElementById('kontrolApprovalCapaian').classList.toggle('hidden', data.length === 0);
+            document.getElementById('navApprovalCapaian').classList.toggle('hidden', data.length === 0);
         });
 }
 
@@ -903,7 +945,7 @@ function loadRekap(){
    ratusan baris rata kiri; tiap karyawan 1 baris ringkas, expand/collapse utk lihat daftar
    KPI Wajib miliknya. Data mentah tetap diambil flat dari ROUTE.kpiWajib (parsing tag
    [Reward]/[Punishment] tetap di controller), pengelompokan dilakukan di sini saat render. */
-var kpiWajibDimuat = false;
+var kpiWajibPeriode = null;
 var kpiWajibTerbuka = {};
 
 const tabelKpiWajib = pakTabel({
@@ -972,10 +1014,11 @@ function kelompokkanKpiWajib(data){
 }
 
 function loadKpiWajib(){
-    if(kpiWajibDimuat) return;
-    kpiWajibDimuat = true;
-
     var periode = document.getElementById('cariPeriode').value;
+    if(kpiWajibPeriode === periode) return;
+    kpiWajibPeriode = periode;
+    kpiWajibTerbuka = {};
+
     fetch(ROUTE.kpiWajib + '?periode=' + periode, { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
@@ -1555,6 +1598,10 @@ document.addEventListener('DOMContentLoaded', function(){
         selectPeriode.addEventListener('change', function(){
             updateLinkTemplatePr();
             bersihkanPratinjauKpiWajib();
+            loadRekap();
+            loadApproval();
+            loadApprovalCapaian();
+            loadKpiWajib();
             loadPunishmentReward();
         });
     }

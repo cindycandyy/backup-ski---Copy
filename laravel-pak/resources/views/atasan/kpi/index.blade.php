@@ -908,6 +908,17 @@ function toggleDetailCapaian(id){
     if(panah){ panah.style.transform = terbuka ? '' : 'rotate(90deg)'; }
 }
 
+// Rentang tiap skor (kriteria skor 4..1 milik KPI); skor yang diberi Atasan 1 disorot.
+function rentangSkorAtasan1(c){
+    var baris = [4,3,2,1].filter(function(s){ return c['kriteria_skor_'+s]; });
+    if(!baris.length){ return ''; }
+    return '<div class="pl-5 mt-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">' + baris.map(function(s){
+        var dipilih = c.skor_final === s;
+        return '<div class="rounded-md border px-2 py-1 '+(dipilih ? 'border-teal-600 bg-teal-50 text-teal-900 font-semibold' : 'border-slate-200 text-slate-600')+'">' +
+            'Skor '+s+(dipilih ? ' (dipilih)' : '')+': '+escapeHtml(c['kriteria_skor_'+s])+'</div>';
+    }).join('') + '</div>';
+}
+
 const tabelPersetujuan = pakTabel({
     body: 'isiPersetujuan',
     kontrol: 'kontrolPersetujuan',
@@ -929,6 +940,7 @@ const tabelPersetujuan = pakTabel({
                         (capaianTerisi(c) ? ' &middot; Capaian: <strong>'+(adaPersentase(c.persentase_capaian) ? parseFloat(c.persentase_capaian).toFixed(2)+'%' : 'Tidak ada target')+'</strong>' : '') +
                     '</div>' +
                     (trInfo ? '<div class="text-xs text-slate-500 mt-0.5 pl-5">'+trInfo+'</div>' : '') +
+                    rentangSkorAtasan1(c) +
                     '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib, c.frekuensi)+pakTotalAkumulasi(c.akumulasi)+'</div>' +
                     '<div class="pl-5 mt-2">'+pakTombolEvidence(c.dokumen)+'</div>' +
                 '</div>' +

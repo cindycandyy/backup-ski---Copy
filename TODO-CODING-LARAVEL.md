@@ -1827,3 +1827,89 @@ Laporan KPI Individu → tab **Punishment/Reward** → blok "Penilaian KPI Wajib
 - `prompt-ppt-panduan-kpi.txt` dan `screenshot-panduan-kpi/` (25 gambar) untuk membuat ulang.
 - `template-kpi-wajib-2026.xlsx` dan `contoh-pengisian-kpi-wajib-2026.xlsx`.
 - PPT dan gambar menampilkan nama dan NIK asli, hanya untuk internal.
+
+## Rapikan layout halaman admin Laporan KPI Individu (9 Desember 2026)
+
+Keluhan: halaman terasa rumit dan batas antar bagian tidak jelas.
+
+### Masalah sebelumnya
+
+- Dua kotak besar ditumpuk: 4 tab (persetujuan, KPI Wajib, Punishment/Reward) di atas, rekap karyawan di bawahnya, semua tampil bersamaan.
+- Filter Periode ada di kotak bawah, padahal memengaruhi tab di atasnya.
+- Tab Punishment/Reward menumpuk impor Excel, form manual, dan tabel tanpa batas jelas.
+- Antrean persetujuan yang kosong tetap menampilkan pencarian dan nomor halaman.
+
+### Perubahan
+
+- Satu baris 5 tab: **Rekap Karyawan** (tampilan awal, dulu Persetujuan Target), Persetujuan Target KPI, Persetujuan Capaian, KPI Wajib, Punishment/Reward. Hanya isi tab aktif yang tampil.
+- Periode pindah ke kanan atas. Menggantinya langsung memuat ulang seluruh halaman (dulu rekap dan persetujuan menunggu tombol Cari atau muat ulang).
+- Tombol "Kembali ke Dashboard" dihapus (sudah ada di menu kiri).
+- Punishment/Reward jadi 3 kartu: "1. Nilai dari Excel", "2. Atur manual", "Daftar Punishment/Reward".
+- Kartu angka "Menunggu Persetujuan" bisa diklik untuk membuka tabnya.
+- Antrean kosong hanya menampilkan pesannya.
+
+### Pengerjaan & verifikasi
+
+- Dikoding Gemini di `agy`, direview dan diuji Claude. Hanya view `laporan/kpi-individu/index.blade.php` yang berubah; tidak ada perubahan controller, route, atau database. Di server lain jalankan `npm run build`.
+- Tes otomatis: 131 lulus, 4 gagal (kegagalan lama).
+- Chrome pada salinan data, tanpa error. Data baru ada periode 2026, jadi ganti periode diuji dengan opsi 2025 sementara di browser.
+
+### Catatan
+
+- Di layar HP, baris tab perlu digeser ke samping.
+- PPT panduan dan `screenshot-panduan-kpi/` (Downloads) sudah difoto ulang untuk tampilan baru (slide Admin SDM dan KPI Wajib).
+
+## Rentang skor di tampilan Atasan 2 & Admin, tutorial Soft/Hard Comp di PPT (9 Desember 2026)
+
+### Rentang skor (revisi atasan)
+
+Permintaan: setelah Atasan 1 menilai (misal 3/4 atau 4/4), Atasan 2 perlu melihat arti tiap skor, yaitu rentang skor 1 sampai 4.
+
+- `PenilaianCapaianApprovalController::formatList()` kini ikut mengirim `kriteria_skor_4..1` tiap KPI (dipakai daftar Atasan 2 dan Admin).
+- Halaman Atasan 2 (`atasan/kpi/index.blade.php`): di bawah penilaian Atasan 1 tampil 4 kotak "Skor 4 ... Skor 1" berisi teks rentangnya. Skor yang dipilih Atasan 1 ditandai teal dan "(dipilih)".
+- Halaman Admin, tab Persetujuan Capaian (`laporan/kpi-individu/index.blade.php`): kolom Skor Atasan menampilkan "/ 4" dan daftar rentang, skor terpilih ditebalkan.
+- KPI yang rentang skornya kosong tidak menampilkan apa-apa.
+- Tidak ada perubahan database atau route. Di server lain jalankan `npm run build`.
+
+### PPT panduan
+
+- `Panduan-Penggunaan-KPI-PAK-2026-v2.pptx` (Downloads) kini 103 slide: ditambah Bagian D (Soft Comp) dan Bagian E (Hard Comp) per peran (Admin, Karyawan), termasuk jam khusus dan rumus nilai, serta penjelasan rentang skor di slide Atasan 2 dan Admin.
+
+### Operasional
+
+- Server (port 8001, `APP_DEBUG=false`) dan tunnel Cloudflare dinyalakan ulang karena mati. Link berubah tiap tunnel dinyalakan ulang.
+
+### Verifikasi & catatan
+
+- Tes otomatis terakhir: 131 lulus, 4 gagal (kegagalan lama). Belum dijalankan ulang setelah edit JS di halaman Admin, tampilan sudah dicek lewat Chrome pada salinan data.
+- Foto di PPT memuat nama pegawai asli dan satu permintaan jam khusus asli; hanya untuk internal.
+
+## Impor KPI Penagihan & Vendi Riyanto, atur atasan (9 Desember 2026)
+
+### KPI Departemen Penagihan
+
+- File: `Review Roys_02 Penagihan Formulir KPI Individu - Dep Komersial ok REV1.xlsx`, perintah `kpi:import-excel --format=section`. Sheet acuan "VAM VP Pengendalian & PP to All" dilewati (`--skip-sheet`).
+- 7 karyawan masuk, periode 2026, bobot masing-masing 100%: Edy Kiswantara TP97188 (20 KPI), Zulva An Nauva TP18350 (13), Putri Ariefa Sabrina TP18351 (17), Ratna Febrina TP19396 (17), M. Nur Fatoni TP16332 (15), Muhammad Nur Kholis TP19432 (15), Edi Wibowo TP18365 (15).
+- Catatan: importer menunggu konfirmasi "Lanjutkan import?". Saat dijalankan tanpa terminal interaktif, tambahkan `--no-interaction`.
+
+### Atasan Penagihan
+
+- Edi Wibowo tadinya belum punya atasan 2026. Sekarang Atasan 1 = Edy Kiswantara (TP97188), atas konfirmasi user.
+- Enam lainnya tetap di bawah Robby Ariesta Bram (SVP Komersial), termasuk Edy. Sempat diubah ke Edy lalu dikembalikan atas permintaan user.
+- Konsekuensi: staf yang atasannya langsung Robby tidak punya atasan di atasnya, jadi alur Atasan 2 untuk mereka perlu dicek.
+
+### KPI Vendi Riyanto
+
+- File: `02 Penjualan All Wilayah - Formulir KPI Individu - Dep Komersial REV1.xlsx`. Yang baru hanya Vendi Riyanto (TP26462, Pelaksana Satu Asisten Area Manager Jawa Tengah I): 23 KPI, bobot 100%. Atasan: Mu'ammar As'adi (sudah terpasang).
+- 56 sheet lain dilewati (sudah ada), 8 sheet dilewati karena NIK tidak ketemu: 2 sheet acuan VAM, David Marida (TP9434), Tiwit Y. Wardani (TP15294 STAF PEMULA), Adriani K. (TP16333 STAF PEMULA), Zulpan Iskandar (TP1234), dan 2 sheet kosong.
+
+### Backup (folder Downloads)
+
+- `backup-db_pak-sebelum-impor-penagihan-20261209_132731.sql`
+- `backup-db_pak-sebelum-atur-atasan-penagihan-20261209_135413.sql`
+- `backup-db_pak-sebelum-impor-vendi-20261209_135517.sql`
+
+### Belum
+
+- NIK David Marida, Tiwit, Adriani, Zulpan perlu dicek ke data pegawai atau pembuat Excel.
+- Alur persetujuan untuk staf tanpa Atasan 2 perlu dicek.
