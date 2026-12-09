@@ -51,6 +51,10 @@ class KpiCapaianKuartal extends Model
     protected static function booted(): void
     {
         static::addGlobalScope('terkirim', fn (Builder $q) => $q->where($q->qualifyColumn('status_penilaian'), '!=', 'draft'));
+        // Migrasi sistem: s/d periode tahun_hanya_q4 cuma Q4 yang aktif; Q1-Q3 tetap di DB, hanya disembunyikan.
+        static::addGlobalScope('kuartal_aktif', fn (Builder $q) => $q->where(fn (Builder $w) => $w
+            ->where($w->qualifyColumn('tahun'), '>', config('app.tahun_hanya_q4'))
+            ->orWhere($w->qualifyColumn('kuartal'), 'Q4')));
     }
 
     public function kpiIndividu(): BelongsTo

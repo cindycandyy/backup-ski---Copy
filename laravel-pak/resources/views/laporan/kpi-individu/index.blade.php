@@ -459,7 +459,7 @@ function lihatKpiLengkap(id){
                 var bukti = pakTombolEvidence(c.dokumen);
                 var trInfo = infoTargetRealisasi(c.target_angka, c.realisasi, c.satuan);
                 var teksPersen = adaPersentase(c.persentase) ? escapeHtml(String(c.persentase)) + '%' : 'Tidak ada target';
-                html += baris('Capaian ' + c.kuartal, teksPersen + (trInfo ? ' (' + trInfo + ')' : '') + ' &middot; ' + (c.status === 'disetujui' ? 'Sudah dinilai' : 'Belum selesai dinilai') +
+                html += baris('Capaian ' + pakNamaKuartal(c.kuartal, k.frekuensi), teksPersen + (trInfo ? ' (' + trInfo + ')' : '') + ' &middot; ' + (c.status === 'disetujui' ? 'Sudah dinilai' : 'Belum selesai dinilai') +
                     ' &middot; Skor ' + (c.skor_final ?? '-') + ' / 4' + (c.catatan_karyawan ? '<br>' + escapeHtml(c.catatan_karyawan) : '') + (c.catatan_atasan_2 ? '<br>Catatan Atasan 2: ' + escapeHtml(c.catatan_atasan_2) : '') + bukti);
             });
             isi.innerHTML = html;
@@ -707,8 +707,8 @@ const tabelApprovalCapaian = pakTabel({
             var teksPersen = adaPersentase(c.persentase_capaian) ? parseFloat(c.persentase_capaian).toFixed(0)+'%' : 'Tidak ada target';
             return '<tr>' +
                 '<td><div class="font-semibold text-slate-900">'+escapeHtml(c.kpi_nama)+'</div>' +
-                    '<div class="mt-2">'+pakTombolEvidence(c.dokumen)+'</div></td>' +
-                '<td>'+c.kuartal+'</td>' +
+                    '<div class="mt-2">'+pakTombolEvidence(c.dokumen)+'</div>' + pakTotalAkumulasi(c.akumulasi) + '</td>' +
+                '<td>'+pakNamaKuartal(c.kuartal, c.frekuensi)+'</td>' +
                 '<td><div>'+teksPersen+'</div>' +
                     (trInfo ? '<div class="text-xs text-slate-500 mt-0.5">'+trInfo+'</div>' : '') + '</td>' +
                 '<td class="whitespace-nowrap">'+(c.skor_final ?? '-')+' / 4</td>' +
@@ -1041,22 +1041,22 @@ function warnaSegmenJs(persen){
     return '#28a745';
 }
 
-function renderProgressBar(capaian, kuartalWajib){
+function renderProgressBar(capaian, kuartalWajib, frekuensi){
     // Yearly (cuma Q4 wajib): Q1-Q3 memang tidak berlaku, bukan "belum dinilai" --
     // jadi cukup 1 kolom, tidak usah tampilkan 3 kolom abu-abu yang menyesatkan.
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
-    var labelKuartal = { Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', Q4: quarters.length === 1 ? 'Penilaian Tahunan' : 'Q4' };
     var segHtml = '<div class="kpi-progress-4seg">';
     var labelHtml = '<div class="kpi-quarter-labels">';
     quarters.forEach(function(q){
         var v = capaian[q];
         var kosong = (v === null || v === undefined);
         var warna = warnaSegmenJs(v);
-        var title = q + ': ' + (kosong ? 'belum ada data' : v + '%');
+        var label = pakNamaKuartal(q, frekuensi);
+        var title = label + ': ' + (kosong ? 'belum ada data' : v + '%');
         var fillClass = kosong ? 'seg-fill belum-dinilai' : 'seg-fill';
         var fillStyle = kosong ? '' : 'style="width:'+Math.min(v, 100)+'%;background:'+warna+';"';
         segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="'+fillClass+'" '+fillStyle+'></div></div>';
-        labelHtml += '<span>'+labelKuartal[q]+(kosong ? '' : '<br>'+v+'%')+'</span>';
+        labelHtml += '<span>'+label+(kosong ? '' : '<br>'+v+'%')+'</span>';
     });
     segHtml += '</div>';
     labelHtml += '</div>';
@@ -1064,7 +1064,7 @@ function renderProgressBar(capaian, kuartalWajib){
 }
 
 function renderKeteranganKuartal(k){
-    if(k.frekuensi === 'Yearly' || k.gabungan){ return ''; }
+    if(k.kuartal_wajib.length === 1 || k.gabungan){ return ''; }
     if(k.jml_kuartal_terisi === undefined || k.jml_kuartal_terisi >= 4){ return ''; }
     return '<div class="text-xs text-slate-500 mt-1">Rata-rata dihitung dari '+k.jml_kuartal_terisi+' dari 4 kuartal yang sudah diisi</div>';
 }
@@ -1084,7 +1084,7 @@ function badgeStatusPenilaian(status){
 
 /* Ringkasan badge status penilaian per kuartal -- skip kuartal yang belum_dinilai
    (belum ada capaian sama sekali) supaya tidak berisik dengan badge abu-abu kosong. */
-function renderBadgePenilaianKuartal(penilaian, kuartalWajib, satuan){
+function renderBadgePenilaianKuartal(penilaian, kuartalWajib, satuan, frekuensi){
     if(!penilaian) return '';
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
     var html = '';
@@ -1092,13 +1092,14 @@ function renderBadgePenilaianKuartal(penilaian, kuartalWajib, satuan){
     quarters.forEach(function(q){
         var p = penilaian[q];
         if(!p) return;
+        var label = pakNamaKuartal(q, frekuensi);
         var trInfo = infoTargetRealisasi(p.target_angka, p.realisasi, satuan);
         if(trInfo){
             var ket = !adaPersentase(p.persentase_capaian) ? ' (Tidak ada target)' : '';
-            rincianRealisasi.push('<div><strong>'+q+'</strong>: '+trInfo+ket+'</div>');
+            rincianRealisasi.push('<div><strong>'+label+'</strong>: '+trInfo+ket+'</div>');
         }
         if(p.status_penilaian === 'belum_dinilai') return;
-        html += '<span class="inline-flex items-center gap-1 text-xs">'+q+' '+badgeStatusPenilaian(p.status_penilaian)+'</span>';
+        html += '<span class="inline-flex items-center gap-1 text-xs">'+label+' '+badgeStatusPenilaian(p.status_penilaian)+'</span>';
     });
     return (rincianRealisasi.length ? '<div class="text-xs text-slate-500 mt-1.5 space-y-0.5">'+rincianRealisasi.join('')+'</div>' : '') +
         (html ? '<div class="flex flex-wrap gap-2 mt-2">'+html+'</div>' : '');
@@ -1139,16 +1140,17 @@ function teksRumusGabungan(gabungan, achievement, polaritas){
  * itu muncul, bukan cuma template rumus generik. SINKRONKAN dengan
  * app/Services/KpiScoreCalculator.php (hitungAchievement/hitungKontribusi) kalau formula berubah.
  */
-function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, gabungan, polaritas, penilaian){
+function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, gabungan, polaritas, penilaian, frekuensi){
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
     var html = '<div class="hidden mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-2" id="rumus-'+idUnik+'">';
 
     var rincian = quarters.map(function(q){
         var v = capaian[q];
-        if(adaPersentase(v)) return q+': '+parseFloat(v).toFixed(2)+'%';
+        var label = pakNamaKuartal(q, frekuensi);
+        if(adaPersentase(v)) return label+': '+parseFloat(v).toFixed(2)+'%';
         var p = penilaian && penilaian[q];
-        if(p && p.realisasi !== null && p.realisasi !== undefined) return q+': Tidak ada target';
-        return q+': belum diisi';
+        if(p && p.realisasi !== null && p.realisasi !== undefined) return label+': Tidak ada target';
+        return label+': belum diisi';
     }).join(', ');
 
     if(gabungan){
@@ -1256,11 +1258,11 @@ function renderIsiDetail(items, totalBobot, totalPencapaian){
         html += '</div>';
         html += '<div class="flex gap-1 shrink-0" id="aksi-kpi-'+k.id+'"></div>';
         html += '</div>';
-        html += '<div class="mt-3">'+renderAvgLabel(k.achievement, k.gabungan)+renderKeteranganKuartal(k)+renderProgressBar(k.capaian, k.kuartal_wajib)+renderBadgePenilaianKuartal(k.penilaian, k.kuartal_wajib, k.satuan)+'</div>';
+        html += '<div class="mt-3">'+renderAvgLabel(k.achievement, k.gabungan)+renderKeteranganKuartal(k)+renderProgressBar(k.capaian, k.kuartal_wajib, k.frekuensi)+pakTotalAkumulasi(k.akumulasi)+renderBadgePenilaianKuartal(k.penilaian, k.kuartal_wajib, k.satuan, k.frekuensi)+'</div>';
         html += '<div class="mt-2 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'kpi-'+k.id+'\');">';
         html += '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-kpi-'+k.id+'">&#9656;</span> Lihat rumus lengkap';
         html += '</div>';
-        html += renderRumusPerhitungan('kpi-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi, k.gabungan, k.polaritas, k.penilaian);
+        html += renderRumusPerhitungan('kpi-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi, k.gabungan, k.polaritas, k.penilaian, k.frekuensi);
         html += '</div>';
         return html;
     }, function(teks, induk){

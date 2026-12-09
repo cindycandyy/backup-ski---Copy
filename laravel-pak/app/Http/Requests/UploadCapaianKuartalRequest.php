@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesFileSignature;
 use App\Models\KpiCapaianKuartal;
+use App\Models\KpiIndividu;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -38,7 +39,27 @@ class UploadCapaianKuartalRequest extends FormRequest
             'tahun' => ['required', 'digits:4'],
             'realisasi' => ['nullable', 'numeric', 'min:0'],
             'target_angka' => ['nullable', 'required_with:realisasi', 'numeric', 'min:0'],
-            'satuan_realisasi' => ['nullable', 'required_with:realisasi', 'string', 'max:30'],
+            'satuan_realisasi' => ['nullable', 'required_with:realisasi', 'string', 'max:30', function (string $attribute, mixed $value, \Closure $gagal) {
+                // % hanya diterima untuk KPI yang satuannya sudah terkunci % (isian lama)
+                $kpi = KpiIndividu::find($this->integer('kpi_individu_id'));
+                if (str_contains((string) $value, '%') && ! ($kpi?->satuan_realisasi === '%' && $kpi->satuanTerkunci())) {
+                    $gagal('Satuan persen tidak dipakai. Pilih satuan lain, mis. Dokumen.');
+
+                    return;
+                }
+
+                // kunci satuan jika kuartal lain sudah punya realisasi (kecuali satuan warisan %)
+                $satuanTersimpan = trim((string) ($kpi?->satuan_realisasi ?? ''));
+                if ($kpi && $satuanTersimpan !== '' && ! str_contains($satuanTersimpan, '%')
+                    && trim((string) $value) !== $satuanTersimpan
+                    && $kpi->capaianTermasukDraft()
+                        ->where('tahun', $this->integer('tahun'))
+                        ->where('kuartal', '!=', (string) $this->input('kuartal'))
+                        ->whereNotNull('realisasi')
+                        ->exists()) {
+                    $gagal("Satuan harus sama dengan kuartal sebelumnya: {$satuanTersimpan}.");
+                }
+            }],
             'persentase_capaian' => ['nullable', 'required_without:realisasi', 'numeric', 'min:0', 'max:100'],
             // saat revisi/ubah draft, file lama tetap dipakai; upload baru MENAMBAH, hapus_dokumen membuang yang dipilih
             'hapus_dokumen' => ['nullable', 'array'],

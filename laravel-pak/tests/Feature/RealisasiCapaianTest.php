@@ -33,7 +33,7 @@ class RealisasiCapaianTest extends TestCase
         ], $atribut));
     }
 
-    private function isi(KpiIndividu $kpi, string $kuartal, float $target, float $realisasi, string $satuan = 'Ton')
+    private function kirim(KpiIndividu $kpi, string $kuartal, float $target, float $realisasi, string $satuan = 'Ton')
     {
         $pdf = UploadedFile::fake()->createWithContent('bukti.pdf', "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
 
@@ -41,7 +41,12 @@ class RealisasiCapaianTest extends TestCase
             'kpi_individu_id' => $kpi->id, 'kuartal' => $kuartal, 'tahun' => (string) now()->year,
             'target_angka' => $target, 'realisasi' => $realisasi, 'satuan_realisasi' => $satuan,
             'dokumen_pendukung' => [$pdf],
-        ], ['Accept' => 'application/json'])->assertOk();
+        ], ['Accept' => 'application/json']);
+    }
+
+    private function isi(KpiIndividu $kpi, string $kuartal, float $target, float $realisasi, string $satuan = 'Ton')
+    {
+        return $this->kirim($kpi, $kuartal, $target, $realisasi, $satuan)->assertOk();
     }
 
     private function baris(KpiIndividu $kpi, string $kuartal): KpiCapaianKuartal
@@ -118,9 +123,34 @@ class RealisasiCapaianTest extends TestCase
         $this->isi($kpi, 'Q1', 80, 85, 'Ton');
         $this->baris($kpi, 'Q1')->update(['status_penilaian' => 'menunggu_atasan_1']);
 
-        $this->isi($kpi, 'Q2', 50, 20, 'Dokumen');
+        $this->kirim($kpi, 'Q2', 50, 20, 'Dokumen')->assertStatus(422);
 
         $this->assertSame('Ton', $kpi->fresh()->satuan_realisasi);
+    }
+
+    public function test_satuan_mengikuti_kuartal_sebelumnya(): void
+    {
+        $kpi = $this->buatKpi();
+        $this->isi($kpi, 'Q1', 10, 5, 'Dokumen');
+
+        $this->kirim($kpi, 'Q2', 10, 5, 'Kali')
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('satuan_realisasi');
+        $this->assertSame('Dokumen', $kpi->fresh()->satuan_realisasi);
+
+        // kuartal yang sama masih boleh ganti satuan selama kuartal lain belum terisi
+        $this->isi($kpi, 'Q1', 10, 5, 'Kali');
+        $this->assertSame('Kali', $kpi->fresh()->satuan_realisasi);
+    }
+
+    public function test_satuan_persen_ditolak(): void
+    {
+        $kpi = $this->buatKpi();
+
+        $this->actingAs($this->user)->postJson(route('kpi.capaian.store'), [
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => (string) now()->year,
+            'target_angka' => 80, 'realisasi' => 85, 'satuan_realisasi' => '%',
+        ])->assertStatus(422)->assertJsonValidationErrors('satuan_realisasi');
     }
 
     public function test_satuan_saran(): void

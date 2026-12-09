@@ -396,20 +396,20 @@ function infoTargetRealisasi(targetAngka, realisasi, satuan){
     return 'Target: ' + t + ' &middot; Realisasi: ' + formatAngka(realisasi) + s;
 }
 
-function renderProgressBar(capaian, kuartalWajib){
+function renderProgressBar(capaian, kuartalWajib, frekuensi){
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
-    var labelKuartal = { Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', Q4: quarters.length === 1 ? 'Penilaian Tahunan' : 'Q4' };
     var segHtml = '<div class="kpi-progress-4seg">';
     var labelHtml = '<div class="kpi-quarter-labels">';
     quarters.forEach(function(q){
         var v = capaian[q];
         var kosong = (v === null || v === undefined);
         var warna = warnaSegmenJs(v);
-        var title = q + ': ' + (kosong ? 'belum ada data' : v + '%');
+        var label = pakNamaKuartal(q, frekuensi);
+        var title = label + ': ' + (kosong ? 'belum ada data' : v + '%');
         var fillClass = kosong ? 'seg-fill belum-dinilai' : 'seg-fill';
         var fillStyle = kosong ? '' : 'style="width:'+Math.min(v, 100)+'%;background:'+warna+';"';
         segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="'+fillClass+'" '+fillStyle+'></div></div>';
-        labelHtml += '<span>'+labelKuartal[q]+(kosong ? '' : '<br>'+v+'%')+'</span>';
+        labelHtml += '<span>'+label+(kosong ? '' : '<br>'+v+'%')+'</span>';
     });
     segHtml += '</div>';
     labelHtml += '</div>';
@@ -444,16 +444,17 @@ function teksRumusGabungan(gabungan, achievement, polaritas){
  * itu muncul, bukan cuma template rumus generik. SINKRONKAN dengan
  * app/Services/KpiScoreCalculator.php (hitungAchievement/hitungKontribusi) kalau formula berubah.
  */
-function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, gabungan, polaritas, detailCapaian){
+function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, gabungan, polaritas, detailCapaian, frekuensi){
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
     var html = '<div class="hidden mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-2" id="rumus-'+idUnik+'">';
 
     var rincian = quarters.map(function(q){
         var v = capaian[q];
-        if(adaPersentase(v)) return q+': '+parseFloat(v).toFixed(2)+'%';
+        var label = pakNamaKuartal(q, frekuensi);
+        if(adaPersentase(v)) return label+': '+parseFloat(v).toFixed(2)+'%';
         var p = detailCapaian && detailCapaian[q];
-        if(p && p.realisasi !== null && p.realisasi !== undefined) return q+': Tidak ada target';
-        return q+': belum diisi';
+        if(p && p.realisasi !== null && p.realisasi !== undefined) return label+': Tidak ada target';
+        return label+': belum diisi';
     }).join(', ');
 
     if(gabungan){
@@ -740,11 +741,12 @@ function loadNilaiPanel(){
                 html = '<div class="border border-slate-200 rounded-lg p-4 mb-3">';
                 html += '<strong class="text-slate-900 break-words">'+escapeHtml(kpi.nama)+'</strong>';
                 html += '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(kpi.target||'Belum diatur')+' &middot; Bobot : '+(parseFloat(kpi.bobot) > 0 ? parseFloat(kpi.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>';
-                html += renderProgressBar(capaianAngka, kpi.kuartal_wajib);
+                html += renderProgressBar(capaianAngka, kpi.kuartal_wajib, kpi.frekuensi);
+                html += pakTotalAkumulasi(kpi.akumulasi);
                 html += '<div class="mt-1 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'nilai-'+kpi.id+'\');">';
                 html += '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-nilai-'+kpi.id+'">&#9656;</span> Lihat rumus lengkap';
                 html += '</div>';
-                html += renderRumusPerhitungan('nilai-'+kpi.id, capaianAngka, kpi.kuartal_wajib, kpi.bobot, kpi.achievement, kpi.kontribusi, kpi.gabungan, kpi.polaritas, kpi.capaian);
+                html += renderRumusPerhitungan('nilai-'+kpi.id, capaianAngka, kpi.kuartal_wajib, kpi.bobot, kpi.achievement, kpi.kontribusi, kpi.gabungan, kpi.polaritas, kpi.capaian, kpi.frekuensi);
                 // Yang tampil hanya kuartal yang perlu dinilai (kalau tidak ada: yang sudah diisi),
                 // sisanya dilipat supaya halaman tidak panjang.
                 var perluDinilai = kpi.kuartal_wajib.filter(function(q){ return kpi.capaian[q] && kpi.capaian[q].status_penilaian === 'menunggu_atasan_1'; });
@@ -753,10 +755,14 @@ function loadNilaiPanel(){
                 var awalHtml = html, bagian = {};
                 kpi.kuartal_wajib.forEach(function(q){
                     var c = kpi.capaian[q];
+                    var namaQ = pakNamaKuartal(q, kpi.frekuensi);
                     html = '<div class="mt-3 pt-3 border-t border-slate-100">';
                     html += '<div class="flex items-center justify-between gap-2">';
-                    html += '<span class="text-sm font-semibold text-slate-700">'+q+'</span>';
-                    html += (c ? badgeStatusPenilaian(c.status_penilaian) : '<span class="badge-secondary">Belum Diisi</span>');
+                    html += '<span class="text-sm font-semibold text-slate-700">'+namaQ+'</span>';
+                    // panel ini milik Atasan 1: yang menunggu dia sendiri disebut "Anda"
+                    html += (!c ? '<span class="badge-secondary">Belum Diisi</span>'
+                        : c.status_penilaian === 'menunggu_atasan_1' ? '<span class="badge-warning">Menunggu Penilaian Anda</span>'
+                        : badgeStatusPenilaian(c.status_penilaian));
                     html += '</div>';
                     if(!capaianTerisi(c)){
                         html += '<p class="text-sm text-muted mt-1">Karyawan belum submit capaian kuartal ini.</p>';
@@ -774,7 +780,7 @@ function loadNilaiPanel(){
                             var argPersen = adaPersentase(c.persentase_capaian) ? parseFloat(c.persentase_capaian) : 'null';
                             html += '<div class="flex justify-end gap-3 mt-4 pt-3 border-t border-slate-100">';
                             html += '<button type="button" class="btn-danger btn-sm" onclick="bukaKembalikan('+c.id+', \'nilai\');">Kembalikan</button>';
-                            html += '<button type="button" class="btn-success btn-sm" data-meta=\''+metaNilai+'\' data-kriteria=\''+escapeHtml(JSON.stringify({4: kpi.kriteria_skor_4, 3: kpi.kriteria_skor_3, 2: kpi.kriteria_skor_2, 1: kpi.kriteria_skor_1}))+'\' onclick="bukaNilai('+c.id+', \''+escapeHtml(kpi.nama)+'\', \''+q+'\', '+argPersen+', this);">Beri Nilai</button>';
+                            html += '<button type="button" class="btn-success btn-sm" data-meta=\''+metaNilai+'\' data-kriteria=\''+escapeHtml(JSON.stringify({4: kpi.kriteria_skor_4, 3: kpi.kriteria_skor_3, 2: kpi.kriteria_skor_2, 1: kpi.kriteria_skor_1}))+'\' onclick="bukaNilai('+c.id+', \''+escapeHtml(kpi.nama)+'\', \''+namaQ+'\', '+argPersen+', this);">Beri Nilai</button>';
                             html += '</div>';
                         }
                     }
@@ -784,7 +790,7 @@ function loadNilaiPanel(){
                 var gabung = function(daftar){ return daftar.map(function(q){ return bagian[q]; }).join(''); };
                 html = awalHtml + gabung(tampil);
                 if(dilipat.length){
-                    html += '<details class="mt-3 pt-3 border-t border-slate-100"><summary class="text-sm text-teal-700 cursor-pointer">Lihat kuartal lain ('+dilipat.join(', ')+')</summary>'+gabung(dilipat)+'</details>';
+                    html += '<details class="mt-3 pt-3 border-t border-slate-100"><summary class="text-sm text-teal-700 cursor-pointer">Lihat kuartal lain ('+dilipat.map(function(q){ return pakNamaKuartal(q, kpi.frekuensi); }).join(', ')+')</summary>'+gabung(dilipat)+'</details>';
                 }
                 html += '</div>';
                 return html;
@@ -917,13 +923,13 @@ const tabelPersetujuan = pakTabel({
                 '<div class="min-w-0 flex-1 cursor-pointer" onclick="toggleDetailCapaian('+c.id+');">' +
                     '<div class="flex items-center gap-1.5">' +
                         '<span class="text-slate-400 transition-transform inline-block" id="panah-capaian-'+c.id+'">&#9656;</span>' +
-                        '<strong class="text-slate-900">'+escapeHtml(c.kpi_nama)+'</strong>, '+c.kuartal +
+                        '<strong class="text-slate-900">'+escapeHtml(c.kpi_nama)+'</strong>, '+pakNamaKuartal(c.kuartal, c.frekuensi) +
                     '</div>' +
                     '<div class="text-sm text-slate-600 mt-1 pl-5">Nilai dari Atasan 1: <strong>'+(c.skor_final ?? '-')+' / 4</strong>' +
                         (capaianTerisi(c) ? ' &middot; Capaian: <strong>'+(adaPersentase(c.persentase_capaian) ? parseFloat(c.persentase_capaian).toFixed(2)+'%' : 'Tidak ada target')+'</strong>' : '') +
                     '</div>' +
                     (trInfo ? '<div class="text-xs text-slate-500 mt-0.5 pl-5">'+trInfo+'</div>' : '') +
-                    '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib)+'</div>' +
+                    '<div class="pl-5 mt-1">'+renderProgressBar(c.capaian, c.kuartal_wajib, c.frekuensi)+pakTotalAkumulasi(c.akumulasi)+'</div>' +
                     '<div class="pl-5 mt-2">'+pakTombolEvidence(c.dokumen)+'</div>' +
                 '</div>' +
                 '<div class="flex gap-2 shrink-0">' +
@@ -955,7 +961,7 @@ function bukaApproveCapaian(id){
     var c = persetujuanData.find(function(item){ return item.id === id; });
     document.getElementById('approveCapaian_id').value = id;
     document.getElementById('approveCapaian_ringkasan').textContent = c
-        ? 'Setujui penilaian "'+c.kpi_nama+'" ('+c.kuartal+') milik '+c.karyawan_nama+'? Akan lanjut ke persetujuan admin.'
+        ? 'Setujui penilaian "'+c.kpi_nama+'" ('+pakNamaKuartal(c.kuartal, c.frekuensi)+') milik '+c.karyawan_nama+'? Akan lanjut ke persetujuan admin.'
         : 'Setujui penilaian capaian ini? Akan lanjut ke persetujuan admin.';
     document.getElementById('approveCapaian_catatan').value = '';
     document.getElementById('pesanApproveCapaian').innerHTML = '';
@@ -1153,6 +1159,12 @@ function konfirmasiReject2(btnEl){
 
 /* ---------------- Tab: Riwayat ---------------- */
 
+// Label baris riwayat capaian memakai nama kuartal sesuai frekuensi KPI.
+function labelItemRiwayat(k){
+    if(!k.kpi_nama) return k.nama;
+    return k.kpi_nama + ' (' + pakNamaKuartal(k.kuartal, k.frekuensi) + (k.skor_final ? ', nilai ' + k.skor_final : '') + ')';
+}
+
 const tabelRiwayat = pakTabel({
     body: 'bodyRiwayat',
     kontrol: 'kontrolRiwayat',
@@ -1175,7 +1187,7 @@ const tabelRiwayat = pakTabel({
             '<ol class="list-decimal pl-14 pr-4 pb-3 divide-y divide-slate-100 text-sm text-slate-800">' +
                 g.kpi.map(function(k){
                     return '<li class="py-2.5">' +
-                        '<div class="flex flex-wrap items-start justify-between gap-2"><span class="min-w-0 flex-1">'+escapeHtml(k.nama)+'</span>'+(jenisAktif === 'capaian' ? badgeStatusPenilaian : badgeStatus)(k.status_approval)+'</div>' +
+                        '<div class="flex flex-wrap items-start justify-between gap-2"><span class="min-w-0 flex-1">'+escapeHtml(labelItemRiwayat(k))+'</span>'+(jenisAktif === 'capaian' ? badgeStatusPenilaian : badgeStatus)(k.status_approval)+'</div>' +
                         (k.catatan_penolakan ? '<div class="text-xs text-muted mt-1">Catatan: '+escapeHtml(k.catatan_penolakan)+'</div>' : '') +
                     '</li>';
                 }).join('') +
@@ -1189,7 +1201,7 @@ function kelompokkanPerKaryawan(daftar){
     daftar.forEach(function(k){
         var g = peta[k.karyawan_nik] || (peta[k.karyawan_nik] = { nik: k.karyawan_nik, nama: k.karyawan_nama, teks: k.karyawan_nama+' '+k.karyawan_nik, kpi: [] });
         g.kpi.push(k);
-        g.teks += ' ' + k.nama; // kotak "Cari" hanya membaca teks di level baris
+        g.teks += ' ' + labelItemRiwayat(k); // kotak "Cari" hanya membaca teks di level baris
     });
     return Object.values(peta).sort(function(a, b){ return a.nama.localeCompare(b.nama); });
 }

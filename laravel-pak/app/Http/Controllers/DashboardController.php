@@ -61,7 +61,7 @@ class DashboardController extends Controller
         $kpiSummary = $this->calculator->hitungTotalKaryawan($user->nik, $periode);
 
         // Rata-rata capaian per kuartal lintas semua KPI, utk widget progress bar 4-segmen di dashboard.
-        $kpiCapaianPerKuartal = collect(['Q1', 'Q2', 'Q3', 'Q4'])->mapWithKeys(function (string $q) use ($kpiSummary) {
+        $kpiCapaianPerKuartal = collect($this->calculator->kuartalWajib(null, $periode))->mapWithKeys(function (string $q) use ($kpiSummary) {
             $nilai = $kpiSummary['items']->pluck('capaian.'.$q)->filter(fn ($v) => $v !== null);
             $rata = $nilai->isEmpty() ? null : round($nilai->avg(), 2);
 

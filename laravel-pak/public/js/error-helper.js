@@ -537,3 +537,140 @@ window.pakSubKpiHtml = function (daftar, item, judul, bungkus) {
         return bungkus(kepala + '<div class="sm:pl-8">' + g.anak.map(item).join('') + '</div>');
     }).join('');
 };
+
+// Info saja (tidak memengaruhi nilai): jumlah realisasi semua kuartal dalam persen. Pembagi: target setahun di KPI kalau berupa jumlah, selain itu total target kuartal.
+window.pakTotalAkumulasi = function (k) {
+  if (!k) return '';
+  function escapeHtml(t) { var d = document.createElement('div'); d.textContent = t === null || t === undefined ? '' : String(t); return d.innerHTML; }
+  function formatAngka(n) { return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 }); }
+  function parseTarget(t) {
+    if (t === null || t === undefined) return null;
+    var s = String(t).trim();
+    var m = s.match(/^(Rp\.?)?\s*(>=|<=|>|<|≥|≤|±|\?)?\s*(\d[\d.,]*)\s*(%+)?\s*(juta|miliar|milyar|triliun)?\s*([A-Za-z][A-Za-z ]{0,29})?$/i);
+    if (!m) return null;
+    var raw = m[3].replace(/[.,]+$/, '');
+    var n;
+    if (raw.indexOf(',') !== -1) {
+      n = parseFloat(raw.replace(/\./g, '').replace(',', '.'));
+    } else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) {
+      n = parseFloat(raw.replace(/\./g, ''));
+    } else {
+      n = parseFloat(raw);
+    }
+    if (isNaN(n)) return null;
+    var mult = m[5] ? m[5].toLowerCase() : '';
+    var f = { juta: 1e6, miliar: 1e9, milyar: 1e9, triliun: 1e12 };
+    if (mult) n = n * f[mult];
+    return {
+      value: n,
+      rp: !!m[1],
+      pct: !!m[4],
+      mult: !!mult,
+      unitWords: !!(m[6] && m[6].trim())
+    };
+  }
+
+  function fmtVal(v, unit) {
+    var s = formatAngka(v);
+    if (unit === '%') return s + '%';
+    return unit ? s + ' ' + unit : s;
+  }
+
+  function toNum(v) {
+    if (v === null || v === undefined || v === '') return NaN;
+    return parseFloat(String(v).replace(',', '.'));
+  }
+
+  var p = k.penilaian || {};
+  var vals = [];
+  var qReal = [];
+  var qTarget = [];
+  Object.keys(p).forEach(function (key) {
+    var e = p[key];
+    if (!e) return;
+    var n = toNum(e.realisasi);
+    if (isNaN(n)) return;
+    vals.push(n);
+    var tn = toNum(e.target_angka);
+    if (!isNaN(tn)) {
+      qReal.push(n);
+      qTarget.push(tn);
+    }
+  });
+  if (!vals.length) return '';
+
+  function sumOf(arr) {
+    var s = 0, j;
+    for (j = 0; j < arr.length; j++) s += arr[j];
+    return s;
+  }
+
+  var avg = /rata/i.test(k.data_konsolidasi || '');
+  var total = avg ? sumOf(vals) / vals.length : sumOf(vals);
+  var label = avg ? 'Rata-rata' : 'Total akumulasi';
+  var unit = k.satuan_realisasi || k.satuan_saran || '';
+  // satuan master KPI; sebagian endpoint menimpa k.satuan dengan satuan realisasi
+  var satuan = (k.satuan_master !== undefined ? k.satuan_master : k.satuan) || '';
+  var targetText = (k.target === null || k.target === undefined) ? '' : String(k.target).trim();
+  var t = targetText ? parseTarget(targetText) : null;
+  var rupiahUnit = /rupiah|\brp\b/i.test(unit);
+
+  var useA = false;
+  if (t && !t.pct && t.value > 0 && unit !== '%') {
+    var bare = !t.rp && !t.mult && !t.unitWords;
+    useA = true;
+    if ((t.rp || t.mult) && !rupiahUnit) useA = false;
+    if (rupiahUnit && !(t.rp || t.mult || bare)) useA = false;
+    if (bare && satuan.indexOf('%') !== -1) useA = false;
+  }
+
+  var num, den, mode;
+  if (useA) {
+    mode = 'A';
+    num = total;
+    den = t.value;
+  } else if (qReal.length) {
+    mode = 'B';
+    num = avg ? sumOf(qReal) / qReal.length : sumOf(qReal);
+    den = avg ? sumOf(qTarget) / qTarget.length : sumOf(qTarget);
+  } else {
+    mode = null;
+  }
+
+  var minimize = k.polaritas === 'Minimize';
+  var pct = null;
+  if (mode) {
+    if (den === 0) {
+      var zeroIsGoal = minimize || /^\s*(nihil|nol|zero)/i.test(String(k.target === null || k.target === undefined ? '' : k.target));
+      if (zeroIsGoal) pct = num === 0 ? 100 : 0;
+      else if (num > 0) pct = 100;
+    } else if (minimize) {
+      pct = num <= den ? 100 : den / num * 100;
+    } else {
+      pct = num / den * 100;
+    }
+  }
+
+  var html = '<div class="mt-2 max-w-sm border-t border-slate-200 pt-2 text-sm">';
+  if (pct !== null) {
+    html += '<div>' + label + ': <strong>' + escapeHtml(formatAngka(pct)) + '%</strong></div>' +
+      '<div class="text-xs text-slate-500">' +
+      (avg ? 'Rata-rata realisasi ' : 'Realisasi ') + escapeHtml(fmtVal(num, unit)) +
+      (mode === 'A'
+        ? ' dari target setahun ' + escapeHtml(targetText)
+        : ' dari total target kuartal ' + escapeHtml(fmtVal(den, unit))) +
+      '</div>';
+  } else {
+    html += '<div>Total akumulasi: <strong>' + escapeHtml(fmtVal(total, unit)) + '</strong></div>' +
+      '<div class="text-xs text-slate-500">Target kuartal belum diisi, jadi persen belum bisa dihitung.</div>';
+  }
+  return html + '</div>';
+};
+
+// Label kuartal KPI: Yearly di Q4 ditampilkan sebagai 'Tahunan'.
+window.pakNamaKuartal = function (q, frekuensi) {
+    if (frekuensi === 'Yearly' && typeof q === 'string' && q.indexOf('Q4') === 0) {
+        return 'Tahunan';
+    }
+    return q;
+};

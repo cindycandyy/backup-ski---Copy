@@ -19,6 +19,8 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- tes lama menguji Q1-Q4; mode hanya-Q4 diuji di HanyaQ4Test -->
+        <env name="PAK_TAHUN_HANYA_Q4" value="0"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

@@ -65,6 +65,9 @@ return [
     |
     */
 
+    // Migrasi sistem: periode <= nilai ini hanya Q4 yang aktif (Q1-Q3 disembunyikan).
+    'tahun_hanya_q4' => (int) env('PAK_TAHUN_HANYA_Q4', 2026),
+
     'timezone' => 'UTC',
 
     /*

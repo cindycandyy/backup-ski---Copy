@@ -110,7 +110,7 @@ class KpiIndividuController extends Controller
             $penilaian = $capaianPeriode
                 ->mapWithKeys(fn (KpiCapaianKuartal $c) => [$this->kunciPenilaian($c) => $this->formatPenilaianCapaian($c, $kpi->karyawan_id, $periode)]);
 
-            $kuartalWajib = $this->calculator->kuartalWajib($kpi->frekuensi);
+            $kuartalWajib = $this->calculator->kuartalWajib($kpi->frekuensi, $periode);
             $capaianTerkirim = $capaianPeriode->reject(
                 fn (KpiCapaianKuartal $c) => in_array($c->status_penilaian, ['draft', 'belum_dinilai', 'dikembalikan'], true)
             );
@@ -208,7 +208,7 @@ class KpiIndividuController extends Controller
             'satuan_saran' => $kpi->satuanSaran(),
             'satuan_terkunci' => $kpi->satuanTerkunci($periode),
             'dokumen' => $dokumen,
-            'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
+            'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi, $periode),
             'status_approval' => $kpi->status_approval,
             'skor_atasan' => $kpi->skor_atasan,
             'catatan_penolakan' => $kpi->catatan_penolakan,
@@ -372,8 +372,8 @@ class KpiIndividuController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'KPI bulanan wajib mengisi persentase capaian.'], 422);
         }
 
-        if (! in_array($validated['kuartal'], $this->calculator->kuartalWajib($kpi->frekuensi), true)) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'KPI tahunan hanya diisi pada Q4.'], 422);
+        if (! in_array($validated['kuartal'], $this->calculator->kuartalWajib($kpi->frekuensi, (int) $validated['tahun']), true)) {
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini hanya diisi pada Q4.'], 422);
         }
 
         $pakaiRealisasi = $kpi->frekuensi !== 'Monthly' && ($validated['realisasi'] ?? null) !== null;
@@ -499,7 +499,7 @@ class KpiIndividuController extends Controller
             'gabungan' => $satuKpi['gabungan'],
             'total_bobot' => $total['total_bobot'],
             'total_pencapaian' => $total['total_pencapaian'],
-            'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
+            'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi, (int) $validated['tahun']),
             'penilaian' => $penilaian,
         ]);
     }
@@ -520,7 +520,7 @@ class KpiIndividuController extends Controller
                 continue;
             }
 
-            $wajib = $kpiList->filter(fn (KpiIndividu $k) => in_array($q, $this->calculator->kuartalWajib($k->frekuensi), true));
+            $wajib = $kpiList->filter(fn (KpiIndividu $k) => in_array($q, $this->calculator->kuartalWajib($k->frekuensi, $periode), true));
 
             $belum = $wajib->reject(fn (KpiIndividu $k) => $k->capaianTermasukDraft->contains('kuartal', $q));
             $jumlahWajib = KpiIndividu::jumlahKpiUtama($wajib);

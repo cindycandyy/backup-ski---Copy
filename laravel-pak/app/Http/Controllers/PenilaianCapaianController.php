@@ -119,15 +119,17 @@ class PenilaianCapaianController extends Controller
                     'satuan' => $kpi->satuan_realisasi ?: $kpi->satuan,
                     'bobot' => (float) $kpi->bobot,
                     'polaritas' => $kpi->polaritas,
+                    'frekuensi' => $kpi->frekuensi,
                     'kriteria_skor_4' => $kpi->kriteria_skor_4,
                     'kriteria_skor_3' => $kpi->kriteria_skor_3,
                     'kriteria_skor_2' => $kpi->kriteria_skor_2,
                     'kriteria_skor_1' => $kpi->kriteria_skor_1,
-                    'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
+                    'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi, $periode),
                     'capaian' => $capaian,
                     'achievement' => $hasil['achievement'],
                     'kontribusi' => $hasil['kontribusi'],
                     'gabungan' => $hasil['gabungan'],
+                    'akumulasi' => $kpi->dataAkumulasi((int) $periode),
                 ];
             });
 

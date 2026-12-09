@@ -212,6 +212,21 @@ class KpiIndividu extends Model
         );
     }
 
+    /** Data untuk "Total akumulasi" (pakTotalAkumulasi di error-helper.js); draft tidak ikut karena scope capaianKuartal. */
+    public function dataAkumulasi(int $tahun): array
+    {
+        return [
+            'target' => $this->target,
+            'satuan_master' => $this->satuan,
+            'satuan_realisasi' => $this->satuan_realisasi,
+            'polaritas' => $this->polaritas,
+            'data_konsolidasi' => $this->data_konsolidasi,
+            'penilaian' => $this->capaianKuartal->where('tahun', $tahun)
+                ->map(fn (KpiCapaianKuartal $c) => ['target_angka' => $c->target_angka, 'realisasi' => $c->realisasi])
+                ->values(),
+        ];
+    }
+
     public function capaianKuartal(): HasMany
     {
         return $this->hasMany(KpiCapaianKuartal::class, 'kpi_individu_id');

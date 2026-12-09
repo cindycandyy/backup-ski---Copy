@@ -78,11 +78,13 @@ class KpiScoreCalculator
      * cakupan, bukan "belum dinilai". Frekuensi lain (Quarterly/Monthly/Semesteran)
      * tetap wajib 4 kuartal seperti perilaku sebelumnya.
      *
+     * Periode <= config('app.tahun_hanya_q4') (masa migrasi) semua KPI cuma wajib Q4.
+     *
      * @return list<string>
      */
-    public function kuartalWajib(?string $frekuensi): array
+    public function kuartalWajib(?string $frekuensi, int $periode): array
     {
-        return $frekuensi === 'Yearly' ? ['Q4'] : ['Q1', 'Q2', 'Q3', 'Q4'];
+        return $frekuensi === 'Yearly' || $periode <= config('app.tahun_hanya_q4') ? ['Q4'] : ['Q1', 'Q2', 'Q3', 'Q4'];
     }
 
     /** Warna segmen progress bar (server-side). SINKRONKAN dengan warnaSegmenJs() di resources/js jika threshold berubah. */
@@ -148,7 +150,7 @@ class KpiScoreCalculator
     public function hitungSatuKpi(KpiIndividu $kpi, int $periode): array
     {
         $capaian = $this->ambilCapaian($kpi, $periode);
-        $wajib = $this->kuartalWajib($kpi->frekuensi);
+        $wajib = $this->kuartalWajib($kpi->frekuensi, $periode);
         $barisRealisasi = ($kpi->frekuensi !== 'Monthly' && ! $kpi->adalahRata())
             ? $kpi->capaianKuartal->where('tahun', $periode)->filter(fn (KpiCapaianKuartal $c) => $c->realisasi !== null)
             : collect();
@@ -294,7 +296,7 @@ class KpiScoreCalculator
             'total_bobot' => $hasil['total_bobot'],
             'total_pencapaian' => $hasil['total_pencapaian'],
             'items' => $hasil['items']->map(function (array $r) use ($nik, $periode) {
-                $kuartalWajib = $this->kuartalWajib($r['kpi']->frekuensi);
+                $kuartalWajib = $this->kuartalWajib($r['kpi']->frekuensi, $periode);
                 $jmlTerisi = collect($kuartalWajib)->filter(fn ($q) => $r['capaian'][$q] !== null)->count();
 
                 $penilaian = $r['kpi']->capaianKuartal
@@ -323,6 +325,7 @@ class KpiScoreCalculator
                     'achievement' => $r['achievement'],
                     'kontribusi' => $r['kontribusi'],
                     'gabungan' => $r['gabungan'],
+                    'akumulasi' => $r['kpi']->dataAkumulasi($periode),
                     'kuartal_wajib' => $kuartalWajib,
                     'jml_kuartal_terisi' => $jmlTerisi,
                     'penilaian' => $penilaian,

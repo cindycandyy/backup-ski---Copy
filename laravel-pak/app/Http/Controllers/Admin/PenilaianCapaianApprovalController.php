@@ -253,6 +253,7 @@ class PenilaianCapaianApprovalController extends Controller
                     'satuan' => $kpi->satuan_realisasi ?: $kpi->satuan,
                     'bobot' => (float) $kpi->bobot,
                     'polaritas' => $kpi->polaritas,
+                    'frekuensi' => $kpi->frekuensi,
                     'persentase_capaian' => $c->persentase_capaian !== null ? (float) $c->persentase_capaian : null,
                     'realisasi' => $c->realisasi !== null ? (float) $c->realisasi : null,
                     'dokumen' => $c->namaFileDokumen(),
@@ -264,7 +265,8 @@ class PenilaianCapaianApprovalController extends Controller
                     'achievement' => $hasil['achievement'],
                     'kontribusi' => $hasil['kontribusi'],
                     'gabungan' => $hasil['gabungan'],
-                    'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi),
+                    'akumulasi' => $kpi->dataAkumulasi((int) $periode),
+                    'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi, $periode),
                 ];
             });
     }

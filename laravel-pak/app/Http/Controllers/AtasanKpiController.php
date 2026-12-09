@@ -79,6 +79,10 @@ class AtasanKpiController extends Controller
             $data = $capaian->map(fn (KpiCapaianKuartal $c) => [
                     'karyawan_nik' => $c->kpiIndividu->karyawan_id,
                     'karyawan_nama' => $pegawaiByNik->get($c->kpiIndividu->karyawan_id)->nama ?? '-',
+                    'kpi_nama' => $c->kpiIndividu->nama,
+                    'kuartal' => $c->kuartal,
+                    'skor_final' => $c->skor_final,
+                    'frekuensi' => $c->kpiIndividu->frekuensi,
                     'nama' => $c->kpiIndividu->nama.' ('.$c->kuartal.($c->skor_final ? ', nilai '.$c->skor_final : '').')',
                     'status_approval' => $c->status_penilaian,
                     'catatan_penolakan' => $c->status_penilaian === 'dikembalikan' ? $c->catatan_pengembalian : null,

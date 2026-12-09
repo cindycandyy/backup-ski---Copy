@@ -34,7 +34,7 @@ class ResetKpiController extends Controller
             'pesan' => 'berhasil',
             'jumlah' => [
                 'kpi_individu' => KpiIndividu::count(),
-                'kpi_capaian_kuartal' => KpiCapaianKuartal::withoutGlobalScope('terkirim')->count(),
+                'kpi_capaian_kuartal' => KpiCapaianKuartal::withoutGlobalScopes()->count(),
                 'kpi_capaian_dokumen' => KpiCapaianDokumen::count(),
                 'kpi_punishment_reward' => KpiPunishmentReward::count(),
             ],
@@ -52,13 +52,13 @@ class ResetKpiController extends Controller
         $jumlah = DB::transaction(function () {
             $jumlah = [
                 'kpi_individu' => KpiIndividu::count(),
-                'kpi_capaian_kuartal' => KpiCapaianKuartal::withoutGlobalScope('terkirim')->count(),
+                'kpi_capaian_kuartal' => KpiCapaianKuartal::withoutGlobalScopes()->count(),
                 'kpi_capaian_dokumen' => KpiCapaianDokumen::count(),
                 'kpi_punishment_reward' => KpiPunishmentReward::count(),
             ];
 
             $fileList = KpiCapaianDokumen::pluck('nama_file')
-                ->merge(KpiCapaianKuartal::withoutGlobalScope('terkirim')->whereNotNull('dokumen_pendukung')->pluck('dokumen_pendukung'))
+                ->merge(KpiCapaianKuartal::withoutGlobalScopes()->whereNotNull('dokumen_pendukung')->pluck('dokumen_pendukung'))
                 ->filter()
                 ->unique();
 

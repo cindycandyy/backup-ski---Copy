@@ -1576,7 +1576,7 @@ Status: sudah dikoding dan di-commit (`0bb1e37`). Menggantikan aturan "2 pilihan
 
 ## Evidence: hapus per file & tambah dokumen saat upload ulang (8 Desember 2026)
 
-Status: sudah dikoding dan diuji, **belum di-commit**.
+Status: sudah dikoding, diuji, dan di-commit (`4cef67b`).
 
 ### Perubahan
 
@@ -1598,9 +1598,96 @@ Status: sudah dikoding dan diuji, **belum di-commit**.
 - Server uji memakai salinan database tetapi masih menulis ke folder file asli.
 - Terdampak: KPI **Keterisian Manning Power** (Roys), evidence **Q1 dan Q2** (draft). `2026_TP19417_2202_Q1_1.pdf` dan `..._Q2_1.pdf` sekarang berisi PDF uji kosong; aslinya tidak ada cadangannya.
 - **Belum diperbaiki:** upload ulang kedua dokumen itu lewat form.
-- Sisa 4 file uji yang tidak dipakai data mana pun (`2026_TP19417_2199_Q1_1.pdf`, `2199_Q2_1`, `2202_Q3_1`, `2202_Q4_1`) belum dihapus.
+- Sisa 3 file uji yang tidak dipakai data mana pun (`2026_TP19417_2199_Q1_1.pdf`, `2199_Q2_1`, `2202_Q4_1`) belum dihapus. `2202_Q3_1` **jangan dihapus**: sejak 11:32 sudah berisi dokumen asli (upload Q3 di aplikasi).
 - Pencegahan: server uji wajib memakai folder penyimpanan sendiri, dan server uji lama dimatikan dulu.
 
 ### Perlu dikonfirmasi ke atasan
 
 - Kriteria KPI Keterisian Manning Power membatasi pencapaian di **110%**, sedangkan sistem belum menerapkan batas itu (terkait pertanyaan batas atas di atas).
+
+## Total akumulasi per KPI & satuan persen dihapus (8 Desember 2026)
+
+Status: sudah dikoding dan diuji, **belum di-commit**.
+
+### Total akumulasi
+
+- Tampil di bawah bar tiap KPI, selalu dalam persen, di halaman karyawan, Atasan 1 (Menilai KPI Karyawan), Atasan 2 (Persetujuan Lanjutan), dan Admin (Persetujuan Capaian & rincian karyawan).
+- Atasan hanya menghitung kuartal yang sudah dikirim, jadi angkanya bisa berbeda dengan halaman karyawan yang ikut menghitung draft.
+- Hanya informasi: nilai KPI dan bar per kuartal tidak berubah.
+- Pembaginya tergantung target setahun di KPI:
+
+| Target setahun di KPI | Dibagi dengan | Contoh |
+|---|---|---|
+| Jumlah (mis. "10 Dokumen", "Rp. 10,20 Miliar") | target setahun itu | 4 ÷ 10 = 40% |
+| Persen atau kalimat (mis. "70%", "Zero Accident") | total target kuartal yang sudah diisi | 3 ÷ 5 = 60% |
+
+- KPI dengan konsolidasi rata-rata dirata-rata, bukan dijumlah. KPI Minimize: di bawah atau sama dengan target = 100%.
+- Isian lama tanpa target kuartal: hanya tampil total realisasinya.
+
+### Satuan persen dihapus
+
+- Pilihan "%" dihilangkan dari form. KPI yang belum punya satuan menampilkan "Pilih satuan".
+- Server menolak satuan yang mengandung "%", kecuali KPI yang satuannya sudah terkunci "%" oleh kuartal terkirim.
+- Satuan berlaku untuk semua kuartal satu KPI: kuartal draft yang dulu diisi dalam % perlu diisi ulang setelah satuannya diganti.
+
+### Label status Atasan 1
+
+- Di Menilai KPI Karyawan, "Menunggu Atasan 1" menjadi **"Menunggu Penilaian Anda"**. Daftar riwayat tetap "Menunggu Atasan 1" karena juga dilihat peran lain.
+
+### Pengerjaan & verifikasi
+
+- Fungsi total akumulasi ditulis Claude di `agy`; pemasangan, satuan, validasi, dan tes dikerjakan manual.
+- File: `public/js/error-helper.js` (`pakTotalAkumulasi`, dipakai semua halaman), `KpiIndividu::dataAkumulasi`, `KpiScoreCalculator`, `PenilaianCapaianController`, `Admin/PenilaianCapaianApprovalController`, `UploadCapaianKuartalRequest`, view `kpi`, `atasan/kpi`, `laporan/kpi-individu`, `RealisasiCapaianTest`.
+- Tes otomatis: 119 lulus, 4 gagal (kegagalan lama).
+- Chrome pada salinan data, tanpa error: simpan tanpa satuan ditolak; Q1 100%, Q2 60%; angka 60% sama di halaman Atasan 1, Atasan 2, dan Admin.
+- Tidak ada migrasi. Di server lain jalankan `npm run build`.
+
+### Belum / perlu dikonfirmasi
+
+- Dengan pembagi total target kuartal, kuartal yang belum diisi tidak terhitung. Kalau harus terhadap setahun penuh, form perlu isian "Target setahun" dalam satuan yang sama.
+
+### Video demo untuk atasan
+
+- `Downloads\demo-kpi-total-akumulasi-v2.mp4` (±2,5 menit, salinan data): pilih satuan, Q1 100% lalu Q2 60%, ganti dokumen, kirim, lalu total yang sama (60%) di halaman Atasan 1, Atasan 2, dan Admin. Saat direkam tidak ada error. Nama dan NIK asli terlihat, jadi hanya untuk internal.
+
+## Uji alur penuh (E2E) evidence (8 Desember 2026)
+
+- Alur Q1 pada salinan data, 11 langkah lulus: upload, hapus/tambah dokumen, kirim, dikembalikan Atasan 1, upload ulang, dinilai Atasan 1, disetujui Atasan 2 dan Admin. Tidak ditemukan bug aplikasi.
+- Dijalankan sebelum perubahan total akumulasi dan satuan di atas; skripnya memakai satuan % sehingga perlu disesuaikan kalau mau diulang.
+
+## Migrasi: periode 2026 hanya Q4 & satuan ikut kuartal sebelumnya (8 Desember 2026)
+
+Status: sudah dikoding dan diuji, **belum di-commit**.
+
+### Hanya Q4 untuk periode 2026
+
+- Sistem baru dipakai mulai akhir tahun, jadi periode **2026 hanya Q4** yang aktif. Periode **2027 dan seterusnya** otomatis Q1–Q4 lagi begitu admin mengganti periode di Pengaturan.
+- Q4 diisi dengan angka **setahun penuh (Januari–Desember)**. Form upload berlabel "Target setahun" dan "Realisasi setahun".
+- Nilai 2026 dihitung dari Q4 saja; Q1–Q3 tidak dihitung 0.
+- Q1–Q3 2026 hanya **disembunyikan**, tidak dihapus. Saat diubah, isinya 9 baris draft dan belum ada yang dikirim.
+- Batas tahunnya di `config/app.php` (`tahun_hanya_q4`, bisa lewat env `PAK_TAHUN_HANYA_Q4`).
+
+### Tulisan kuartal
+
+- KPI Quarterly/Semesteran tertulis **Q4**, KPI Yearly tertulis **Tahunan** (menggantikan "Penilaian Tahunan"). Nilai yang disimpan tetap `Q4`.
+- Pilihan "Periode Penilaian" di form usulan KPI ikut disesuaikan.
+
+### Form upload: Satuan
+
+- Kotak Satuan tidak lagi gepeng saat belum dipilih (sekarang "Pilih satuan"). Letaknya tetap di samping Target.
+- Kalau kuartal lain pada KPI yang sama sudah punya realisasi (termasuk draft), satuan **terkunci** dengan keterangan "Mengikuti satuan kuartal sebelumnya"; server juga menolak satuan yang berbeda. Kalau hanya kuartal yang sedang diedit yang terisi, satuan masih bisa diganti.
+- Baru terasa mulai periode 2027, karena 2026 hanya ada Q4.
+
+### Pengerjaan & verifikasi
+
+- Mode Q4: dikerjakan manual (`agy` gagal karena butuh izin terminal). Tulisan dan penguncian satuan: dikoding Gemini di `agy`, direview dan diuji Claude.
+- File utama: `KpiCapaianKuartal` (scope `kuartal_aktif`), `KpiScoreCalculator::kuartalWajib` (sekarang butuh periode), `UploadCapaianKuartalRequest`, `public/js/error-helper.js` (`pakNamaKuartal`), view `kpi`, `kpi/_form-kpi`, `atasan/kpi`, `laporan/kpi-individu`.
+- Perintah/halaman reset KPI tetap menghapus baris yang tersembunyi.
+- Tes baru `HanyaQ4Test`; tes otomatis 121 lulus, 4 gagal (kegagalan lama). `phpunit.xml` mematikan mode Q4 supaya tes Q1–Q4 tetap jalan.
+- Chrome pada salinan data, tanpa error: 2026 hanya Q4; label Q4/Tahunan benar; dengan Q1–Q4 dinyalakan, Q2 dan Q3 terkunci ke satuan Q1.
+- Tidak ada migrasi. Di server lain jalankan `npm run build` dan `php artisan config:clear`.
+
+### Belum
+
+- Halaman Pengaturan masih menampilkan kuartal aktif **Q1** (hanya tulisan; bisa diganti ke Q4 di halaman itu).
+- File evidence Q1/Q2 Roys yang tertimpa saat pengujian (lihat insiden di atas) kini tersembunyi karena periode 2026, tetapi isinya masih PDF uji.

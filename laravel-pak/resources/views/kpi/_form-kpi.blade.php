@@ -1,9 +1,14 @@
 {{-- Isi form Tambah/Edit KPI, dipakai karyawan & admin. Urutan mengikuti formulir KPI Excel. --}}
 @php
+    $hanyaQ4 = (int) \App\Models\Setting::get('periode_aktif', (string) now()->year) <= config('app.tahun_hanya_q4');
     $dropdown = [
         'tipe_kpi' => ['Tipe KPI', ['' => '-- Pilih Tipe KPI --', 'Teknis Unit Kerja' => 'Teknis Unit Kerja', 'Teknis Individu' => 'Teknis Individu', 'Kepemimpinan' => 'Kepemimpinan']],
         'polaritas' => ['Polaritas', ['Maximize' => 'Maximize — makin tinggi makin baik', 'Minimize' => 'Minimize — makin rendah makin baik']],
-        'frekuensi' => ['Periode Penilaian', ['Quarterly' => 'Quarterly — Dinilai tiap kuartal (Q1-Q4)', 'Yearly' => 'Yearly — Dinilai 1x setahun (Q4 saja)', 'Semesteran' => 'Semesteran — Dinilai 2x setahun']],
+        'frekuensi' => ['Periode Penilaian', [
+            'Quarterly' => $hanyaQ4 ? 'Quarterly — Dinilai di Q4' : 'Quarterly — Dinilai tiap kuartal (Q1-Q4)',
+            'Yearly' => 'Yearly — Tahunan (dinilai 1x setahun)',
+            'Semesteran' => $hanyaQ4 ? 'Semesteran — Dinilai di Q4' : 'Semesteran — Dinilai 2x setahun',
+        ]],
         'tipe_validitas' => ['Tipe Validitas', ['' => '-- Pilih Tipe Validitas --', 'ACTIVITY' => 'ACTIVITY — dinilai dari aktivitas yang dilakukan', 'DOKUMEN' => 'DOKUMEN — dinilai dari dokumen bukti pendukung', 'KEDUANYA' => 'KEDUANYA — dinilai dari aktivitas dan dokumen']],
     ];
     $urutan = ['nama', 'tipe_kpi', 'definisi', 'tujuan_kpi', 'formula_penilaian', 'kriteria_penilaian', 'kriteria_skor', 'satuan', 'bobot', 'polaritas', 'frekuensi', 'data_konsolidasi', 'data_producer', 'target', 'tipe_validitas'];

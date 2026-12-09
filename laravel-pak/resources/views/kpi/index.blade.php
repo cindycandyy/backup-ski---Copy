@@ -139,6 +139,7 @@
                     </template>
                 </ul>
             </div>
+            <p id="hintSetahun" class="hidden text-xs text-slate-500 -mt-2">Isi target dan realisasi setahun penuh (Januari&ndash;Desember).</p>
             <div id="wadahPilihanBulan" class="hidden">
                 <label class="form-label">Bulan (boleh pilih lebih dari 1, mis. submit beberapa bulan sekaligus)</label>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="pilihanBulan"></div>
@@ -146,7 +147,7 @@
             <div id="blokRealisasiCapaian" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2">
-                        <label class="form-label" for="target_angka_input">Target kuartal ini</label>
+                        <label class="form-label" id="labelTargetInput" for="target_angka_input">Target kuartal ini</label>
                         <div class="flex items-center gap-2">
                             <input class="form-input flex-1 min-w-0" id="target_angka_input" type="text" inputmode="decimal" autocomplete="off" placeholder="Misal: 4" oninput="rapikanAngka(this); hitungPreviewRealisasi();">
                             <span class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 shrink-0" data-satuan-suffix>%</span>
@@ -158,7 +159,7 @@
                         <div class="relative" id="wadahSatuan" x-data="pakDropdown('satuan_pilihan')" @click.outside="open = false">
                             <select class="sr-only" id="satuan_pilihan" onchange="pilihSatuan();"></select>
                             <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
-                                <span x-text="label"></span>
+                                <span x-text="label || 'Pilih satuan'"></span>
                             </button>
                             <ul class="dropdown-panel" x-show="open" x-transition x-cloak>
                                 <template x-for="opt in options" :key="opt.value">
@@ -166,6 +167,7 @@
                                 </template>
                             </ul>
                         </div>
+                        <p id="hintSatuan" class="hidden text-xs text-slate-500 mt-1">Mengikuti satuan kuartal sebelumnya.</p>
                         <input class="form-input mt-2 hidden" id="satuan_realisasi_input" type="text" maxlength="30" aria-label="Satuan lainnya" placeholder="Ketik satuan" oninput="perbaruiSatuanModal();">
                     </div>
                 </div>
@@ -234,22 +236,22 @@ function warnaSegmenJs(persen){
     return '#28a745';
 }
 
-function renderProgressBar(capaian, kuartalWajib){
+function renderProgressBar(capaian, kuartalWajib, frekuensi){
     // Yearly (cuma Q4 wajib): Q1-Q3 memang tidak berlaku, bukan "belum dinilai" --
     // jadi cukup 1 kolom, tidak usah tampilkan 3 kolom abu-abu yang menyesatkan.
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
-    var labelKuartal = { Q1: 'Q1', Q2: 'Q2', Q3: 'Q3', Q4: quarters.length === 1 ? 'Penilaian Tahunan' : 'Q4' };
     var segHtml = '<div class="kpi-progress-4seg">';
     var labelHtml = '<div class="kpi-quarter-labels">';
     quarters.forEach(function(q){
         var v = capaian[q];
         var kosong = (v === null || v === undefined);
         var warna = warnaSegmenJs(v);
-        var title = q + ': ' + (kosong ? 'belum ada data' : v + '%');
+        var label = pakNamaKuartal(q, frekuensi);
+        var title = label + ': ' + (kosong ? 'belum ada data' : v + '%');
         var fillClass = kosong ? 'seg-fill belum-dinilai' : 'seg-fill';
         var fillStyle = kosong ? '' : 'style="width:'+Math.min(v, 100)+'%;background:'+warna+';"';
         segHtml += '<div class="seg" data-q="'+q+'" title="'+title+'"><div class="'+fillClass+'" '+fillStyle+'></div></div>';
-        labelHtml += '<span>'+labelKuartal[q]+(kosong ? '' : '<br>'+v+'%')+'</span>';
+        labelHtml += '<span>'+label+(kosong ? '' : '<br>'+v+'%')+'</span>';
     });
     segHtml += '</div>';
     labelHtml += '</div>';
@@ -293,7 +295,7 @@ function teksRumusGabungan(gabungan, achievement, polaritas){
  * ROIC/WACC, threshold skor 4-1), beda dari rumus Achievement/Kontribusi di bawahnya yang
  * generik utk semua KPI (cuma dari rata-rata capaian kuartal).
  */
-function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, formulaPenilaian, gabungan, polaritas, penilaian){
+function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievement, kontribusi, formulaPenilaian, gabungan, polaritas, penilaian, frekuensi){
     var quarters = (kuartalWajib && kuartalWajib.length === 1) ? kuartalWajib : ['Q1','Q2','Q3','Q4'];
     var html = '<div class="hidden mt-2 pt-2 border-t border-slate-100 text-xs text-slate-600 space-y-2" id="rumus-'+idUnik+'">';
 
@@ -304,10 +306,11 @@ function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievemen
 
     var rincian = quarters.map(function(q){
         var v = capaian[q];
-        if(adaPersentase(v)) return q+': '+parseFloat(v).toFixed(2)+'%';
+        var label = pakNamaKuartal(q, frekuensi);
+        if(adaPersentase(v)) return label+': '+parseFloat(v).toFixed(2)+'%';
         var p = penilaian && penilaian[q];
-        if(p && p.realisasi !== null && p.realisasi !== undefined) return q+': Tidak ada target';
-        return q+': belum diisi';
+        if(p && p.realisasi !== null && p.realisasi !== undefined) return label+': Tidak ada target';
+        return label+': belum diisi';
     }).join(', ');
 
     if(gabungan){
@@ -425,13 +428,14 @@ function seksiDetail(judul, isiHtml){
    ambil kuartal yang lagi "berjalan" (bukan belum_dinilai/disetujui) supaya karyawan
    langsung lihat progres terbaru tanpa buka detail dulu. */
 /** Label kuartal utk ditampilkan -- "Q1-3" (kunci internal kuartal-bulan, KPI Monthly) jadi "Q1 (Mar)". */
-function labelKunciPenilaian(kunci){
+function labelKunciPenilaian(kunci, frekuensi){
     var parts = kunci.split('-');
-    if(parts.length === 1) return parts[0];
-    return parts[0]+' ('+NAMA_BULAN[parseInt(parts[1], 10)]+')';
+    var nama = pakNamaKuartal(parts[0], frekuensi);
+    if(parts.length === 1) return nama;
+    return nama+' ('+NAMA_BULAN[parseInt(parts[1], 10)]+')';
 }
 
-function renderStatusPenilaianRingkas(penilaian){
+function renderStatusPenilaianRingkas(penilaian, frekuensi){
     if(!penilaian) return '';
     // Kunci objek `penilaian` bisa "Q1" (KPI biasa) ATAU "Q1-3" kuartal-bulan (KPI Monthly,
     // lihat kunciPenilaian() di backend) -- HARUS iterasi semua kunci yang ada, bukan
@@ -446,11 +450,11 @@ function renderStatusPenilaianRingkas(penilaian){
         var disetujui = kunciSemua.slice().sort().reverse().find(function(kunci){ return penilaian[kunci] && penilaian[kunci].status_penilaian === 'disetujui'; });
         if(!disetujui) return '';
         var p2 = penilaian[disetujui];
-        return '<div class="text-xs text-emerald-600 mt-1">'+labelKunciPenilaian(disetujui)+': '+escapeHtml(p2.status_penilaian_label)+'</div>';
+        return '<div class="text-xs text-emerald-600 mt-1">'+labelKunciPenilaian(disetujui, frekuensi)+': '+escapeHtml(p2.status_penilaian_label)+'</div>';
     }
     var p = penilaian[kunciAktif];
     var warna = p.status_penilaian === 'dikembalikan' ? 'text-rose-600' : (p.status_penilaian === 'draft' ? 'text-amber-600' : 'text-sky-600');
-    return '<div class="text-xs '+warna+' mt-1">'+labelKunciPenilaian(kunciAktif)+': '+escapeHtml(p.status_penilaian_label)+'</div>';
+    return '<div class="text-xs '+warna+' mt-1">'+labelKunciPenilaian(kunciAktif, frekuensi)+': '+escapeHtml(p.status_penilaian_label)+'</div>';
 }
 
 function renderBadgeRewardPunishment(rp){
@@ -498,7 +502,7 @@ function renderKartu(k, nomor, anak){
     if(['ditolak', 'revisi'].indexOf(k.status_approval) !== -1 && k.catatan_penolakan){
         statusInfo += '<div class="text-xs text-rose-600 mt-1">Catatan: '+escapeHtml(k.catatan_penolakan)+'</div>';
     }
-    statusInfo += renderStatusPenilaianRingkas(k.penilaian);
+    statusInfo += renderStatusPenilaianRingkas(k.penilaian, k.frekuensi);
 
     kartu.innerHTML =
         // Tombol selalu di kanan atas: nama panjang turun ke bawah di kolom kiri, tombol tidak ikut turun.
@@ -518,11 +522,12 @@ function renderKartu(k, nomor, anak){
             '</div>' +
             '<div class="flex gap-2 shrink-0" id="aksi-kpi-'+k.id+'"></div>' +
         '</div>' +
-        '<div class="mt-3">' + renderProgressBar(k.capaian, k.kuartal_wajib)+'</div>' +
+        '<div class="mt-3">' + renderProgressBar(k.capaian, k.kuartal_wajib, k.frekuensi)+'</div>' +
+        pakTotalAkumulasi(k) +
         '<div class="mt-2 text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'kartu-'+k.id+'\');">' +
             '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-kartu-'+k.id+'">&#9656;</span> Lihat rumus lengkap' +
         '</div>' +
-        renderRumusPerhitungan('kartu-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi, k.formula_penilaian, k.gabungan, k.polaritas, k.penilaian);
+        renderRumusPerhitungan('kartu-'+k.id, k.capaian, k.kuartal_wajib, k.bobot, k.achievement, k.kontribusi, k.formula_penilaian, k.gabungan, k.polaritas, k.penilaian, k.frekuensi);
 
     var aksi = kartu.querySelector('#aksi-kpi-'+k.id);
     var kpiAktif = k.status_approval === 'aktif';
@@ -696,7 +701,7 @@ function lihatDetail(id){
                 if(!p || !p.status_penilaian || p.status_penilaian === 'belum_dinilai') return;
                 var bisaEdit = ['draft', 'dikembalikan'].indexOf(p.status_penilaian) !== -1;
                 statusKuartalHtml += '<div class="mb-1 flex items-center justify-between gap-2">';
-                statusKuartalHtml += '<span><strong>'+labelKunciPenilaian(kunci)+':</strong> '+escapeHtml(p.status_penilaian_label);
+                statusKuartalHtml += '<span><strong>'+labelKunciPenilaian(kunci, k.frekuensi)+':</strong> '+escapeHtml(p.status_penilaian_label);
                 if(p.catatan_pengembalian){ statusKuartalHtml += ' — <span class="text-rose-600">'+escapeHtml(p.catatan_pengembalian)+'</span>'; }
                 statusKuartalHtml += '</span>';
                 if(bisaEdit){
@@ -712,7 +717,7 @@ function lihatDetail(id){
             var dokumenHtml = '';
             kunciTerurut.forEach(function(kunci){
                 var files = res.dokumen[kunci] && res.dokumen[kunci].files ? res.dokumen[kunci].files : [];
-                if(files.length){ dokumenHtml += '<div class="mb-2"><div class="text-xs text-slate-500 mb-1">'+labelKunciPenilaian(kunci)+'</div>'+pakTombolEvidence(files)+'</div>'; }
+                if(files.length){ dokumenHtml += '<div class="mb-2"><div class="text-xs text-slate-500 mb-1">'+labelKunciPenilaian(kunci, k.frekuensi)+'</div>'+pakTombolEvidence(files)+'</div>'; }
             });
             if(!dokumenHtml){ dokumenHtml = '<span class="text-slate-400">Belum ada dokumen yang Anda unggah.</span>'; }
 
@@ -720,10 +725,10 @@ function lihatDetail(id){
                 '<div class="text-xs text-teal-700 cursor-pointer inline-flex items-center gap-1" onclick="toggleRumus(\'detail-'+k.id+'\');">' +
                     '<span class="text-slate-400 transition-transform inline-block" id="panah-rumus-detail-'+k.id+'">&#9656;</span> Lihat rumus lengkap' +
                 '</div>' +
-                renderRumusPerhitungan('detail-'+k.id, res.capaian, res.kuartal_wajib, k.bobot, res.achievement, res.kontribusi, k.formula_penilaian, res.gabungan, k.polaritas, res.penilaian);
+                renderRumusPerhitungan('detail-'+k.id, res.capaian, res.kuartal_wajib, k.bobot, res.achievement, res.kontribusi, k.formula_penilaian, res.gabungan, k.polaritas, res.penilaian, k.frekuensi);
 
             var progress =
-                baris('Progress Q1-Q4', renderProgressBar(res.capaian, res.kuartal_wajib)+pemicuRumus) +
+                baris('Progress Q1-Q4', renderProgressBar(res.capaian, res.kuartal_wajib, k.frekuensi)+pemicuRumus) +
                 baris('Kontribusi ke Total', parseFloat(res.kontribusi).toFixed(2)+'%') +
                 baris('Status Penilaian per Kuartal', statusKuartalHtml) +
                 baris('Dokumen Pendukung', dokumenHtml);
@@ -822,7 +827,7 @@ function isiPersentaseCapaian(nilai){
     pengingat.classList.toggle('hidden', persen >= 40);
 }
 
-const OPSI_SATUAN_DEFAULT = ['%', 'Dokumen', 'Laporan', 'Kali', 'Kejadian', 'LHA', 'Poin', 'Hari', 'Jam', 'Bulan', 'Rupiah', 'Orang', 'Unit', 'Ton'];
+const OPSI_SATUAN_DEFAULT = ['Dokumen', 'Laporan', 'Kali', 'Kejadian', 'LHA', 'Poin', 'Hari', 'Jam', 'Bulan', 'Rupiah', 'Orang', 'Unit', 'Ton'];
 const URUTAN_KUARTAL = ['Q1', 'Q2', 'Q3', 'Q4'];
 
 function formatAngka(n){
@@ -892,9 +897,10 @@ const SATUAN_LAINNYA = '__lainnya';
 /** Isi pilihan satuan; satuan di luar daftar ditambahkan supaya tetap bisa dipilih. */
 function isiPilihanSatuan(saran){
     var daftar = OPSI_SATUAN_DEFAULT.slice();
-    if(daftar.indexOf(saran) === -1){ daftar.unshift(saran); }
+    if(saran && daftar.indexOf(saran) === -1){ daftar.unshift(saran); }
     var select = document.getElementById('satuan_pilihan');
     select.innerHTML = '';
+    if(!saran){ select.add(new Option('Pilih satuan', '')); }
     daftar.forEach(function(s){ select.add(new Option(s, s)); });
     select.add(new Option('Lainnya (ketik sendiri)', SATUAN_LAINNYA));
     select.value = saran;
@@ -948,9 +954,10 @@ function hitungPreviewRealisasi(){
     var persenKuartal = hitungPersentaseRealisasiJs(target, realisasi, polaritas, targetTeks);
     var satuanTeks = satuan ? ' ' + escapeHtml(satuan) : '';
 
+    var namaKuartal = pakNamaKuartal(kuartal, info && info.frekuensi);
     var baris1 = persenKuartal === null
-        ? '<div>Capaian ' + escapeHtml(kuartal) + ': <strong class="text-slate-700">tidak ada target</strong></div>'
-        : '<div>Capaian ' + escapeHtml(kuartal) + ': <strong class="text-slate-900">' + formatAngka(persenKuartal) + '%</strong> (' + formatAngka(realisasi) + ' dari ' + formatAngka(target) + satuanTeks + ')</div>';
+        ? '<div>Capaian ' + escapeHtml(namaKuartal) + ': <strong class="text-slate-700">tidak ada target</strong></div>'
+        : '<div>Capaian ' + escapeHtml(namaKuartal) + ': <strong class="text-slate-900">' + formatAngka(persenKuartal) + '%</strong> (' + formatAngka(realisasi) + ' dari ' + formatAngka(target) + satuanTeks + ')</div>';
 
     var baris2 = '';
     if(!adalahRataJs(info) && info && info.penilaian){
@@ -1089,6 +1096,31 @@ function isiIsianKuartalModal(){
     hitungPreviewRealisasi();
 }
 
+// Kunci satuan jika kuartal lain sudah punya realisasi (kecuali satuan warisan %).
+function dikunciKuartalLain(info, kuartal){
+    var satuan = info && info.satuan_realisasi ? String(info.satuan_realisasi).trim() : '';
+    if(!satuan || satuan.indexOf('%') !== -1) return false;
+    var penilaian = (info && info.penilaian) || {};
+    return Object.keys(penilaian).some(function(kunci){
+        var p = penilaian[kunci];
+        return kunci.split('-')[0] !== kuartal && p && p.realisasi !== null && p.realisasi !== undefined;
+    });
+}
+
+function perbaruiKunciSatuan(info){
+    var kuartal = document.getElementById('upload_kuartal').value;
+    var kunciBaru = dikunciKuartalLain(info, kuartal);
+    var terkunci = !!(info && info.satuan_terkunci) || kunciBaru;
+    if(kunciBaru){
+        isiPilihanSatuan(String(info.satuan_realisasi).trim());
+        perbaruiSatuanModal();
+    }
+    document.getElementById('wadahSatuan').classList.toggle('pointer-events-none', terkunci);
+    document.querySelector('#wadahSatuan button').disabled = terkunci;
+    document.querySelector('#wadahSatuan button').classList.toggle('bg-slate-100', terkunci);
+    document.getElementById('hintSatuan').classList.toggle('hidden', !kunciBaru);
+}
+
 /**
  * kuartalEdit/bulanEdit diisi hanya saat dibuka dari tombol "Edit" riwayat (lihatDetail())
  * -- pre-fill form dgn capaian yang sudah ada supaya karyawan lihat isian lamanya, bukan
@@ -1102,8 +1134,12 @@ function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
     var info = kpiPerId[kpiId];
     var select = document.getElementById('upload_kuartal');
     select.innerHTML = '';
+    document.getElementById('hintSetahun').classList.toggle('hidden', info.kuartal_wajib.length !== 1);
+    var rentang = info.kuartal_wajib.length === 1 ? 'setahun' : 'kuartal ini';
+    document.getElementById('labelTargetInput').textContent = 'Target ' + rentang;
+    document.getElementById('labelRealisasiInput').textContent = 'Realisasi ' + rentang;
     info.kuartal_wajib.forEach(function(q){
-        if(info.kuartal_terkirim.indexOf(q) === -1){ select.add(new Option(q, q)); }
+        if(info.kuartal_terkirim.indexOf(q) === -1){ select.add(new Option(pakNamaKuartal(q, frekuensi), q)); }
     });
     if(kuartalEdit){ select.value = kuartalEdit; }
     pakDropdownSync('upload_kuartal');
@@ -1133,6 +1169,7 @@ function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
         wadahBulan.classList.remove('hidden');
         blokManual.classList.remove('hidden');
         blokRealisasi.classList.add('hidden');
+        document.getElementById('hintSatuan').classList.add('hidden');
         renderPilihanBulan();
         if(bulanEdit){
             var chk = document.querySelector('.chk-bulan[value="'+bulanEdit+'"]');
@@ -1146,11 +1183,10 @@ function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
         blokManual.classList.add('hidden');
         blokRealisasi.classList.remove('hidden');
 
-        var satuanTerkunci = !!info.satuan_terkunci;
-        isiPilihanSatuan(info.satuan_saran || '%');
-        document.getElementById('wadahSatuan').classList.toggle('pointer-events-none', satuanTerkunci);
-        document.querySelector('#wadahSatuan button').disabled = satuanTerkunci;
-        document.querySelector('#wadahSatuan button').classList.toggle('bg-slate-100', satuanTerkunci);
+        // satuan % tidak dipakai lagi; hanya tetap tampil kalau sudah terkunci oleh kuartal yang terkirim
+        var saranSatuan = info.satuan_saran || '';
+        isiPilihanSatuan(saranSatuan === '%' && !info.satuan_terkunci ? '' : saranSatuan);
+        perbaruiKunciSatuan(info);
 
         document.getElementById('hintTargetAsli').textContent = 'Target setahun di KPI: ' + (info.target || 'Belum diatur');
         perbaruiSatuanModal();
@@ -1175,6 +1211,7 @@ function muatCapaianUntukEdit(kpiId, kuartal, bulan){
             }
             var isMonthly = document.getElementById('upload_kpi_id').dataset.frekuensi === 'Monthly';
             if(!isMonthly){
+                perbaruiKunciSatuan(kpiPerId[kpiId]);
                 isiIsianKuartalModal();
                 return;
             }
@@ -1251,7 +1288,7 @@ function uploadCapaian(btnEl){
         var satuanVal = document.getElementById('satuan_realisasi_input').value.trim();
         var realisasiVal = nilaiAngka('realisasi_input');
         if(targetVal === '' || isNaN(parseFloat(targetVal)) || parseFloat(targetVal) < 0){
-            tampilkanError('pesanUploadCapaian', 'Isi Target kuartal ini dulu, ya.');
+            tampilkanError('pesanUploadCapaian', 'Isi Target dulu, ya.');
             return;
         }
         if(!satuanVal){
@@ -1351,6 +1388,7 @@ document.addEventListener('DOMContentLoaded', function(){
         if(document.getElementById('upload_kpi_id').dataset.frekuensi === 'Monthly'){
             renderPilihanBulan();
         } else {
+            perbaruiKunciSatuan(kpiPerId[document.getElementById('upload_kpi_id').value]);
             isiIsianKuartalModal();
         }
     });
