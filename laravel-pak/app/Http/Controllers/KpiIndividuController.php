@@ -8,6 +8,7 @@ use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\KpiRiwayatApproval;
 use App\Models\Setting;
+use App\Services\KpiExcelParser;
 use App\Services\KpiScoreCalculator;
 use App\Services\PenilaianCapaianResolver;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use PhpOffice\PhpSpreadsheet\Reader\Xlsx;
 
 class KpiIndividuController extends Controller
 {
@@ -320,6 +322,187 @@ class KpiIndividuController extends Controller
     }
 
     /**
+     * Impor pengajuan KPI milik sendiri dari file formulir Excel resmi HR (.xlsx).
+     *
+     * Sama seperti store(), endpoint ini murni self-service untuk NIK user yang sedang login
+     * (termasuk jika akunnya admin): hanya sheet milik NIK sendiri yang dibaca, baris non-KPI
+     * Wajib masuk status 'menunggu_atasan', sedangkan KPI Wajib tetap 'aktif'.
+     */
+    public function imporExcel(Request $request, KpiExcelParser $parser): JsonResponse
+    {
+        $request->validate([
+            'file' => ['required', 'file', 'mimes:xlsx', 'max:2048'],
+            'konfirmasi' => ['nullable', 'in:0,1'],
+        ], [
+            'file.required' => 'Pilih file Excel (.xlsx) terlebih dahulu.',
+            'file.file' => 'File tidak valid.',
+            'file.mimes' => 'Format file harus Excel (.xlsx).',
+            'file.max' => 'Ukuran file maksimal 2 MB.',
+            'konfirmasi.in' => 'Parameter konfirmasi tidak valid.',
+        ]);
+
+        $konfirmasi = (int) $request->input('konfirmasi', 0) === 1;
+        $nikLogin = $request->user()->nik;
+        $lokasiFile = $request->file('file')->getRealPath();
+
+        $spreadsheet = null;
+        try {
+            $reader = new Xlsx();
+            if (! $lokasiFile || ! $reader->canRead($lokasiFile)) {
+                return response()->json([
+                    'pesan' => 'gagal',
+                    'error' => 'File Excel tidak dapat dibaca. Pastikan file berformat .xlsx yang valid.',
+                ], 422);
+            }
+
+            $spreadsheet = $reader->load($lokasiFile);
+            $cocok = $parser->cariSheetUntukNik($spreadsheet, $nikLogin);
+
+            if ($cocok === null) {
+                return response()->json([
+                    'pesan' => 'gagal',
+                    'error' => 'NIK di file tidak sesuai akun Anda',
+                ], 422);
+            }
+
+            if ($cocok['format'] === null) {
+                return response()->json([
+                    'pesan' => 'gagal',
+                    'error' => 'Format formulir KPI di file Excel tidak dikenali. Pastikan menggunakan template formulir KPI Individu resmi HR.',
+                ], 422);
+            }
+
+            $hasil = $parser->parseSheet($cocok['sheet'], $cocok['format'], nikOverride: $nikLogin, cekDatabase: false);
+        } catch (\Throwable) {
+            return response()->json([
+                'pesan' => 'gagal',
+                'error' => 'File Excel tidak dapat dibaca. Pastikan file berformat .xlsx dan tidak rusak.',
+            ], 422);
+        } finally {
+            $spreadsheet?->disconnectWorksheets();
+        }
+
+        if ($hasil['error'] !== null) {
+            return response()->json(['pesan' => 'gagal', 'error' => $hasil['error']], 422);
+        }
+
+        if ($hasil['baris'] === []) {
+            return response()->json([
+                'pesan' => 'gagal',
+                'error' => 'Tidak ada baris KPI yang dapat diimpor dari sheet Anda.',
+            ], 422);
+        }
+
+        $periode = (int) $hasil['periode'];
+
+        if (KpiIndividu::where('karyawan_id', $nikLogin)->where('periode', $periode)->exists()) {
+            return response()->json([
+                'pesan' => 'gagal',
+                'error' => "Anda sudah punya KPI periode {$periode}. Hapus dulu atau ubah manual / hubungi admin.",
+            ], 422);
+        }
+
+        $totalBobot = round(array_sum(array_map(
+            fn (array $b): float => ($b['sub'] ?? null) === 'KPI Wajib' ? 0.0 : (float) $b['bobot'],
+            $hasil['baris']
+        )), 2);
+
+        $jumlahKpi = KpiIndividu::jumlahKpiUtama(array_map(
+            fn (array $b): object => (object) [
+                'sub' => $b['sub'] ?? null,
+                'nama' => $b['nama'] ?? null,
+                'induk' => $b['induk'] ?? null,
+            ],
+            $hasil['baris']
+        ));
+
+        if (! $konfirmasi) {
+            $pesanCap = (new SimpanKpiIndividuRequest)->cekCapBobot($nikLogin, $periode, $totalBobot);
+            if ($pesanCap !== null) {
+                return response()->json([
+                    'pesan' => 'gagal',
+                    'error' => $pesanCap,
+                    'errors' => ['bobot' => [$pesanCap]],
+                ], 422);
+            }
+
+            $warning = $hasil['warning'];
+            if ($totalBobot < 100) {
+                $bobotTeks = rtrim(rtrim(number_format($totalBobot, 2, '.', ''), '0'), '.');
+                $warning[] = "Total bobot {$bobotTeks}% (belum 100%)";
+            }
+
+            return response()->json([
+                'pesan' => 'ok',
+                'periode' => $periode,
+                'jumlah_kpi' => $jumlahKpi,
+                'total_bobot' => $totalBobot,
+                'warning' => $warning,
+                'daftar' => array_map(fn (array $b): array => [
+                    'no_urut' => $b['no_urut'],
+                    'nama' => $b['nama'],
+                    'sub' => $b['sub'],
+                    'bobot' => (float) $b['bobot'],
+                    'frekuensi' => $b['frekuensi'],
+                ], $hasil['baris']),
+            ]);
+        }
+
+        $barisSiapSimpan = array_map(function (array $baris) use ($nikLogin): array {
+            $baris['karyawan_id'] = $nikLogin;
+            $baris['status_approval'] = ($baris['sub'] ?? null) === 'KPI Wajib'
+                ? 'aktif'
+                : 'menunggu_atasan';
+
+            return $baris;
+        }, $hasil['baris']);
+
+        $hasilTransaksi = DB::transaction(function () use ($nikLogin, $periode, $totalBobot, $barisSiapSimpan) {
+            // Lock baris KPI existing milik karyawan+periode ini sebelum cek duplikat & cap 100%,
+            // mengikuti pola store() agar dua submit bersamaan tidak lolos cek secara paralel.
+            $existing = KpiIndividu::where('karyawan_id', $nikLogin)
+                ->where('periode', $periode)
+                ->lockForUpdate()
+                ->get();
+
+            if ($existing->isNotEmpty()) {
+                return [
+                    'error' => "Anda sudah punya KPI periode {$periode}. Hapus dulu atau ubah manual / hubungi admin.",
+                ];
+            }
+
+            $pesanCap = (new SimpanKpiIndividuRequest)->cekCapBobot($nikLogin, $periode, $totalBobot);
+            if ($pesanCap !== null) {
+                return [
+                    'error' => $pesanCap,
+                    'errors' => ['bobot' => [$pesanCap]],
+                ];
+            }
+
+            foreach ($barisSiapSimpan as $baris) {
+                KpiIndividu::create($baris);
+            }
+
+            return ['jumlah' => count($barisSiapSimpan)];
+        });
+
+        if (isset($hasilTransaksi['error'])) {
+            $payload = ['pesan' => 'gagal', 'error' => $hasilTransaksi['error']];
+            if (isset($hasilTransaksi['errors'])) {
+                $payload['errors'] = $hasilTransaksi['errors'];
+            }
+
+            return response()->json($payload, 422);
+        }
+
+        return response()->json([
+            'pesan' => 'berhasil',
+            'jumlah' => $hasilTransaksi['jumlah'],
+            'jumlah_kpi' => $jumlahKpi,
+        ]);
+    }
+
+    /**
      * Port hapusKpiIndividu.php. Pemilik boleh hapus KPI-nya sendiri SELAMA belum lolos
      * approval (masih menunggu_atasan atau sudah ditolak) -- begitu ada keputusan atasan/
      * admin tercatat (menunggu_atasan_2/menunggu_admin/aktif), karyawan tidak boleh
@@ -365,7 +548,7 @@ class KpiIndividuController extends Controller
         }
 
         if ($kpi->frekuensi === 'Monthly' && (empty($validated['bulan']) || ! in_array((int) $validated['bulan'], $this->calculator->bulanDalamKuartal($validated['kuartal']), true))) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'Pilih bulan yang sesuai dengan kuartalnya.'], 422);
+            return response()->json(['pesan' => 'gagal', 'error' => 'Pilih bulan yang sesuai dengan triwulannya.'], 422);
         }
 
         if ($kpi->frekuensi === 'Monthly' && (($validated['persentase_capaian'] ?? null) === null || ($validated['klaim_skor'] ?? null) === null)) {
@@ -373,7 +556,7 @@ class KpiIndividuController extends Controller
         }
 
         if (! in_array($validated['kuartal'], $this->calculator->kuartalWajib($kpi->frekuensi, (int) $validated['tahun']), true)) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini hanya diisi pada Q4.'], 422);
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini hanya diisi pada TW 4.'], 422);
         }
 
         $pakaiRealisasi = $kpi->frekuensi !== 'Monthly' && ($validated['realisasi'] ?? null) !== null;
@@ -402,7 +585,7 @@ class KpiIndividuController extends Controller
             $baru = $request->file('dokumen_pendukung') ?? [];
             $jumlah = $dokumenLama->count() - $hapus->count() + count($baru);
             if ($jumlah < 1 || $jumlah > 10) {
-                return $jumlah < 1 ? 'Sisakan atau upload minimal 1 dokumen pendukung.' : 'Maksimum 10 dokumen pendukung per kuartal.';
+                return $jumlah < 1 ? 'Sisakan atau upload minimal 1 dokumen pendukung.' : 'Maksimum 10 dokumen pendukung per triwulan.';
             }
 
             if ($pakaiRealisasi && ! $kpi->satuanTerkunci()) {

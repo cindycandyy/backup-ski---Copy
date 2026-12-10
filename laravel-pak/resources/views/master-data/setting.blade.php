@@ -3,7 +3,7 @@
 @section('title', 'Setting - PAK Laravel')
 
 @section('page-title', 'Setting')
-@section('page-subtitle', 'Periode dan kuartal aktif berlaku untuk seluruh sistem.')
+@section('page-subtitle', 'Periode dan triwulan aktif berlaku untuk seluruh sistem.')
 @section('page-actions')
     <a href="{{ route('master-data.index') }}" class="btn-secondary btn-sm">Kembali ke Master Data</a>
 @endsection
@@ -36,11 +36,11 @@
                     <p class="text-xs text-slate-500 mt-1">Tahun yang dipakai sebagai default saat membuka Dashboard, KPI Individu, dan Upload Evidence.</p>
                 </div>
 
-                <div class="relative" x-data="pakDropdown('f_kuartal', '-- Pilih Kuartal --')" @click.outside="open = false">
-                    <label class="form-label">Kuartal aktif</label>
+                <div class="relative" x-data="pakDropdown('f_kuartal', '-- Pilih Triwulan --')" @click.outside="open = false">
+                    <label class="form-label">Triwulan aktif</label>
                     <select class="sr-only" id="f_kuartal">
                         @foreach($opsiKuartal as $q)
-                            <option value="{{ $q }}" @selected($q === $kuartalAktif)>{{ $q }}</option>
+                            <option value="{{ $q }}" @selected($q === $kuartalAktif)>TW {{ substr($q, 1) }}</option>
                         @endforeach
                     </select>
                     <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
@@ -52,7 +52,7 @@
                                 @click="pilih(opt.value)" x-text="opt.text"></li>
                         </template>
                     </ul>
-                    <p class="text-xs text-slate-500 mt-1">Kuartal berjalan dalam periode di atas (Q1&ndash;Q4).</p>
+                    <p class="text-xs text-slate-500 mt-1">Triwulan berjalan dalam periode di atas (TW 1&ndash;4).</p>
                 </div>
 
                 <div class="flex justify-end pt-2">

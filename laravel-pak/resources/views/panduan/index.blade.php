@@ -12,7 +12,7 @@
 
 @php
 $langkahKaryawan = [
-    ['ikon' => 'ChartColumn', 'judul' => 'Isi target KPI', 'isi' => 'Buka menu KPI Karyawan, tambahkan target KPI Anda per kuartal, lalu ajukan untuk disetujui atasan. Setelah disetujui, unggah bukti capaian tiap kuartal.', 'route' => 'kpi.index'],
+    ['ikon' => 'ChartColumn', 'judul' => 'Isi target KPI', 'isi' => 'Buka menu KPI Karyawan, tambahkan target KPI Anda per triwulan, lalu ajukan untuk disetujui atasan. Setelah disetujui, unggah bukti capaian tiap kuartal.', 'route' => 'kpi.index'],
     ['ikon' => 'ChartLine', 'judul' => 'Nilai Soft Comp rekan kerja', 'isi' => 'Buka menu Soft Comp untuk melihat daftar rekan kerja yang ditugaskan kepada Anda untuk dinilai. Jawab semua soal lalu simpan secara final.', 'route' => 'soft-comp.penilaian.index'],
     ['ikon' => 'FilePen', 'judul' => 'Kerjakan ujian Hard Comp', 'isi' => 'Buka menu HardComp untuk mengerjakan soal ujian sesuai jadwal yang berlaku. Ujian punya batas waktu, jadi pastikan Anda siap sebelum menekan Mulai.', 'route' => 'hard-comp.kerjakan.index'],
 ];

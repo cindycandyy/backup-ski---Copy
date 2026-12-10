@@ -805,7 +805,7 @@ const tabelApprovalCapaian = pakTabel({
                     '<button type="button" class="btn-danger '+BTN+'" onclick="bukaKembalikanCapaian('+c.id+');">Kembalikan</button>' +
                 '</div></td></tr>';
         }).join('');
-        return barisKaryawan('capaian-'+g.nik, g.nama, g.nik, g.item.length+' capaian', ['Nama KPI', 'Kuartal', 'Capaian', 'Skor Atasan', ''], isi, '');
+        return barisKaryawan('capaian-'+g.nik, g.nama, g.nik, g.item.length+' capaian', ['Nama KPI', 'Triwulan', 'Capaian', 'Skor Atasan', ''], isi, '');
     },
 });
 
@@ -1312,7 +1312,7 @@ function renderProgressBar(capaian, kuartalWajib, frekuensi){
 function renderKeteranganKuartal(k){
     if(k.kuartal_wajib.length === 1 || k.gabungan){ return ''; }
     if(k.jml_kuartal_terisi === undefined || k.jml_kuartal_terisi >= 4){ return ''; }
-    return '<div class="text-xs text-slate-500 mt-1">Rata-rata dihitung dari '+k.jml_kuartal_terisi+' dari 4 kuartal yang sudah diisi</div>';
+    return '<div class="text-xs text-slate-500 mt-1">Rata-rata dihitung dari '+k.jml_kuartal_terisi+' dari 4 triwulan yang sudah diisi</div>';
 }
 
 function badgeStatusPenilaian(status){
@@ -1408,12 +1408,12 @@ function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievemen
         }
     } else {
         var terisi = quarters.filter(function(q){ return adaPersentase(capaian[q]); });
-        html += '<div><strong class="text-slate-700">Achievement</strong> = rata-rata kuartal yang sudah diisi<br>';
+        html += '<div><strong class="text-slate-700">Achievement</strong> = rata-rata triwulan yang sudah diisi<br>';
         html += rincian+'<br>';
         if(terisi.length === 0){
-            html += 'Belum ada kuartal terisi -- achievement belum bisa dihitung.</div>';
+            html += 'Belum ada triwulan terisi -- achievement belum bisa dihitung.</div>';
         } else {
-            html += '= ('+terisi.map(function(q){ return parseFloat(capaian[q]).toFixed(2)+'%'; }).join(' + ')+') / '+terisi.length+' kuartal terisi<br>';
+            html += '= ('+terisi.map(function(q){ return parseFloat(capaian[q]).toFixed(2)+'%'; }).join(' + ')+') / '+terisi.length+' triwulan terisi<br>';
             html += '= <strong>'+parseFloat(achievement).toFixed(2)+'%</strong></div>';
 
             html += '<div><strong class="text-slate-700">Kontribusi ke Total</strong> = (Achievement / 100) &times; Bobot<br>';

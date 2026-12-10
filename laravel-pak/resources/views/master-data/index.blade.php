@@ -17,7 +17,7 @@ $menu = [
     ['route' => 'master-data.penilai-soft-comp.index', 'title' => 'Assignment Soft Comp', 'desc' => 'Atur sampai 8 penilai per pegawai untuk penilaian Soft Comp.', 'ikon' => 'Users'],
     ['route' => 'master-data.reset.index', 'title' => 'Reset Penilaian', 'desc' => 'Hapus data penilaian Soft Comp untuk periode/departemen tertentu.', 'ikon' => 'RotateCcw'],
     ['route' => 'master-data.kpi-reset.index', 'title' => 'Reset KPI', 'desc' => 'Hapus seluruh data KPI Individu beserta bukti pendukungnya secara permanen.', 'ikon' => 'Trash2'],
-    ['route' => 'master-data.setting.index', 'title' => 'Setting', 'desc' => 'Atur periode & kuartal aktif, lengkap dengan ringkasan halaman yang terpengaruh.', 'ikon' => 'Settings'],
+    ['route' => 'master-data.setting.index', 'title' => 'Setting', 'desc' => 'Atur periode & triwulan aktif, lengkap dengan ringkasan halaman yang terpengaruh.', 'ikon' => 'Settings'],
 ];
 @endphp
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

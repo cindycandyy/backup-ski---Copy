@@ -358,9 +358,10 @@ window.pakTabel = function (config) {
  */
 window.pakTombolIkon = function (jenis, judul, saatKlik, teks) {
     var gaya = { edit: 'btn-ikon-edit', hapus: 'btn-ikon-hapus', lihat: 'btn-ikon-lihat', upload: 'btn-ikon-upload', kunci: 'btn-ikon-kunci' };
-    var gayaTeks = { edit: 'btn-ikon-teks-edit', hapus: 'btn-ikon-teks-hapus', lihat: 'btn-ikon-teks-lihat', upload: 'btn-ikon-teks-upload' };
+    var gayaTeks = { edit: 'btn-ikon-teks-edit', hapus: 'btn-ikon-teks-hapus', lihat: 'btn-ikon-teks-lihat', upload: 'btn-ikon-teks-upload', revisi: 'btn-ikon-teks-revisi' };
     var ikon = {
         edit: window.LucideIcons.Pencil,
+        revisi: window.LucideIcons.Pencil,
         hapus: window.LucideIcons.Trash2,
         lihat: window.LucideIcons.Eye,
         upload: window.LucideIcons.Upload,
@@ -658,19 +659,20 @@ window.pakTotalAkumulasi = function (k) {
       (avg ? 'Rata-rata realisasi ' : 'Realisasi ') + escapeHtml(fmtVal(num, unit)) +
       (mode === 'A'
         ? ' dari target setahun ' + escapeHtml(targetText)
-        : ' dari total target kuartal ' + escapeHtml(fmtVal(den, unit))) +
+        : ' dari total target triwulan ' + escapeHtml(fmtVal(den, unit))) +
       '</div>';
   } else {
     html += '<div>Total akumulasi: <strong>' + escapeHtml(fmtVal(total, unit)) + '</strong></div>' +
-      '<div class="text-xs text-slate-500">Target kuartal belum diisi, jadi persen belum bisa dihitung.</div>';
+      '<div class="text-xs text-slate-500">Target triwulan belum diisi, jadi persen belum bisa dihitung.</div>';
   }
   return html + '</div>';
 };
 
-// Label kuartal KPI: Yearly di Q4 ditampilkan sebagai 'Tahunan'.
+// Label triwulan KPI: Yearly di Q4 ditampilkan sebagai 'Tahunan', selain itu Q1..Q4 jadi 'TW 1'..'TW 4'.
 window.pakNamaKuartal = function (q, frekuensi) {
     if (frekuensi === 'Yearly' && typeof q === 'string' && q.indexOf('Q4') === 0) {
         return 'Tahunan';
     }
-    return q;
+    // Kunci internal tetap Q1..Q4; yang tampil ke pengguna: "TW 1".."TW 4".
+    return typeof q === 'string' ? q.replace(/^Q([1-4])/, 'TW $1') : q;
 };

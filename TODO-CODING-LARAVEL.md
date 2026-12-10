@@ -1928,3 +1928,62 @@ Keempatnya ada di sistem dan KPI 2026-nya sudah masuk dari impor sebelumnya. She
 - Atasan keempatnya sudah terisi: David → Sulistiyo Wahyudi, Tiwit → Purbo Sulistyo, Adriani → Teten Andrianto, Zulpan → Candra Wahyu W.
 - Sheet sisa yang memang tidak perlu diimpor: 2 sheet acuan VAM dan 2 sheet kosong ("PPD Luar Jawa", "Adm Penj Pelaksana").
 - Tindak lanjut: pembuat Excel perlu memperbaiki NIK di filenya. Item "NIK David, Tiwit, Adriani, Zulpan perlu dicek" di bagian Belum di atas sudah selesai.
+
+## Impor KPI Perencanaan & Korporasi (10 Desember 2026)
+
+- File: `Review Roys_02 Perencanaan & Korpo - formulir KPI Individu - Dep Komersial REV1.xlsx`, perintah `kpi:import-excel --format=section`. Sheet acuan "VAM VP Perencanaan PJ&K to All" dilewati (`--skip-sheet`).
+- 11 karyawan masuk, periode 2026, bobot masing-masing 100%: Robby Ariesta Bram 2166527 (27 KPI), Tomi Putrawijaya TP11218 (26), Nabilla S. J. TP16331 (19), Riki Marta S. TP16321 (16), Bayu Y. TP15292 (15), Rizki Tika Mawarni TP19399 (15), Arvin Lingga Pramudita TP18386 (15), Yoga B. K TP18393 (13), Wajiran TP11221 (13), M. Rudy Santoso TP15286 (13), Yazidul Huda TP18352 (13).
+- Atasan sudah terisi dari sebelumnya: Robby di bawah Grastayana Suki, Tomi di bawah Robby, sembilan staf lain di bawah Tomi. Tidak ada yang diubah.
+
+### Kasus Arvin (bobot 130% di file pertama)
+
+- Di Excel pertama, KPI "Proses Administrasi penjualan" (bobot 30) tertulis sebagai induk, dan sub-KPI a/b/c (masing-masing 10) ikut dihitung, jadi total 130%.
+- Arvin ditahan dulu (10 lainnya diimpor lebih dulu). Setelah HR merevisi Excel (baris induk dihapus, sub-KPI jadi 3a/3b/3c), Arvin diimpor: 15 KPI, bobot 100%.
+- Pelajaran: kalau importer melapor bobot lebih dari 100%, cek baris induk yang bobotnya sama dengan jumlah sub-KPI a/b/c.
+
+### Backup (folder Downloads)
+
+- `backup-db_pak-sebelum-impor-perencanaan-korpo-20261210_075836.sql`
+- `backup-db_pak-sebelum-impor-arvin-20261210_081000.sql`
+
+## Tampilan badge sub KPI & impor pengajuan KPI dari Excel oleh karyawan (10 Desember 2026)
+
+### Badge sub KPI di halaman KPI Karyawan
+
+- Badge di sebelah nama KPI sekarang menampilkan **sub** (KPI Cascade, KPI Strategis Unit, KPI Operasional, KPI Wajib), bukan lagi tipe ("Teknis Unit Kerja"). Baris teks "Sub : ..." yang jadi dobel dihapus.
+- Tiap sub punya warna sendiri, dipilih beda dari warna status approval: Cascade indigo, Strategis ungu, Operasional cyan, Wajib magenta, lainnya abu-abu (kelas `badge-sub-*` di `resources/css/app.css`).
+- Judul dan badge sejajar; kalau judul panjang, kedua badge turun bersama ke baris bawah sebagai satu kelompok. Jarak judul-badge 12px.
+- Halaman Atasan dan Admin tidak berubah (di sana `tipe_kpi` hanya muncul sebagai baris detail). Di server lain jalankan `npm run build`.
+
+### Impor pengajuan KPI dari Excel (karyawan)
+
+- Tombol "Impor dari Excel" di sebelah "+ Tambah KPI Baru" (halaman KPI Karyawan). Alur: pilih file formulir KPI Individu (.xlsx, maks 2 MB), "Periksa File" (pratinjau: periode, jumlah KPI, total bobot, peringatan, daftar KPI), lalu "Ajukan ke Atasan".
+- Route `POST /kpi-individu/impor` (`kpi.impor`), method `KpiIndividuController::imporExcel`, parameter `konfirmasi` 0 = pratinjau, 1 = simpan. Middleware sama dengan `store()`.
+- Aturan: hanya sheet dengan NIK akun yang login yang dibaca (selain itu ditolak: "NIK di file tidak sesuai akun Anda"); ditolak kalau sudah punya KPI di periode itu; ditolak kalau total bobot melebihi 100% (cek `cekCapBobot` dalam transaksi + `lockForUpdate`); KPI non-Wajib masuk `menunggu_atasan`, KPI Wajib `aktif`. Berlaku sama untuk admin (hanya untuk NIK sendiri).
+- Format formulir HR dikenali otomatis (`section`, `flat`, `section-flat`, `matriks-vam`) lewat `KpiExcelParser::deteksiFormat()`. Diperiksa pada 268 sheet dari 14 file contoh: hasil parse identik dengan format yang dipakai selama ini.
+- Refaktor: logika baca Excel dipindah dari perintah artisan ke `app/Services/KpiExcelParser.php`. Perintah `kpi:import-excel` memakai service yang sama dan perilakunya tidak berubah.
+
+### Pengerjaan & verifikasi
+
+- Dikoding Gemini di `agy`, direview dan diuji Claude. Tes otomatis: 139 lulus, 4 gagal (kegagalan lama). Tes baru: `tests/Feature/ImportKpiSendiriTest.php` (8 tes).
+- Uji di Chrome pada salinan data dengan file asli Arvin: file orang lain ditolak, file sendiri tampil pratinjau lalu masuk 15 baris (8 menunggu atasan, 7 KPI Wajib aktif), bobot 100%. Pesan sukses diubah dari "15 baris" menjadi jumlah KPI utama; setelah itu belum diuji ulang di browser.
+
+### Catatan
+
+- NIK di sel Excel yang ditulis dengan teks tambahan (mis. "TP16333 (STAF PEMULA)") tidak cocok dengan akun, sama seperti impor HR; karyawan perlu merapikan NIK di filenya.
+- Belum ditambahkan ke PPT panduan.
+
+## Istilah Triwulan (TW 1-4) & tombol Revisi merah (10 Desember 2026)
+
+### Q1-Q4 diganti Triwulan / TW 1-4
+
+- Semua label yang tampil ke pengguna: "Q1".."Q4" jadi "TW 1".."TW 4" (KPI Yearly di Q4 tetap "Tahunan"). Kata "kuartal" di teks, judul, dan pesan error jadi "triwulan".
+- Nilai internal (kolom database, kunci `Q1..Q4`, value dropdown) TIDAK diubah, jadi data lama aman. Hanya tampilan yang berubah.
+- Titik utama: fungsi `pakNamaKuartal` di `public/js/error-helper.js` (dipakai halaman karyawan, atasan, admin). Sisanya diubah per view: form upload capaian, dashboard, Setting (opsi "Triwulan aktif" tampil "TW n"), form KPI (frekuensi), reset KPI, panduan, dan pesan validasi di `KpiIndividuController`, `SimpanSettingRequest`, `UploadCapaianKuartalRequest`.
+- Tes `KpiUploadCapaianTest` disesuaikan dengan pesan baru ("hanya diisi pada TW 4").
+- Belum dicek: teks di file export PDF/Excel dan PPT panduan (screenshot lama masih "Q1-Q4").
+
+### Tombol Revisi merah
+
+- Tombol "Revisi" di kartu KPI karyawan (usulan KPI dikembalikan, atau evidence dikembalikan atasan) kini merah penuh, teks putih (kelas `btn-ikon-teks-revisi` di `resources/css/app.css`, jenis `revisi` di `pakTombolIkon`). Badge status "Perlu Revisi" tetap kuning.
+- Diuji di Chrome pada salinan data dengan satu KPI berstatus revisi. Di server lain jalankan `npm run build`.

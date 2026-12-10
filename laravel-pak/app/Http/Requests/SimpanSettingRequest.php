@@ -38,8 +38,8 @@ class SimpanSettingRequest extends FormRequest
             'periode.integer' => 'Periode harus berupa tahun (angka).',
             'periode.min' => 'Periode di luar rentang tahun yang wajar.',
             'periode.max' => 'Periode di luar rentang tahun yang wajar.',
-            'kuartal.required' => 'Kuartal wajib dipilih.',
-            'kuartal.in' => 'Kuartal harus salah satu dari Q1, Q2, Q3, atau Q4.',
+            'kuartal.required' => 'Triwulan wajib dipilih.',
+            'kuartal.in' => 'Triwulan harus salah satu dari TW 1, TW 2, TW 3, atau TW 4.',
         ];
     }
 }

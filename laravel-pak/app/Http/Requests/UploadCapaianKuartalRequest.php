@@ -48,7 +48,7 @@ class UploadCapaianKuartalRequest extends FormRequest
                     return;
                 }
 
-                // kunci satuan jika kuartal lain sudah punya realisasi (kecuali satuan warisan %)
+                // kunci satuan jika triwulan lain sudah punya realisasi (kecuali satuan warisan %)
                 $satuanTersimpan = trim((string) ($kpi?->satuan_realisasi ?? ''));
                 if ($kpi && $satuanTersimpan !== '' && ! str_contains($satuanTersimpan, '%')
                     && trim((string) $value) !== $satuanTersimpan
@@ -57,7 +57,7 @@ class UploadCapaianKuartalRequest extends FormRequest
                         ->where('kuartal', '!=', (string) $this->input('kuartal'))
                         ->whereNotNull('realisasi')
                         ->exists()) {
-                    $gagal("Satuan harus sama dengan kuartal sebelumnya: {$satuanTersimpan}.");
+                    $gagal("Satuan harus sama dengan triwulan sebelumnya: {$satuanTersimpan}.");
                 }
             }],
             'persentase_capaian' => ['nullable', 'required_without:realisasi', 'numeric', 'min:0', 'max:100'],

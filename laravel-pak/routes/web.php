@@ -68,6 +68,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/data', [KpiIndividuController::class, 'data'])->name('data');
         Route::get('/{kpi}', [KpiIndividuController::class, 'show'])->name('show');
         Route::post('/', [KpiIndividuController::class, 'store'])->name('store');
+        Route::post('/impor', [KpiIndividuController::class, 'imporExcel'])->name('impor');
         Route::delete('/{kpi}', [KpiIndividuController::class, 'destroy'])->name('destroy');
         Route::post('/capaian', [KpiIndividuController::class, 'uploadCapaian'])->name('capaian.store');
         Route::post('/capaian/kirim', [KpiIndividuController::class, 'kirimCapaian'])->name('capaian.kirim');

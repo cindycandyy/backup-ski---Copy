@@ -168,6 +168,10 @@
     .btn-ikon-teks-edit {
         @apply btn-ikon-teks text-teal-700 border border-teal-200 hover:bg-teal-50 focus-visible:ring-teal-500;
     }
+    /* Tombol Revisi (KPI/evidence dikembalikan atasan): merah penuh supaya langsung terlihat perlu ditindaklanjuti */
+    .btn-ikon-teks-revisi {
+        @apply btn-ikon-teks bg-rose-600 text-white border border-rose-600 font-semibold hover:bg-rose-700 focus-visible:ring-rose-500;
+    }
     .btn-ikon-teks-hapus {
         @apply btn-ikon-teks text-rose-600 border border-rose-200 hover:bg-rose-50 focus-visible:ring-rose-500;
     }
@@ -368,6 +372,19 @@
     }
     .badge-pink {
         @apply badge bg-rose-50 text-rose-600;
+    }
+    /* Badge sub KPI -- warna dipilih beda dari warna status approval */
+    .badge-sub-cascade {
+        @apply badge bg-indigo-100 text-indigo-800;
+    }
+    .badge-sub-strategis {
+        @apply badge bg-violet-100 text-violet-800;
+    }
+    .badge-sub-operasional {
+        @apply badge bg-cyan-100 text-cyan-800;
+    }
+    .badge-sub-wajib {
+        @apply badge bg-fuchsia-100 text-fuchsia-800;
     }
 
     /* Alert -- target elemen error-helper.js (tampilkanError/tampilkanSukses) */

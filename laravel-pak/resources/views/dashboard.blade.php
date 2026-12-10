@@ -133,14 +133,14 @@ $barisProgres = [
                     <p class="stat-desc mb-3">dari total bobot {{ number_format($kpiSummary['total_bobot'], 0) }}%</p>
                     <div class="kpi-progress-4seg">
                         @foreach($kpiCapaianPerKuartal as $q => $c)
-                        <div class="seg" title="{{ $q }}: {{ $c['nilai'] === null ? 'belum ada data' : $c['nilai'].'%' }}">
+                        <div class="seg" title="{{ preg_replace('/^Q([1-4])/', 'TW $1', $q) }}: {{ $c['nilai'] === null ? 'belum ada data' : $c['nilai'].'%' }}">
                             <div class="seg-fill" style="width:{{ $c['nilai'] ?? 0 }}%;background:{{ $c['warna'] }};"></div>
                         </div>
                         @endforeach
                     </div>
                     <div class="kpi-quarter-labels">
                         @foreach($kpiCapaianPerKuartal as $q => $c)
-                        <span>{{ $q }}<br>{{ $c['nilai'] === null ? '-' : $c['nilai'].'%' }}</span>
+                        <span>{{ preg_replace('/^Q([1-4])/', 'TW $1', $q) }}<br>{{ $c['nilai'] === null ? '-' : $c['nilai'].'%' }}</span>
                         @endforeach
                     </div>
                 </div>
@@ -255,7 +255,7 @@ $barisProgres = [
 
 @php
 $menuIndividu = [
-    ['route' => 'kpi.index', 'title' => 'KPI Karyawan', 'desc' => 'Isi dan pantau capaian KPI individu per kuartal.', 'ikon' => 'ChartColumn'],
+    ['route' => 'kpi.index', 'title' => 'KPI Karyawan', 'desc' => 'Isi dan pantau capaian KPI individu per triwulan.', 'ikon' => 'ChartColumn'],
     ['route' => 'soft-comp.penilaian.index', 'title' => 'Soft Comp', 'desc' => 'Beri penilaian kompetensi ke rekan kerja yang ditugaskan kepada Anda.', 'ikon' => 'ChartLine'],
     ['route' => 'hard-comp.kerjakan.index', 'title' => 'HardComp', 'desc' => 'Kerjakan soal penilaian dalam batas waktu yang ditentukan.', 'ikon' => 'FilePen'],
 ];

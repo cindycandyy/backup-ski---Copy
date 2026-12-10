@@ -3,7 +3,7 @@
 @section('title', 'KPI Karyawan - PAK Laravel')
 
 @section('page-title', 'KPI Karyawan Tahun ' . $periode)
-@section('page-subtitle', 'Isi dan pantau capaian KPI individu Anda per kuartal.')
+@section('page-subtitle', 'Isi dan pantau capaian KPI individu Anda per triwulan.')
 @section('page-actions')
     <a href="{{ route('dashboard') }}" class="btn-secondary btn-sm">Kembali ke Dashboard</a>
 @endsection
@@ -56,8 +56,12 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                     <div id="kontrolKpi" class="!mb-0 flex-1 min-w-0"></div>
-                    <button type="button" class="btn-primary btn-sm shrink-0" onclick="bukaIsiKpi(null);">+ Tambah KPI Baru</button>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button type="button" class="btn-secondary btn-sm shrink-0" id="tombolBukaImpor" onclick="bukaImporExcel();"><span id="ikonImporExcel" aria-hidden="true"></span><span>Impor dari Excel</span></button>
+                        <button type="button" class="btn-primary btn-sm shrink-0" onclick="bukaIsiKpi(null);">+ Tambah KPI Baru</button>
+                    </div>
                 </div>
+                <div id="pesanImporHalaman" class="mb-3 hidden"></div>
                 <div id="bodyKpi"></div>
                 <div id="navKpi"></div>
                 <div id="pesanKirim" class="mt-3"></div>
@@ -110,12 +114,71 @@
   </div>
 </div>
 
-<!-- Modal Upload Capaian Kuartal -->
+<!-- Modal Impor KPI dari Excel -->
+<div class="modal" id="modalImporExcel" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content !rounded-xl !border-0 !shadow-xl">
+      <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
+        <h5 class="modal-title !font-semibold !text-slate-900">Impor KPI dari Excel</h5>
+        <button type="button" class="btn-close" @click="open = false"></button>
+      </div>
+      <div class="modal-body !p-5 space-y-4" style="max-height:calc(100vh - 220px);overflow-y:auto;">
+        <p class="text-sm text-slate-600">Unggah file formulir KPI Individu Anda (.xlsx). Sistem hanya membaca sheet dengan NIK Anda.</p>
+        <div>
+            <label class="form-label" for="fileImporExcel">File Formulir KPI (.xlsx)</label>
+            <div class="flex flex-col sm:flex-row gap-2">
+                <input class="form-input flex-1 min-w-0" id="fileImporExcel" type="file" accept=".xlsx" onchange="resetPratinjauImpor();">
+                <button type="button" class="btn-primary shrink-0" id="tombolPeriksaImpor" onclick="periksaFileImpor(this);">Periksa File</button>
+            </div>
+            <small class="text-slate-500 text-xs">Format .xlsx, maksimum 2 MB.</small>
+        </div>
+        <div id="pesanImporExcel"></div>
+        <div id="hasilPratinjauImpor" class="hidden space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg bg-slate-50 border border-slate-200 p-3 text-sm">
+                <div>
+                    <div class="text-xs text-slate-500">Periode</div>
+                    <div class="font-semibold text-slate-900 tabular-nums" id="imporPeriode">-</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-500">Jumlah KPI</div>
+                    <div class="font-semibold text-slate-900 tabular-nums" id="imporJumlahKpi">-</div>
+                </div>
+                <div>
+                    <div class="text-xs text-slate-500">Total Bobot</div>
+                    <div class="font-semibold text-slate-900 tabular-nums" id="imporTotalBobot">-</div>
+                </div>
+            </div>
+            <div id="imporWarningBox" class="hidden rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"></div>
+            <div class="overflow-x-auto rounded-lg border border-slate-200 max-h-72 overflow-y-auto">
+                <table class="table-modern">
+                    <thead>
+                        <tr>
+                            <th class="w-12">No</th>
+                            <th>Nama KPI</th>
+                            <th>Sub</th>
+                            <th class="text-right">Bobot</th>
+                            <th>Frekuensi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bodyPratinjauImpor"></tbody>
+                </table>
+            </div>
+        </div>
+      </div>
+      <div class="modal-footer !border-t !border-slate-200 !px-5 !py-4">
+        <button type="button" class="btn-secondary" @click="open = false">Batal</button>
+        <button type="button" class="btn-success hidden" id="tombolAjukanImpor" onclick="ajukanImporExcel(this);">Ajukan ke Atasan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Upload Capaian Triwulan -->
 <div class="modal" id="modalUploadCapaian" x-data="{ open: false }" x-show="open" x-transition.opacity x-cloak>
   <div class="modal-dialog">
     <div class="modal-content !rounded-xl !border-0 !shadow-xl">
       <div class="modal-header !border-b !border-slate-200 !px-5 !py-4">
-        <h5 class="modal-title !font-semibold !text-slate-900">Upload Capaian Kuartal</h5>
+        <h5 class="modal-title !font-semibold !text-slate-900">Upload Capaian Triwulan</h5>
         <button type="button" class="btn-close" @click="open = false"></button>
       </div>
       <div class="modal-body !p-5">
@@ -123,12 +186,12 @@
             <input type="hidden" id="upload_kpi_id" name="kpi_individu_id" value="">
             <div id="catatanRevisi" class="text-sm text-rose-600"></div>
             <div class="relative" x-data="pakDropdown('upload_kuartal')" @click.outside="open = false">
-                <label class="form-label">Kuartal</label>
+                <label class="form-label">Triwulan</label>
                 <select class="sr-only" id="upload_kuartal" name="kuartal">
-                    <option value="Q1">Q1</option>
-                    <option value="Q2">Q2</option>
-                    <option value="Q3">Q3</option>
-                    <option value="Q4">Q4</option>
+                    <option value="Q1">TW 1</option>
+                    <option value="Q2">TW 2</option>
+                    <option value="Q3">TW 3</option>
+                    <option value="Q4">TW 4</option>
                 </select>
                 <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
                     <span x-text="label"></span>
@@ -147,7 +210,7 @@
             <div id="blokRealisasiCapaian" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div class="sm:col-span-2">
-                        <label class="form-label" id="labelTargetInput" for="target_angka_input">Target kuartal ini</label>
+                        <label class="form-label" id="labelTargetInput" for="target_angka_input">Target triwulan ini</label>
                         <div class="flex items-center gap-2">
                             <input class="form-input flex-1 min-w-0" id="target_angka_input" type="text" inputmode="decimal" autocomplete="off" placeholder="Misal: 4" oninput="rapikanAngka(this); hitungPreviewRealisasi();">
                             <span class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 shrink-0" data-satuan-suffix>%</span>
@@ -167,12 +230,12 @@
                                 </template>
                             </ul>
                         </div>
-                        <p id="hintSatuan" class="hidden text-xs text-slate-500 mt-1">Mengikuti satuan kuartal sebelumnya.</p>
+                        <p id="hintSatuan" class="hidden text-xs text-slate-500 mt-1">Mengikuti satuan triwulan sebelumnya.</p>
                         <input class="form-input mt-2 hidden" id="satuan_realisasi_input" type="text" maxlength="30" aria-label="Satuan lainnya" placeholder="Ketik satuan" oninput="perbaruiSatuanModal();">
                     </div>
                 </div>
                 <div>
-                    <label class="form-label" id="labelRealisasiInput" for="realisasi_input">Realisasi kuartal ini</label>
+                    <label class="form-label" id="labelRealisasiInput" for="realisasi_input">Realisasi triwulan ini</label>
                     <div class="flex items-center gap-2">
                         <input class="form-input flex-1 min-w-0" id="realisasi_input" type="text" inputmode="decimal" autocomplete="off" placeholder="Misal: 2" oninput="rapikanAngka(this); hitungPreviewRealisasi();">
                         <span class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-600 shrink-0" data-satuan-suffix>%</span>
@@ -223,6 +286,7 @@ const CSRF_TOKEN = '{{ csrf_token() }}';
 const ROUTE = {
     data: "{{ route('kpi.data') }}",
     store: "{{ route('kpi.store') }}",
+    impor: "{{ route('kpi.impor') }}",
     capaian: "{{ route('kpi.capaian.store') }}",
     kirim: "{{ route('kpi.capaian.kirim') }}",
     showBase: "{{ url('/kpi-individu') }}"
@@ -322,12 +386,12 @@ function renderRumusPerhitungan(idUnik, capaian, kuartalWajib, bobot, achievemen
         }
     } else {
         var terisi = quarters.filter(function(q){ return adaPersentase(capaian[q]); });
-        html += '<div><strong class="text-slate-700">Achievement</strong> = rata-rata kuartal yang sudah diisi<br>';
+        html += '<div><strong class="text-slate-700">Achievement</strong> = rata-rata triwulan yang sudah diisi<br>';
         html += rincian+'<br>';
         if(terisi.length === 0){
-            html += 'Belum ada kuartal terisi -- achievement belum bisa dihitung.</div>';
+            html += 'Belum ada triwulan terisi -- achievement belum bisa dihitung.</div>';
         } else {
-            html += '= ('+terisi.map(function(q){ return parseFloat(capaian[q]).toFixed(2)+'%'; }).join(' + ')+') / '+terisi.length+' kuartal terisi<br>';
+            html += '= ('+terisi.map(function(q){ return parseFloat(capaian[q]).toFixed(2)+'%'; }).join(' + ')+') / '+terisi.length+' triwulan terisi<br>';
             html += '= <strong>'+parseFloat(achievement).toFixed(2)+'%</strong></div>';
 
             html += '<div><strong class="text-slate-700">Kontribusi ke Total</strong> = (Achievement / 100) &times; Bobot<br>';
@@ -350,7 +414,12 @@ function toggleRumus(idUnik){
 }
 
 function renderBadgeTipeKpi(tipe){
-    return '<span class="badge-secondary">'+(tipe || 'Belum diatur').toUpperCase()+'</span>';
+    var t = (tipe || '').toLowerCase();
+    var kelas = t.indexOf('cascade') >= 0 ? 'badge-sub-cascade'
+        : t.indexOf('strategis') >= 0 ? 'badge-sub-strategis'
+        : t.indexOf('operasional') >= 0 ? 'badge-sub-operasional'
+        : t.indexOf('wajib') >= 0 ? 'badge-sub-wajib' : 'badge-secondary';
+    return '<span class="'+kelas+'">'+escapeHtml((tipe || 'Belum diatur').toUpperCase())+'</span>';
 }
 
 const PETA_STATUS_APPROVAL = {
@@ -427,7 +496,7 @@ function seksiDetail(judul, isiHtml){
 /* Ringkasan status penilaian capaian (rantai atasan->atasan->admin) di kartu KPI --
    ambil kuartal yang lagi "berjalan" (bukan belum_dinilai/disetujui) supaya karyawan
    langsung lihat progres terbaru tanpa buka detail dulu. */
-/** Label kuartal utk ditampilkan -- "Q1-3" (kunci internal kuartal-bulan, KPI Monthly) jadi "Q1 (Mar)". */
+/** Label kuartal utk ditampilkan -- "Q1-3" (kunci internal kuartal-bulan, KPI Monthly) jadi "TW 1 (Mar)". */
 function labelKunciPenilaian(kunci, frekuensi){
     var parts = kunci.split('-');
     var nama = pakNamaKuartal(parts[0], frekuensi);
@@ -510,13 +579,15 @@ function renderKartu(k, nomor, anak){
             '<div class="min-w-0 flex-1">' +
                 '<div class="flex items-start gap-2">' +
                     (nomor ? '<span class="text-slate-900 font-bold">'+nomor+'.</span>' : '') +
-                    '<div class="flex flex-wrap items-center gap-2 min-w-0">' +
+                    // Badge dibungkus satu grup: kalau judul panjang, seluruh badge turun bersama ke baris bawah.
+                    '<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">' +
                         '<strong class="text-slate-900 min-w-0 break-words">'+escapeHtml(k.nama)+'</strong>' +
-                        renderBadgeTipeKpi(k.tipe_kpi) +
-                        renderBadgeStatusApproval(k.status_approval) +
+                        '<span class="inline-flex flex-wrap items-center gap-2">' +
+                            renderBadgeTipeKpi(k.sub) +
+                            renderBadgeStatusApproval(k.status_approval) +
+                        '</span>' +
                     '</div>' +
                 '</div>' +
-                (k.sub && !anak ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(k.sub)+'</div>' : '') +
                 '<div class="text-sm text-muted mt-0.5">Target : '+escapeHtml(k.target || 'Belum diatur')+' &middot; Bobot : '+(parseFloat(k.bobot) > 0 ? parseFloat(k.bobot).toFixed(0)+'%' : 'Belum ditentukan')+'</div>' +
                 statusInfo +
             '</div>' +
@@ -538,9 +609,9 @@ function renderKartu(k, nomor, anak){
     var kunciRevisi = Object.keys(k.penilaian || {}).sort().filter(function(kunci){ return k.penilaian[kunci].status_penilaian === 'dikembalikan'; })[0];
     var tombolRevisi = null;
     if(k.status_approval === 'revisi'){
-        tombolRevisi = pakTombolIkon('edit', 'Revisi usulan KPI', function(){ bukaIsiKpi(k); }, 'Revisi');
+        tombolRevisi = pakTombolIkon('revisi', 'Revisi usulan KPI', function(){ bukaIsiKpi(k); }, 'Revisi');
     } else if(kpiAktif && kunciRevisi){
-        tombolRevisi = pakTombolIkon('edit', 'Revisi evidence', function(){ bukaUploadCapaian(k.id, k.frekuensi, kunciRevisi.split('-')[0], k.penilaian[kunciRevisi].bulan); }, 'Revisi');
+        tombolRevisi = pakTombolIkon('revisi', 'Revisi evidence', function(){ bukaUploadCapaian(k.id, k.frekuensi, kunciRevisi.split('-')[0], k.penilaian[kunciRevisi].bulan); }, 'Revisi');
     }
     if(tombolRevisi){ aksi.append(tombolRevisi); }
     // KPI yang sudah disepakati (aktif) tidak bisa diedit karyawan; perubahan lewat admin.
@@ -578,10 +649,12 @@ function renderKartuWajib(k){
     kartu.innerHTML =
         '<span class="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg '+kelasIkon+'">'+pakIcon(LucideIcons.ShieldCheck, 20)+'</span>' +
         '<div class="min-w-0 flex-1">' +
-            '<div class="flex flex-wrap items-center gap-2">' +
+            '<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">' +
                 '<strong class="text-slate-900">'+escapeHtml(k.nama)+'</strong>' +
-                renderBadgeTipeKpi(k.tipe_kpi) +
-                renderBadgeRewardPunishment(rp) +
+                '<span class="inline-flex flex-wrap items-center gap-2">' +
+                    renderBadgeTipeKpi(k.sub) +
+                    renderBadgeRewardPunishment(rp) +
+                '</span>' +
             '</div>' +
             (k.definisi ? '<p class="text-sm text-muted mt-1">'+escapeHtml(k.definisi.replace(/\s*\[[^\]]*\]/g, ''))+'</p>' : '') +
         '</div>';
@@ -600,8 +673,10 @@ function renderKelompok(g, nomor){
         kartu.className = 'border border-slate-200 rounded-lg p-4 mb-3';
         kartu.innerHTML =
             '<div class="flex items-start gap-2"><span class="text-slate-900 font-bold">'+nomor+'.</span>' +
-                '<strong class="text-slate-900 min-w-0 break-words">'+escapeHtml(g.induk || 'Sub KPI')+'</strong></div>' +
-            (g.sub ? '<div class="text-sm text-muted mt-0.5">Sub : '+escapeHtml(g.sub)+'</div>' : '');
+                '<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 min-w-0">' +
+                    '<strong class="text-slate-900 min-w-0 break-words">'+escapeHtml(g.induk || 'Sub KPI')+'</strong>' +
+                    renderBadgeTipeKpi(g.sub) +
+                '</div></div>';
     }
     var daftar = kartu.appendChild(document.createElement('div'));
     daftar.className = 'sm:pl-8';
@@ -730,7 +805,7 @@ function lihatDetail(id){
             var progress =
                 baris('Progress Q1-Q4', renderProgressBar(res.capaian, res.kuartal_wajib, k.frekuensi)+pemicuRumus) +
                 baris('Kontribusi ke Total', parseFloat(res.kontribusi).toFixed(2)+'%') +
-                baris('Status Penilaian per Kuartal', statusKuartalHtml) +
+                baris('Status Penilaian per Triwulan', statusKuartalHtml) +
                 baris('Dokumen Pendukung', dokumenHtml);
 
             var html =
@@ -1096,7 +1171,7 @@ function isiIsianKuartalModal(){
     hitungPreviewRealisasi();
 }
 
-// Kunci satuan jika kuartal lain sudah punya realisasi (kecuali satuan warisan %).
+// Kunci satuan jika triwulan lain sudah punya realisasi (kecuali satuan warisan %).
 function dikunciKuartalLain(info, kuartal){
     var satuan = info && info.satuan_realisasi ? String(info.satuan_realisasi).trim() : '';
     if(!satuan || satuan.indexOf('%') !== -1) return false;
@@ -1135,7 +1210,7 @@ function bukaUploadCapaian(kpiId, frekuensi, kuartalEdit, bulanEdit){
     var select = document.getElementById('upload_kuartal');
     select.innerHTML = '';
     document.getElementById('hintSetahun').classList.toggle('hidden', info.kuartal_wajib.length !== 1);
-    var rentang = info.kuartal_wajib.length === 1 ? 'setahun' : 'kuartal ini';
+    var rentang = info.kuartal_wajib.length === 1 ? 'setahun' : 'triwulan ini';
     document.getElementById('labelTargetInput').textContent = 'Target ' + rentang;
     document.getElementById('labelRealisasiInput').textContent = 'Realisasi ' + rentang;
     info.kuartal_wajib.forEach(function(q){
@@ -1353,7 +1428,7 @@ function renderPanelKirim(kirim){
 
 function konfirmasiKirim(kuartal, jumlah){
     pakKonfirmasi(
-        'Anda akan mengirim '+jumlah+' evidence KPI untuk '+kuartal+'. Setelah dikirim, evidence bersifat final: tidak dapat diubah, diganti, maupun dihapus, kecuali dikembalikan oleh atasan untuk diperbaiki. Pastikan seluruh isian dan dokumen sudah benar.',
+        'Anda akan mengirim '+jumlah+' evidence KPI untuk '+pakNamaKuartal(kuartal)+'. Setelah dikirim, evidence bersifat final: tidak dapat diubah, diganti, maupun dihapus, kecuali dikembalikan oleh atasan untuk diperbaiki. Pastikan seluruh isian dan dokumen sudah benar.',
         function(){
             kosongkanPesan('pesanKirim');
             tanganiResponse(
@@ -1364,13 +1439,13 @@ function konfirmasiKirim(kuartal, jumlah){
                 }),
                 'pesanKirim',
                 function(){
-                    tampilkanSukses('pesanKirim', 'Evidence '+kuartal+' berhasil dikirim ke atasan.');
+                    tampilkanSukses('pesanKirim', 'Evidence '+pakNamaKuartal(kuartal)+' berhasil dikirim ke atasan.');
                     loadKpiIndividu().then(function(){ document.getElementById('pesanKirim').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
                 },
                 loadKpiIndividu
             );
         },
-        { judul: 'Kirim Evidence '+kuartal+' ke Atasan?', labelSetuju: 'Ya, Kirim', gaya: 'btn-success' }
+        { judul: 'Kirim Evidence '+pakNamaKuartal(kuartal)+' ke Atasan?', labelSetuju: 'Ya, Kirim', gaya: 'btn-success' }
     );
 }
 
@@ -1382,7 +1457,116 @@ function hapusDraftCapaian(id, kpiId){
     });
 }
 
+function bukaImporExcel(){
+    document.getElementById('fileImporExcel').value = '';
+    resetPratinjauImpor();
+    pakModalOpen('modalImporExcel');
+}
+
+function resetPratinjauImpor(){
+    kosongkanPesan('pesanImporExcel');
+    document.getElementById('hasilPratinjauImpor').classList.add('hidden');
+    document.getElementById('tombolAjukanImpor').classList.add('hidden');
+    document.getElementById('imporWarningBox').classList.add('hidden');
+    document.getElementById('imporWarningBox').innerHTML = '';
+    document.getElementById('bodyPratinjauImpor').innerHTML = '';
+}
+
+function periksaFileImpor(btnEl){
+    kosongkanPesan('pesanImporExcel');
+    var input = document.getElementById('fileImporExcel');
+    if(!input.files || !input.files[0]){
+        tampilkanError('pesanImporExcel', 'Pilih file Excel (.xlsx) terlebih dahulu.');
+        return;
+    }
+
+    document.getElementById('hasilPratinjauImpor').classList.add('hidden');
+    document.getElementById('tombolAjukanImpor').classList.add('hidden');
+
+    var formData = new FormData();
+    formData.append('file', input.files[0]);
+    formData.append('konfirmasi', '0');
+
+    tanganiResponse(
+        fetch(ROUTE.impor, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: formData
+        }),
+        'pesanImporExcel',
+        function(res){
+            document.getElementById('imporPeriode').textContent = res.periode;
+            document.getElementById('imporJumlahKpi').textContent = res.jumlah_kpi + ' KPI';
+            document.getElementById('imporTotalBobot').textContent = formatAngka(res.total_bobot) + '%';
+
+            var warningBox = document.getElementById('imporWarningBox');
+            if(res.warning && res.warning.length > 0){
+                warningBox.innerHTML = '<div class="font-semibold mb-1">Perhatian:</div><ul class="list-disc pl-5 space-y-0.5 mb-0">' +
+                    res.warning.map(function(w){ return '<li>' + escapeHtml(w) + '</li>'; }).join('') + '</ul>';
+                warningBox.classList.remove('hidden');
+            } else {
+                warningBox.innerHTML = '';
+                warningBox.classList.add('hidden');
+            }
+
+            var tbody = document.getElementById('bodyPratinjauImpor');
+            tbody.innerHTML = (res.daftar || []).map(function(item){
+                var bobotTeks = item.sub === 'KPI Wajib' ? '-' : (formatAngka(item.bobot) + '%');
+                return '<tr>' +
+                    '<td class="whitespace-nowrap tabular-nums">' + escapeHtml(item.no_urut) + '</td>' +
+                    '<td>' + escapeHtml(item.nama) + '</td>' +
+                    '<td class="whitespace-nowrap">' + renderBadgeTipeKpi(item.sub) + '</td>' +
+                    '<td class="text-right whitespace-nowrap tabular-nums">' + bobotTeks + '</td>' +
+                    '<td class="whitespace-nowrap">' + escapeHtml(item.frekuensi) + '</td>' +
+                '</tr>';
+            }).join('');
+
+            document.getElementById('hasilPratinjauImpor').classList.remove('hidden');
+            document.getElementById('tombolAjukanImpor').classList.remove('hidden');
+        },
+        undefined,
+        btnEl
+    );
+}
+
+function ajukanImporExcel(btnEl){
+    kosongkanPesan('pesanImporExcel');
+    var input = document.getElementById('fileImporExcel');
+    if(!input.files || !input.files[0]){
+        tampilkanError('pesanImporExcel', 'Pilih file Excel (.xlsx) terlebih dahulu.');
+        return;
+    }
+
+    var formData = new FormData();
+    formData.append('file', input.files[0]);
+    formData.append('konfirmasi', '1');
+
+    tanganiResponse(
+        fetch(ROUTE.impor, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: formData
+        }),
+        'pesanImporExcel',
+        function(res){
+            pakModalClose('modalImporExcel');
+            var wadahPesan = document.getElementById('pesanImporHalaman');
+            wadahPesan.classList.remove('hidden');
+            tampilkanSukses('pesanImporHalaman', 'Berhasil mengimpor ' + res.jumlah_kpi + ' KPI dan diajukan ke atasan.');
+            loadKpiIndividu().then(function(){
+                wadahPesan.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            });
+        },
+        undefined,
+        btnEl
+    );
+}
+
 document.addEventListener('DOMContentLoaded', function(){
+    var ikonImpor = document.getElementById('ikonImporExcel');
+    if(ikonImpor && window.pakIcon && window.LucideIcons){
+        ikonImpor.innerHTML = pakIcon(LucideIcons.Upload, 15);
+    }
     loadKpiIndividu();
     document.getElementById('upload_kuartal').addEventListener('change', function(){
         if(document.getElementById('upload_kpi_id').dataset.frekuensi === 'Monthly'){

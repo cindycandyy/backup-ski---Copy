@@ -39,7 +39,7 @@
         <div class="card-body space-y-3">
             <ul class="space-y-1.5 text-sm text-slate-600" id="daftarPratinjau">
                 <li class="flex justify-between"><span>KPI Individu</span><span class="font-semibold text-rose-700">&mdash;</span></li>
-                <li class="flex justify-between"><span>Capaian Kuartal</span><span class="font-semibold text-rose-700">&mdash;</span></li>
+                <li class="flex justify-between"><span>Capaian Triwulan</span><span class="font-semibold text-rose-700">&mdash;</span></li>
                 <li class="flex justify-between"><span>Dokumen Bukti</span><span class="font-semibold text-rose-700">&mdash;</span></li>
                 <li class="flex justify-between"><span>Punishment/Reward</span><span class="font-semibold text-rose-700">&mdash;</span></li>
             </ul>
@@ -62,7 +62,7 @@ const ROUTE = {
 
 const LABEL = {
     kpi_individu: 'KPI Individu',
-    kpi_capaian_kuartal: 'Capaian Kuartal',
+    kpi_capaian_kuartal: 'Capaian Triwulan',
     kpi_capaian_dokumen: 'Dokumen Bukti',
     kpi_punishment_reward: 'Punishment/Reward',
 };

@@ -138,7 +138,7 @@ class RealisasiCapaianTest extends TestCase
             ->assertJsonValidationErrors('satuan_realisasi');
         $this->assertSame('Dokumen', $kpi->fresh()->satuan_realisasi);
 
-        // kuartal yang sama masih boleh ganti satuan selama kuartal lain belum terisi
+        // kuartal yang sama masih boleh ganti satuan selama triwulan lain belum terisi
         $this->isi($kpi, 'Q1', 10, 5, 'Kali');
         $this->assertSame('Kali', $kpi->fresh()->satuan_realisasi);
     }
