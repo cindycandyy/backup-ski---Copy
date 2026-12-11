@@ -58,7 +58,8 @@ class ImportKpiWajibTest extends TestCase
         return $karyawan;
     }
 
-    private function unduhWorkbookTemplate(int $periode): Spreadsheet
+    /** Poin baris 4 diseragamkan ke 2 supaya hitungan di tes lama tetap sederhana; bawaan template dites terpisah. */
+    private function unduhWorkbookTemplate(int $periode, bool $poinSeragam = true): Spreadsheet
     {
         $response = $this->actingAs($this->admin)
             ->get(route('master-data.punishment-reward.template', ['periode' => $periode]));
@@ -70,7 +71,14 @@ class ImportKpiWajibTest extends TestCase
         file_put_contents($tmpPath, $response->streamedContent());
 
         try {
-            return (new XlsxReader())->load($tmpPath);
+            $wb = (new XlsxReader())->load($tmpPath);
+            if ($poinSeragam) {
+                for ($i = 0; $i < 7; $i++) {
+                    $wb->getSheetByName('Penilaian')->setCellValue(chr(ord('D') + $i).'4', 2);
+                }
+            }
+
+            return $wb;
         } finally {
             @unlink($tmpPath);
         }
@@ -98,7 +106,7 @@ class ImportKpiWajibTest extends TestCase
         $this->buatKaryawanDenganKpi('00999', 'Zaki Belum Aktif', 'SDM', $this->periode, false);
         $this->buatKaryawanDenganKpi('00888', 'Yuni Periode Lain', 'SDM', 2025, true);
 
-        $workbook = $this->unduhWorkbookTemplate($this->periode);
+        $workbook = $this->unduhWorkbookTemplate($this->periode, false);
 
         $this->assertSame('Penilaian', $workbook->getActiveSheet()->getTitle());
         $this->assertNotNull($workbook->getSheetByName('Petunjuk'));
@@ -118,7 +126,7 @@ class ImportKpiWajibTest extends TestCase
         foreach ($indikator as $i => $namaIndikator) {
             $kolom = chr(ord('D') + $i);
             $this->assertSame($namaIndikator, $sheet->getCell("{$kolom}2")->getValue());
-            $this->assertSame(2, (int) $sheet->getCell("{$kolom}4")->getValue());
+            $this->assertSame(KpiPunishmentRewardController::POIN_STANDAR[$namaIndikator], (int) $sheet->getCell("{$kolom}4")->getValue());
         }
         $this->assertSame('Punishment', $sheet->getCell('D3')->getValue());
         $this->assertSame('Reward', $sheet->getCell('G3')->getValue());

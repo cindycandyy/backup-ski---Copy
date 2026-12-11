@@ -2172,3 +2172,19 @@ Keempatnya ada di sistem dan KPI 2026-nya sudah masuk dari impor sebelumnya. She
 - Admin: panel menampilkan status selesai + tombol **Buka kembali** (`POST /laporan/nilai-pak/justifikasi/buka-kembali`) yang mereset selesai_at; tombol Buka biasa tidak mereset. Admin tetap bisa mengedit kapan saja.
 - Tes: suite 187 lulus, 4 gagal lama. Chrome: menu ada (4) → simpan → hilang (0) → halaman read-only tanpa stepper/simpan → admin Buka kembali → muncul lagi.
 - Migration dijalankan di db_pak (backup `~/Downloads/backup-db_pak-sebelum-justifikasi-selesai-*.sql`).
+
+### Poin standar KPI Wajib (11 Des 2026)
+
+Template Excel Punishment/Reward (baris 4 "Poin (%)") sekarang berisi poin standar per indikator (`KpiPunishmentRewardController::POIN_STANDAR`), tetap boleh diubah admin 0–10 di Excel; total bersih tetap dibatasi ±10%:
+
+| Indikator | Jenis | Poin |
+|---|---|---|
+| Zero Indisipliner | Punishment | −2 |
+| Zero Accident | Punishment | −1 |
+| Compliance Commitment ("compliments" di catatan) | Punishment | −1 |
+| Learning Effectiveness | Reward | +3 |
+| Corporate Innovation Contribution | Reward | +2 |
+| Performance Management Compliance | Reward/Punishment | +3 / −3 |
+| Risk Management Compliance ("manajemen complement") | Reward/Punishment | +2 / −2 |
+
+Petunjuk dan contoh di sheet kedua ikut diperbarui. Tes `ImportKpiWajibTest` disesuaikan (tes lama memakai poin seragam 2). Catatan: nama "compliments" dan "manajemen complement" di catatan awal dipetakan ke dua indikator Compliance di atas; perlu dikonfirmasi.

@@ -50,7 +50,16 @@ class KpiPunishmentRewardController extends Controller
         'Risk Management Compliance' => 'both',
     ];
 
-    private const POIN_BAWAAN = 2;
+    /** Poin standar tiap indikator (baris 4 template; admin boleh mengubahnya di Excel, 0-10). */
+    public const POIN_STANDAR = [
+        'Zero Indisipliner' => 2,
+        'Zero Accident' => 1,
+        'Compliance Commitment' => 1,
+        'Learning Effectiveness' => 3,
+        'Corporate Innovation Contribution' => 2,
+        'Performance Management Compliance' => 3,
+        'Risk Management Compliance' => 2,
+    ];
 
     private const BATAS_POIN = 10;
 
@@ -151,7 +160,7 @@ class KpiPunishmentRewardController extends Controller
             $kolom = chr(ord('D') + $indeksIndikator);
             $sheet->setCellValue("{$kolom}2", $namaIndikator);
             $sheet->setCellValue("{$kolom}3", $labelJenis[$jenis]);
-            $sheet->setCellValueExplicit("{$kolom}4", self::POIN_BAWAAN, DataType::TYPE_NUMERIC);
+            $sheet->setCellValueExplicit("{$kolom}4", self::POIN_STANDAR[$namaIndikator], DataType::TYPE_NUMERIC);
             $indeksIndikator++;
         }
 
@@ -500,7 +509,7 @@ class KpiPunishmentRewardController extends Controller
             '2. Isi hanya kolom D sampai J pada sheet "Penilaian" dengan pilihan "Ya" atau "Tidak".',
             '3. "Ya" berarti target indikator tercapai (contoh: "Ya" pada Zero Accident berarti TIDAK terjadi kecelakaan kerja).',
             '4. Kosongkan sel apabila indikator belum dinilai (tidak memengaruhi nilai). Karyawan dengan seluruh 7 sel kosong akan dilewati.',
-            '5. Baris "Poin (%)" pada baris 4 (kolom D–J) boleh diubah dengan bilangan bulat 0 sampai 10 (bawaan: 2). Nilai bersih dibatasi -10% s.d. +10%.',
+            '5. Baris "Poin (%)" pada baris 4 (kolom D–J) boleh diubah dengan bilangan bulat 0 sampai 10 (bawaan: Zero Indisipliner 2, Zero Accident 1, Compliance Commitment 1, Learning Effectiveness 3, Corporate Innovation 2, Performance Management 3, Risk Management 2). Nilai bersih dibatasi -10% s.d. +10%.',
             '6. Jangan mengubah NIK, nama sheet "Penilaian", angka periode di B1, maupun judul header di baris 2.',
             '7. Unggah file pada tab Punishment/Reward, klik "Pratinjau" untuk memeriksa hasil perhitungan, lalu klik "Terapkan".',
             '8. Menerapkan hasil impor akan menimpa punishment/reward sebelumnya milik karyawan tersebut pada periode yang sama.',
@@ -535,11 +544,11 @@ class KpiPunishmentRewardController extends Controller
         $baris += 2;
 
         $barisJudulContoh = $baris;
-        $petunjuk->setCellValue("A{$baris}", 'Contoh Perhitungan (dengan Poin = 2%)');
+        $petunjuk->setCellValue("A{$baris}", 'Contoh Perhitungan (dengan Poin bawaan)');
         $baris++;
-        $petunjuk->setCellValue("A{$baris}", 'Learning Effectiveness = Ya (+2), Corporate Innovation Contribution = Ya (+2), Compliance Commitment = Tidak (-2), indikator lain kosong.');
+        $petunjuk->setCellValue("A{$baris}", 'Learning Effectiveness = Ya (+3), Corporate Innovation Contribution = Ya (+2), Compliance Commitment = Tidak (-1), indikator lain kosong.');
         $baris++;
-        $petunjuk->setCellValue("A{$baris}", 'Total bersih = +2 + 2 - 2 = +2 => Hasil akhir: Reward 2%.');
+        $petunjuk->setCellValue("A{$baris}", 'Total bersih = +3 + 2 - 1 = +4 => Hasil akhir: Reward 4%.');
 
         $petunjuk->getStyle('A1')->getFont()->setBold(true);
         $petunjuk->getStyle("A{$barisJudulTabel}")->getFont()->setBold(true);
