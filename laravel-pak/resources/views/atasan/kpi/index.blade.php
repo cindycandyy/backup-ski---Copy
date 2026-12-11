@@ -234,10 +234,10 @@
         <div id="ringkasanNilai" class="text-sm text-slate-600 mb-3"></div>
         <label class="form-label">Skor Final</label>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="pilihanSkorFinal">
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="4" onclick="pilihSkorFinal(4);">4<span class="block text-xs font-normal mt-0.5" data-label-skor="4">Sangat Baik</span><span class="hidden text-[10px] font-semibold uppercase tracking-wide mt-1" data-rek-skor="4">Rekomendasi</span></button>
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="3" onclick="pilihSkorFinal(3);">3<span class="block text-xs font-normal mt-0.5" data-label-skor="3">Baik</span><span class="hidden text-[10px] font-semibold uppercase tracking-wide mt-1" data-rek-skor="3">Rekomendasi</span></button>
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="2" onclick="pilihSkorFinal(2);">2<span class="block text-xs font-normal mt-0.5" data-label-skor="2">Cukup</span><span class="hidden text-[10px] font-semibold uppercase tracking-wide mt-1" data-rek-skor="2">Rekomendasi</span></button>
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="1" onclick="pilihSkorFinal(1);">1<span class="block text-xs font-normal mt-0.5" data-label-skor="1">Kurang</span><span class="hidden text-[10px] font-semibold uppercase tracking-wide mt-1" data-rek-skor="1">Rekomendasi</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="4" onclick="pilihSkorFinal(4);">4<span class="block text-xs font-normal mt-0.5" data-label-skor="4">Sangat Baik</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="3" onclick="pilihSkorFinal(3);">3<span class="block text-xs font-normal mt-0.5" data-label-skor="3">Baik</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="2" onclick="pilihSkorFinal(2);">2<span class="block text-xs font-normal mt-0.5" data-label-skor="2">Cukup</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="1" onclick="pilihSkorFinal(1);">1<span class="block text-xs font-normal mt-0.5" data-label-skor="1">Kurang</span></button>
         </div>
         <input type="hidden" id="skor_final">
         <div id="pesanNilai" class="mt-3"></div>
@@ -802,7 +802,7 @@ function loadNilaiPanel(){
 const KELAS_TOMBOL_SKOR = '!flex-col !h-auto !py-2.5 text-center leading-tight';
 
 // Soft recommendation: tombol skor yang rentang persennya cocok dengan capaian karyawan diberi
-// warna pucat + tulisan "Rekomendasi". Hanya saran -- atasan tetap bebas memilih skor lain.
+// warna pucat (tanpa tulisan). Hanya saran -- atasan tetap bebas memilih skor lain.
 const KELAS_TOMBOL_REKOMENDASI = '!bg-teal-50 !border-teal-300 !text-teal-800';
 var skorRekomendasi = null;
 
@@ -814,8 +814,6 @@ function gayaTombolSkor(){
         if(skor === terpilih){ kelas += ''; }
         else if(skor === skorRekomendasi){ kelas += KELAS_TOMBOL_REKOMENDASI + ' '; }
         btn.className = kelas + KELAS_TOMBOL_SKOR;
-        var tanda = btn.querySelector('[data-rek-skor]');
-        if(tanda){ tanda.classList.toggle('hidden', skor !== skorRekomendasi); }
     });
 }
 
