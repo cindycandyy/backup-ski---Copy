@@ -64,6 +64,10 @@
     </div>
 </div>
 @endif
+
+@if($isPimpinan)
+@include('laporan.nilai-pak._sebaran-kategori', ['cardClass' => 'mt-6'])
+@endif
 @endsection
 
 @section('scripts')
@@ -74,6 +78,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (ikon && window.LucideIcons && window.LucideIcons.Trophy) {
         ikon.innerHTML = pakIcon(LucideIcons.Trophy, 22);
     }
+    @if($isPimpinan)
+    if (window.PakSebaranKategori) {
+        PakSebaranKategori.muatDariServer(@json($periodeAktif ?? now()->year));
+    }
+    @endif
 });
 </script>
 @else
@@ -89,6 +98,9 @@ const MODE_JUSTIFIKASI = @json($isPimpinan ? 'pimpinan' : 'staf');
 function muatJustifikasi(setelahMuat) {
     kosongkanPesan('pesanMuatJustifikasi');
     var periode = parseInt(document.getElementById('pilihPeriodeJustifikasi').value, 10);
+    if (MODE_JUSTIFIKASI === 'pimpinan' && window.PakSebaranKategori) {
+        PakSebaranKategori.muatDariServer(periode);
+    }
     var req = fetch(URL_DATA_JUSTIFIKASI + '?periode=' + encodeURIComponent(periode), {
         headers: { 'Accept': 'application/json' },
     });

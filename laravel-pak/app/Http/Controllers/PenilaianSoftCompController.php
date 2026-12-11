@@ -70,6 +70,7 @@ class PenilaianSoftCompController extends Controller
         return response()->json([
             'pesan' => 'berhasil',
             'label_level' => $this->pilihan->levelPimpinan($saya),
+            'label_setara' => $this->pilihan->jabatanSetara($this->pilihan->levelPimpinan($saya)),
             'sesama_level' => $sesamaLevel->map($format)->values(),
             'data' => $list->map($format)->values(),
         ]);

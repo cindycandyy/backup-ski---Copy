@@ -9,6 +9,8 @@
 @endsection
 
 @section('content')
+@include('laporan.nilai-pak._sebaran-kategori', ['cardClass' => 'mb-6'])
+
 <div class="card mb-6">
     <div class="card-body">
         <div class="flex flex-wrap items-end gap-3 mb-5">
@@ -273,6 +275,9 @@ function loadRekap(setelahMuat){
         tutupPanel();
     }
     updateLinkExport();
+    var periode = parseInt(document.getElementById('cariPeriode').value, 10);
+    var depFilter = document.getElementById('cariDepartemen').value;
+    var cakupanSebaran = setelahMuat ? undefined : depFilter;
     fetch(ROUTE.rekap + filterSekarang(), { headers: { 'Accept': 'application/json' } })
         .then(r => r.json())
         .then(res => {
@@ -281,6 +286,11 @@ function loadRekap(setelahMuat){
             justifikasiPimpinanDibuka = !!res.justifikasi_pimpinan_dibuka;
             tabelRekap.set(dataRekap);
             updateTombolJustifikasiPimpinan();
+            if(depFilter === ''){
+                PakSebaranKategori.setDariRekap(dataRekap, periode, cakupanSebaran);
+            } else {
+                PakSebaranKategori.muatDariServer(periode, cakupanSebaran);
+            }
             if(typeof setelahMuat === 'function') setelahMuat();
         });
 }

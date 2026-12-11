@@ -152,6 +152,21 @@ class JustifikasiSvpTest extends TestCase
             'jabatan' => 'Pj. SVP Produksi',
             'departemen' => 'Produksi',
         ]);
+        $vpDiDepSama = User::factory()->create([
+            'akses' => 'atasan',
+            'jabatan' => 'VP Produksi',
+            'departemen' => 'Produksi',
+        ]);
+        $pjsVpDiDepSama = User::factory()->create([
+            'akses' => 'atasan',
+            'jabatan' => 'Pjs. VP Produksi',
+            'departemen' => 'Produksi',
+        ]);
+        $avpDiDepSama = User::factory()->create([
+            'akses' => 'atasan',
+            'jabatan' => 'AVP Produksi',
+            'departemen' => 'Produksi',
+        ]);
         $bawahan1 = User::factory()->create([
             'akses' => 'user',
             'jabatan' => 'Staf Produksi',
@@ -168,7 +183,7 @@ class JustifikasiSvpTest extends TestCase
             'departemen' => 'Keuangan',
         ]);
 
-        foreach ([$svp, $svpLainDiDepSama, $bawahan1, $bawahan2, $karyawanLain] as $u) {
+        foreach ([$svp, $svpLainDiDepSama, $vpDiDepSama, $pjsVpDiDepSama, $avpDiDepSama, $bawahan1, $bawahan2, $karyawanLain] as $u) {
             $this->buatKpiAktif($u, $periode, 90);
         }
 
@@ -194,8 +209,11 @@ class JustifikasiSvpTest extends TestCase
         $niks = collect($res->json('data'))->pluck('nik')->all();
         $this->assertContains($bawahan1->nik, $niks);
         $this->assertContains($bawahan2->nik, $niks);
+        $this->assertContains($avpDiDepSama->nik, $niks);
         $this->assertNotContains($svp->nik, $niks);
         $this->assertNotContains($svpLainDiDepSama->nik, $niks);
+        $this->assertNotContains($vpDiDepSama->nik, $niks);
+        $this->assertNotContains($pjsVpDiDepSama->nik, $niks);
         $this->assertNotContains($karyawanLain->nik, $niks);
 
         // Menu di dashboard & navbar tampil
@@ -302,8 +320,18 @@ class JustifikasiSvpTest extends TestCase
             'jabatan' => 'Staf Keuangan',
             'departemen' => 'Keuangan',
         ]);
+        $vpProduksi = User::factory()->create([
+            'akses' => 'atasan',
+            'jabatan' => 'VP Produksi',
+            'departemen' => 'Produksi',
+        ]);
+        $pjsVpProduksi = User::factory()->create([
+            'akses' => 'atasan',
+            'jabatan' => 'Pjs. VP Produksi',
+            'departemen' => 'Produksi',
+        ]);
 
-        foreach ([$svpProduksi, $svpKeuangan, $userBiasa, $stafKeuangan] as $u) {
+        foreach ([$svpProduksi, $svpKeuangan, $userBiasa, $stafKeuangan, $vpProduksi, $pjsVpProduksi] as $u) {
             $this->buatKpiAktif($u, $periode, 85);
         }
 
@@ -328,6 +356,16 @@ class JustifikasiSvpTest extends TestCase
                 ['nik' => $svpProduksi->nik, 'nilai' => 0.10, 'alasan' => 'Coba ubah nilai sendiri'],
             ],
         ])->assertStatus(403);
+
+        // NIK VP & Pjs. VP di departemen sendiri -> 403 (bukan staf, dijustifikasi Direksi)
+        foreach ([$vpProduksi, $pjsVpProduksi] as $vp) {
+            $this->actingAs($svpProduksi)->postJson(route('justifikasi.simpan'), [
+                'periode' => $periode,
+                'data' => [
+                    ['nik' => $vp->nik, 'nilai' => 0.10, 'alasan' => 'Coba ubah nilai VP departemen'],
+                ],
+            ])->assertStatus(403);
+        }
 
         // SVP lain yang tidak dibuka tugasnya -> 403
         $this->actingAs($svpKeuangan)->getJson(route('justifikasi.data', ['periode' => $periode]))

@@ -2135,3 +2135,32 @@ Keempatnya ada di sistem dan KPI 2026-nya sudah masuk dari impor sebelumnya. She
 - Server: `JustifikasiSvpController` (index/data/simpan); SVP hanya boleh menyimpan bawahan departemennya sendiri dan hanya saat tugas terbuka (selain itu 403). Validasi dipakai bersama lewat `PenyesuaianPakService`; `diubah_oleh` = NIK penyimpan.
 - Tes: `JustifikasiSvpTest` (6). Suite: 174 lulus, 4 gagal lama. Dicek di Chrome (admin buka → login TP07207 → menu, kartu dashboard, halaman tampil).
 - Migration `2026_12_11_120000_create_justifikasi_dibuka_table` sudah dijalankan di db_pak (backup `~/Downloads/backup-db_pak-sebelum-justifikasi-svp-*.sql`).
+
+### Tambahan: Justifikasi SVP & VP oleh Direksi + kurva sebaran (11 Des 2026)
+
+- **Pembagian peran:** staf dijustifikasi oleh **SVP** (hanya staf biasa di departemennya; SVP/VP/Pjs. VP tidak ikut daftar SVP). **SVP, VP, dan Pjs. VP dijustifikasi oleh Direksi** (akses atasan + jabatan "Direktur …": Direktur Utama, Operasi, Keuangan). AVP tetap dihitung staf.
+- **Kelompok direksi:** semua SVP+VP perusahaan dalam satu panel, satu grafik A–D (per departemen hanya 2–5 orang, tidak mungkin merata). Aturan ±0,30 / langkah 0,05 / alasan wajib / klip 0–4 sama.
+- **Akses:** admin klik tombol **Justifikasi SVP & VP** di Laporan PAK untuk membuka tugas (`justifikasi_dibuka.jenis='pimpinan'`, nik_svp='*'); admin bisa menutup. Setelah dibuka, 3 direktur dapat menu, kartu dashboard, dan notifikasi; halaman `/justifikasi/direksi`. SVP tidak bisa membuka halaman direksi (403) dan sebaliknya; SVP tidak bisa menyimpan nilai VP.
+- **Kurva sebaran (read-only):** partial `_sebaran-kategori.blade.php` dengan pemilih cakupan **Seluruh perusahaan / per departemen**, grafik batang A–D (jumlah + persen, nilai akhir setelah penyesuaian). Tampil untuk **admin** (kartu di atas tabel Laporan PAK) dan **direksi** (di halaman direksi). SVP melihat sebaran departemennya sendiri di panelnya. Endpoint sebaran hanya direksi/admin (selain itu 403).
+- Tes: `JustifikasiDireksiTest`, `SebaranKategoriDireksiTest`; suite 183 lulus, 4 gagal lama. Dicek di Chrome (admin buka, direktur simpan, SVP ke halaman direksi 403).
+- Migration `2026_12_11_130000_*` dijalankan di db_pak (backup `~/Downloads/backup-db_pak-sebelum-justifikasi-direksi-*.sql`).
+
+### Soft Comp: "Satu Level Jabatan" (11 Des 2026)
+
+- Judul blok "Sesama SVP/VP" di halaman pilih penilai diganti **"Satu Level Jabatan (SVP, SPM, Staf Utama, lintas direktorat)"** (VP: "VP, Staf Madya").
+- Jabatan setara dianggap satu level di `PilihanPenilaiSoftComp::levelPimpinan()`: **SVP = SPM = Staf Utama**, **VP = Staf Madya** (awalan Pj./Pjs. diabaikan, jadi "Pj. Staf Madya" ikut VP). AVP tetap sendiri. Respons `/penilaian-soft-comp/kandidat` punya field baru `label_setara`.
+- Efek: Staf Utama/SPM kini mendapat kandidat sesama level seperti SVP, dan bisa dipilih oleh SVP (dan sebaliknya); Staf Madya setara VP. Aturan jatah (maks 3 pilihan, war 3 pemilih) tidak berubah.
+- Tes: tes baru `test_jabatan_setara_dianggap_satu_level`, tes lama disesuaikan (Pj. Staf Madya sekarang level VP). Suite: 184 lulus, 4 gagal lama. Dicek di Chrome (akun Staf Utama dan SVP).
+
+### Rapikan penilai: Staf Utama / SPM / Staf Madya setara (11 Des 2026)
+
+- `softcomp:rapikan-penilai` Langkah 1a sebelumnya menghapus semua pilihan "lintas direktorat" yang tidak dilindungi. Sekarang pilihan lintas direktorat **sah bila keduanya satu level jabatan** (SVP = SPM = Staf Utama; VP = Staf Madya; AVP) memakai `PilihanPenilaiSoftComp::levelPimpinan()`. Staf biasa lintas direktorat tetap dihapus.
+- Tes baru `test_pilihan_lintas_direktorat_sesama_level_setara_tidak_dihapus`; suite 185 lulus, 4 gagal lama.
+- Dry-run pada data asli (backup `~/Downloads/backup-db_pak-sebelum-rapikan-setara-20261211_101840.sql`): 0 perubahan, 6 sesi dilindungi. Tidak dijalankan sungguhan karena tidak ada yang perlu diubah.
+- Staf Utama (Guntur Sulistiawan, Yayang Aritonang, Suhendro, Wasit Aulawi) hanya punya wajib 1 (satu rekan di unitnya; atasannya direktur) dan SPM/Staf Madya Penagihan Piutang Macet w4–5. Ini struktural (unit kecil), bukan bug. Pilihan (maks 3) tetap dipilih sendiri lewat halaman Soft Comp.
+
+### Isi otomatis pilihan Staf Utama / SPM / Staf Madya (11 Des 2026)
+
+- Command baru `php artisan softcomp:isi-pilihan-setara {periode} {--dry-run}` (`IsiPilihanSetaraSoftComp`): untuk jabatan Staf Utama, SPM, Staf Madya (termasuk Pj./Pjs.) yang pilihannya belum penuh, isi sampai 3 pilihan. Utamakan sesama level lintas direktorat, lalu kandidat se-direktorat. Memakai `PilihanPenilaiSoftComp::pilih()` sehingga aturan war (maks 3 penilai masuk), maks 2 per departemen, dan maks 8 tugas tetap berlaku. Aman dijalankan ulang (tidak menambah bila sudah penuh).
+- Dijalankan sungguhan pada db_pak periode 2026 (backup `~/Downloads/backup-db_pak-sebelum-isi-pilihan-setara-20261211_102045.sql`): 10 orang × 3 pilihan terisi.
+- Tes: `test_isi_pilihan_setara_mengisi_tiga_pilihan_sesama_level_dan_tidak_mengisi_ulang`.

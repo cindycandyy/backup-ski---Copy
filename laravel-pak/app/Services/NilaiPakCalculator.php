@@ -184,6 +184,90 @@ class NilaiPakCalculator
     }
 
     /**
+     * Sebaran kategori A-D seluruh perusahaan dan per departemen untuk 1 periode
+     * (semua karyawan aktif non-admin). Memakai kategori yang sudah dihitung dari
+     * nilai asli (sebelum) dan nilai akhir (sesudah penyesuaian).
+     *
+     * @return array{
+     *   perusahaan: array{asli: array<string, int>, akhir: array<string, int>, total: int, belum_final: int, belum_data: int},
+     *   departemen: array<string, array{asli: array<string, int>, akhir: array<string, int>, total: int, belum_final: int, belum_data: int}>
+     * }
+     */
+    public function sebaranKategori(int $periode): array
+    {
+        return self::hitungSebaran($this->rekapSemuaKaryawan($periode));
+    }
+
+    /**
+     * Agregasi sebaran kategori A-D (sebelum vs sesudah penyesuaian) untuk cakupan
+     * seluruh perusahaan dan per departemen dari hasil rekap karyawan.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rekap
+     * @return array{
+     *   perusahaan: array{asli: array<string, int>, akhir: array<string, int>, total: int, belum_final: int, belum_data: int},
+     *   departemen: array<string, array{asli: array<string, int>, akhir: array<string, int>, total: int, belum_final: int, belum_data: int}>
+     * }
+     */
+    public static function hitungSebaran(Collection $rekap): array
+    {
+        $kosong = static fn (): array => [
+            'asli' => ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0],
+            'akhir' => ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0],
+            'total' => 0,
+            'belum_final' => 0,
+            'belum_data' => 0,
+        ];
+
+        $perusahaan = $kosong();
+        $perDepartemen = [];
+
+        $tambah = static function (array &$bucket, array $r): void {
+            $nilaiAkhir = array_key_exists('nilai_akhir', $r) ? $r['nilai_akhir'] : $r['nilai_pak'];
+            if ($r['nilai_pak'] === null || $nilaiAkhir === null) {
+                $bucket['belum_final']++;
+
+                return;
+            }
+
+            $punyaData = $r['kpi_persen'] !== null || $r['soft_nilai_kkj'] !== null || $r['hard_nilai_kkj'] !== null;
+            if (! $punyaData) {
+                $bucket['belum_data']++;
+
+                return;
+            }
+
+            $hurufAsli = $r['kategori']['huruf'] ?? '-';
+            $hurufAkhir = ($r['kategori_akhir'] ?? $r['kategori'])['huruf'] ?? $hurufAsli;
+            if (! isset($bucket['asli'][$hurufAsli], $bucket['akhir'][$hurufAkhir])) {
+                $bucket['belum_final']++;
+
+                return;
+            }
+
+            $bucket['asli'][$hurufAsli]++;
+            $bucket['akhir'][$hurufAkhir]++;
+            $bucket['total']++;
+        };
+
+        foreach ($rekap as $r) {
+            $tambah($perusahaan, $r);
+
+            $dep = trim((string) ($r['departemen'] ?? ''));
+            if ($dep !== '') {
+                $perDepartemen[$dep] ??= $kosong();
+                $tambah($perDepartemen[$dep], $r);
+            }
+        }
+
+        ksort($perDepartemen, SORT_NATURAL | SORT_FLAG_CASE);
+
+        return [
+            'perusahaan' => $perusahaan,
+            'departemen' => $perDepartemen,
+        ];
+    }
+
+    /**
      * Tambah kunci 'justifikasi' ke tiap baris rekap (dipakai export PDF/Excel, aturannya sama dengan
      * tombol Justifikasi di layar): baris SVP berisi ringkasan sebaran A-D staf departemennya (pimpinan
      * SVP/VP, yang belum final, dan yang belum ada data nilai tidak dihitung); baris lain '-'.

@@ -111,6 +111,16 @@ class RapikanPenilaiSoftComp extends Command
             return $dirR !== null && $dirT !== null && $dirR === $dirT;
         };
 
+        // Pilihan lintas direktorat sah kalau keduanya satu level jabatan (SVP = SPM = Staf Utama; VP = Staf Madya; AVP).
+        $pilihan = app(PilihanPenilaiSoftComp::class);
+        $isSesamaLevel = function (string $rNik, string $tNik) use ($semuaUser, $pilihan): bool {
+            $r = $semuaUser->get($rNik);
+            $t = $semuaUser->get($tNik);
+            $level = $r ? $pilihan->levelPimpinan($r) : null;
+
+            return $level !== null && $t !== null && $pilihan->levelPimpinan($t) === $level;
+        };
+
         // Indeks tugas saat ini per penilai valid: $tugasPenilai[rNik][tNik] = 'wajib'|'pilihan'
         /** @var array<string, array<string, string>> $tugasPenilai */
         $tugasPenilai = [];
@@ -214,7 +224,7 @@ class RapikanPenilaiSoftComp extends Command
                 }
 
                 // 1a. Pilihan lintas direktorat (atau salah satu tanpa direktorat) tidak sah.
-                if (! $isSameDirektorat($rNik, $tNik)) {
+                if (! $isSameDirektorat($rNik, $tNik) && ! $isSesamaLevel($rNik, $tNik)) {
                     if ($protected) {
                         $dilindungiLintasDir++;
                         $sisaPilihanProtected[] = $tNik;

@@ -36,8 +36,8 @@
         <div id="blokSesamaLevel" class="mt-6 pt-5 border-t border-slate-200" hidden>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 class="font-semibold text-slate-900">
-                    Sesama <span id="judulLevel"></span>
-                    <span class="font-normal text-sm text-slate-500">(lintas direktorat)</span>
+                    Satu Level Jabatan
+                    <span class="font-normal text-sm text-slate-500">(<span id="judulLevel"></span>, lintas direktorat)</span>
                     <span id="jmlSesamaLevel" class="badge-secondary"></span>
                 </h3>
             </div>
@@ -162,7 +162,7 @@ function muatKandidat(hanyaAcak){
                 var blok = document.getElementById('blokSesamaLevel');
                 blok.hidden = !res.label_level || !sesama.length;
                 if(!blok.hidden){
-                    document.getElementById('judulLevel').textContent = res.label_level;
+                    document.getElementById('judulLevel').textContent = res.label_setara || res.label_level;
                     document.getElementById('jmlSesamaLevel').textContent = sesama.length + ' kandidat';
                     isi('bodySesamaLevel', sesama.map(kartuKandidat), '');
                 }

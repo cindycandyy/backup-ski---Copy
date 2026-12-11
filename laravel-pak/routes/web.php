@@ -363,6 +363,11 @@ Route::middleware('auth')->group(function () {
         });
     });
 
+    // Sebaran kategori A-D read-only (seluruh perusahaan & per departemen) untuk Direksi dan Admin.
+    Route::middleware('role:atasan,admin', 'throttle:120,1,baca')
+        ->get('/justifikasi/direksi/sebaran', [JustifikasiSvpController::class, 'sebaranDireksi'])
+        ->name('justifikasi.direksi.sebaran');
+
     // Admin: gate akhir approval KPI Individu (setelah disetujui atasan). Per-orang, bukan per-KPI.
     // Limit GET (baca/polling) dipisah dari POST (mutasi) -- keduanya berbagi kuota kalau
     // digabung dalam 1 middleware instance, bikin aktivitas baca normal bisa kena limit mutasi.

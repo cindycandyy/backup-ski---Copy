@@ -315,7 +315,11 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $this->assertSame('SVP', $service->levelPimpinan(new User(['jabatan' => 'svp komersial'])));
         $this->assertSame('AVP', $service->levelPimpinan(new User(['jabatan' => 'AVP Pabrik I'])));
 
-        $this->assertNull($service->levelPimpinan(new User(['jabatan' => 'Pj. Staf Madya Departemen Komersial'])));
+        $this->assertSame('VP', $service->levelPimpinan(new User(['jabatan' => 'Staf Madya Departemen Komersial'])));
+        $this->assertSame('VP', $service->levelPimpinan(new User(['jabatan' => 'Pj. Staf Madya Departemen Komersial'])));
+        $this->assertSame('SVP', $service->levelPimpinan(new User(['jabatan' => 'Staf Utama Direktorat Operasi'])));
+        $this->assertSame('SVP', $service->levelPimpinan(new User(['jabatan' => 'SPM Penagihan Piutang Macet'])));
+        $this->assertNull($service->levelPimpinan(new User(['jabatan' => 'Staf Muda Utama'])));
         $this->assertNull($service->levelPimpinan(new User(['jabatan' => 'Staf Muda Keuangan'])));
         $this->assertNull($service->levelPimpinan(new User(['jabatan' => 'Direktur Utama'])));
         $this->assertNull($service->levelPimpinan(new User(['jabatan' => 'Staf VP Keuangan'])));
@@ -351,10 +355,10 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpSatuDept->nik])->assertStatus(422);
     }
 
-    public function test_staf_biasa_dan_pj_staf_madya_tidak_mendapat_sesama_level_dan_menolak_svp_lintas_direktorat(): void
+    public function test_staf_biasa_dan_pelaksana_tidak_mendapat_sesama_level_dan_menolak_svp_lintas_direktorat(): void
     {
         $staf = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'Staf Muda Operasi']);
-        $pjStaf = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'Pj. Staf Madya Departemen Komersial']);
+        $pjStaf = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'Pelaksana Komersial']);
         $stafB = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'Staf Muda Produksi']);
         $svpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Komersial']);
 
@@ -387,6 +391,21 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $this->actingAs($vpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $pjsVpC->nik])->assertOk();
         $this->actingAs($vpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpC->nik])->assertStatus(422);
         $this->actingAs($vpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $avpC->nik])->assertStatus(422);
+    }
+
+    public function test_jabatan_setara_dianggap_satu_level(): void
+    {
+        $svp = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'SVP Operasi']);
+        $spm = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SPM Penagihan Piutang Macet']);
+        $utama = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Staf Utama Direktorat Keuangan']);
+        $madya = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Staf Madya Penagihan']);
+
+        $res = $this->actingAs($svp)->getJson('/penilaian-soft-comp/kandidat')->assertOk();
+        $res->assertJsonPath('label_setara', 'SVP, SPM, Staf Utama');
+        $sesama = collect($res->json('sesama_level'))->pluck('nik')->all();
+        $this->assertContains($spm->nik, $sesama);
+        $this->assertContains($utama->nik, $sesama);
+        $this->assertNotContains($madya->nik, $sesama);
     }
 
     public function test_aturan_lama_tetap_berlaku_untuk_kandidat_sesama_level(): void

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\JustifikasiDibuka;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\NilaiPakCalculator;
 use App\Services\PenyesuaianPakService;
@@ -106,7 +107,32 @@ class JustifikasiSvpController extends Controller
             'mode' => JustifikasiDibuka::JENIS_PIMPINAN,
             'daftarPeriode' => $daftarPeriode,
             'periodeTerpilih' => $this->pilihPeriode($daftarPeriode, $request->query('periode')),
+            'periodeAktif' => (int) Setting::get('periode_aktif', (string) now()->year),
             'svp' => null,
+        ]);
+    }
+
+    public function sebaranDireksi(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && ($user->hasRole('admin') || $user->adalahDireksi()),
+            403,
+            'Anda tidak memiliki akses ke data sebaran kategori.'
+        );
+
+        $periodeParam = $request->query('periode');
+        $periode = ($periodeParam !== null && $periodeParam !== '' && is_numeric($periodeParam))
+            ? (int) $periodeParam
+            : (int) Setting::get('periode_aktif', (string) now()->year);
+
+        $sebaran = $this->calculator->sebaranKategori($periode);
+
+        return response()->json([
+            'pesan' => 'berhasil',
+            'periode' => $periode,
+            'perusahaan' => $sebaran['perusahaan'],
+            'departemen' => (object) $sebaran['departemen'],
         ]);
     }
 

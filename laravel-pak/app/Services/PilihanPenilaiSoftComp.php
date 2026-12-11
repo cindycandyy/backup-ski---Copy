@@ -26,18 +26,29 @@ class PilihanPenilaiSoftComp
     public const MULAI_PERIODE = 2026;
 
     /**
-     * Tentukan level pimpinan (SVP / VP / AVP) dari teks kolom users.jabatan.
-     * "Pjs. VP" dan "VP" dianggap level yang sama ('VP').
+     * Tentukan level jabatan (SVP / VP / AVP) dari teks kolom users.jabatan.
+     * Jabatan setara dianggap satu level: SVP = SPM = Staf Utama; VP = Staf Madya.
+     * Awalan "Pj."/"Pjs." diabaikan ("Pjs. VP" = "VP").
      */
     public function levelPimpinan(User $user): ?string
     {
         $jabatan = trim((string) $user->jabatan);
 
-        if ($jabatan === '' || ! preg_match('/^(?:Pjs?\.\s*)?(SVP|VP|AVP)\b/i', $jabatan, $m)) {
+        if ($jabatan === '' || ! preg_match('/^(?:Pjs?\.\s*)?(SVP|SPM|Staff?\s+Utama|VP|Staff?\s+Madya|AVP)\b/i', $jabatan, $m)) {
             return null;
         }
 
-        return strtoupper($m[1]);
+        return match (true) {
+            (bool) preg_match('/^(SVP|SPM|Staff?\s+Utama)$/i', $m[1]) => 'SVP',
+            (bool) preg_match('/^(VP|Staff?\s+Madya)$/i', $m[1]) => 'VP',
+            default => 'AVP',
+        };
+    }
+
+    /** Daftar jabatan yang setara dengan level hasil levelPimpinan(), untuk keterangan di layar. */
+    public function jabatanSetara(?string $level): ?string
+    {
+        return ['SVP' => 'SVP, SPM, Staf Utama', 'VP' => 'VP, Staf Madya', 'AVP' => 'AVP'][$level] ?? null;
     }
 
     /** Berapa orang lagi yang masih bisa & harus dipilih (0 kalau kandidat habis). */

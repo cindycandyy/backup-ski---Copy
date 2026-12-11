@@ -64,6 +64,21 @@ class NilaiPakJustifikasiTest extends TestCase
         $this->assertSame('Belum ada nilai final', $hasil[0]);
     }
 
+    public function test_vp_dan_pjs_vp_tidak_masuk_sebaran_svp_sedangkan_avp_tetap_masuk(): void
+    {
+        $hasil = $this->justifikasi([
+            $this->baris('SVP Produksi', 'Produksi', 3.0, 'C'),
+            $this->baris('VP Produksi', 'Produksi', 3.8, 'A'),
+            $this->baris('Pjs. VP Produksi', 'Produksi', 3.4, 'B'),
+            $this->baris('AVP Produksi', 'Produksi', 3.0, 'C'),
+            $this->baris('Staf Produksi', 'Produksi', 2.0, 'D'),
+        ]);
+        $this->assertSame('Belum lengkap: tidak ada A, B (A:0, B:0, C:1, D:1)', $hasil[0]);
+        $this->assertSame('-', $hasil[1]);
+        $this->assertSame('-', $hasil[2]);
+        $this->assertSame('-', $hasil[3]);
+    }
+
     public function test_justifikasi_dihitung_dari_nilai_akhir_dan_kategori_akhir(): void
     {
         // Nilai asli tidak punya D (hanya A, B, C, C), namun setelah penyesuaian satu C turun ke D -> lengkap.
