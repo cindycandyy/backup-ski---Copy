@@ -219,8 +219,11 @@ $barisProgres = [
             ['jenis' => 'capaian', 'judul' => 'Menilai KPI Karyawan', 'ikon' => 'FilePen', 'jumlah' => $menungguCapaian,
              'ada' => 'karyawan mengunggah capaian dan menunggu penilaian Anda', 'kosong' => 'Tidak ada capaian KPI yang menunggu penilaian Anda', 'link' => 'Lihat Penilaian KPI'],
         ];
+        $adaJustifikasiSvp = !empty($periodeJustifikasiSvp);
+        $adaJustifikasiDireksi = !empty($periodeJustifikasiDireksi);
+        $adaKartuJustifikasi = $adaJustifikasiSvp || $adaJustifikasiDireksi;
         @endphp
-        <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="md:col-span-3 grid grid-cols-1 {{ $adaKartuJustifikasi ? 'md:grid-cols-3' : 'md:grid-cols-2' }} gap-4">
             @foreach($kartuAtasan as $k)
             <div class="stat-card {{ $k['jumlah'] > 0 ? 'stat-card-alert' : '' }}"
                  x-data="{ show: false }" x-init="setTimeout(() => show = true, 150)" x-show="show"
@@ -242,6 +245,44 @@ $barisProgres = [
                 </a>
             </div>
             @endforeach
+
+            @if($adaJustifikasiSvp)
+            <div class="stat-card stat-card-alert"
+                 x-data="{ show: false }" x-init="setTimeout(() => show = true, 180)" x-show="show"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 translate-y-2"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-cloak>
+                <div class="stat-card-head">
+                    <span class="stat-icon stat-icon-alert" data-ikon="Trophy"></span>
+                    <span class="stat-label">Justifikasi Nilai PAK</span>
+                    <span class="badge-warning ml-auto">Perlu ditindak</span>
+                </div>
+                <div class="stat-value text-amber-600">{{ count($periodeJustifikasiSvp) }}</div>
+                <p class="stat-desc">Admin meminta justifikasi nilai PAK periode {{ implode(', ', $periodeJustifikasiSvp) }}</p>
+                <a href="{{ route('justifikasi.index') }}" class="stat-link">
+                    Buka Justifikasi Nilai PAK <span class="ikon-stat" data-ikon="ArrowRight"></span>
+                </a>
+            </div>
+            @elseif($adaJustifikasiDireksi)
+            <div class="stat-card stat-card-alert"
+                 x-data="{ show: false }" x-init="setTimeout(() => show = true, 180)" x-show="show"
+                 x-transition:enter="transition ease-out duration-300"
+                 x-transition:enter-start="opacity-0 translate-y-2"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-cloak>
+                <div class="stat-card-head">
+                    <span class="stat-icon stat-icon-alert" data-ikon="Trophy"></span>
+                    <span class="stat-label">Justifikasi SVP &amp; VP</span>
+                    <span class="badge-warning ml-auto">Perlu ditindak</span>
+                </div>
+                <div class="stat-value text-amber-600">{{ count($periodeJustifikasiDireksi) }}</div>
+                <p class="stat-desc">Admin meminta justifikasi nilai PAK SVP &amp; VP periode {{ implode(', ', $periodeJustifikasiDireksi) }}</p>
+                <a href="{{ route('justifikasi.direksi.index') }}" class="stat-link">
+                    Buka Justifikasi SVP &amp; VP <span class="ikon-stat" data-ikon="ArrowRight"></span>
+                </a>
+            </div>
+            @endif
         </div>
         @endif
     </div>

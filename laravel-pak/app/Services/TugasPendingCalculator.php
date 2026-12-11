@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AtasanKaryawan;
+use App\Models\JustifikasiDibuka;
 use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\PenilaiSoftComp;
@@ -109,6 +110,50 @@ class TugasPendingCalculator
             ->count();
     }
 
+    /** Daftar periode tugas justifikasi Nilai PAK yang dibuka admin untuk SVP ini (terbaru dulu). */
+    public function periodeJustifikasiSvp(User $user): array
+    {
+        if (! $user->adalahSvp()) {
+            return [];
+        }
+
+        return JustifikasiDibuka::where('jenis', JustifikasiDibuka::JENIS_STAF)
+            ->where('nik_svp', $user->nik)
+            ->orderByDesc('periode')
+            ->pluck('periode')
+            ->map(fn ($p) => (int) $p)
+            ->values()
+            ->all();
+    }
+
+    /** Jumlah periode tugas justifikasi Nilai PAK yang dibuka admin untuk SVP ini. */
+    public function menungguJustifikasiSvp(User $user): int
+    {
+        return count($this->periodeJustifikasiSvp($user));
+    }
+
+    /** Daftar periode tugas justifikasi SVP & VP yang dibuka admin untuk Direksi (terbaru dulu). */
+    public function periodeJustifikasiDireksi(User $user): array
+    {
+        if (! $user->adalahDireksi()) {
+            return [];
+        }
+
+        return JustifikasiDibuka::where('jenis', JustifikasiDibuka::JENIS_PIMPINAN)
+            ->where('nik_svp', JustifikasiDibuka::NIK_PIMPINAN)
+            ->orderByDesc('periode')
+            ->pluck('periode')
+            ->map(fn ($p) => (int) $p)
+            ->values()
+            ->all();
+    }
+
+    /** Jumlah periode tugas justifikasi SVP & VP yang dibuka admin untuk Direksi. */
+    public function menungguJustifikasiDireksi(User $user): int
+    {
+        return count($this->periodeJustifikasiDireksi($user));
+    }
+
     /** Total gabungan semua tugas pending -- dipakai badge notifikasi global di layout. */
     public function totalPending(User $user, int $periode): int
     {
@@ -116,7 +161,9 @@ class TugasPendingCalculator
             + $this->menungguApprovalTargetKpi($user, $periode)
             + $this->menungguPenilaianCapaian($user, $periode)
             + $this->menungguApprovalPermintaanWaktuHard($user)
-            + $this->menungguApprovalKpiAdmin($user, $periode);
+            + $this->menungguApprovalKpiAdmin($user, $periode)
+            + $this->menungguJustifikasiSvp($user)
+            + $this->menungguJustifikasiDireksi($user);
     }
 
     /**
@@ -172,6 +219,28 @@ class TugasPendingCalculator
                 route('laporan.kpi.index')
             ),
         ];
+
+        foreach ($this->periodeJustifikasiSvp($user) as $periodeJustifikasi) {
+            $daftar[] = [
+                'label' => 'Justifikasi Nilai PAK',
+                'deskripsi' => "Admin meminta justifikasi nilai PAK periode {$periodeJustifikasi}",
+                'jumlah' => 1,
+                'tanpa_angka' => true,
+                'ikon' => 'Trophy',
+                'route' => route('justifikasi.index', ['periode' => $periodeJustifikasi]),
+            ];
+        }
+
+        foreach ($this->periodeJustifikasiDireksi($user) as $periodeJustifikasi) {
+            $daftar[] = [
+                'label' => 'Justifikasi SVP & VP',
+                'deskripsi' => "Admin meminta justifikasi nilai PAK SVP & VP periode {$periodeJustifikasi}",
+                'jumlah' => 1,
+                'tanpa_angka' => true,
+                'ikon' => 'Trophy',
+                'route' => route('justifikasi.direksi.index', ['periode' => $periodeJustifikasi]),
+            ];
+        }
 
         return array_values(array_filter($daftar, fn (array $d) => $d['jumlah'] > 0));
     }

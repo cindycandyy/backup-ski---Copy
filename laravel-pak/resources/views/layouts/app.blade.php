@@ -22,6 +22,19 @@
             </div>
 
             <div class="flex items-center gap-3 text-sm shrink-0">
+                @if($adaTugasJustifikasiSvp ?? false)
+                @php $justifikasiAktif = request()->routeIs('justifikasi.index'); @endphp
+                <a href="{{ route('justifikasi.index') }}" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors {{ $justifikasiAktif ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-teal-700 hover:bg-teal-50/70' }}" title="Justifikasi Nilai PAK">
+                    <span id="navJustifikasiIcon"></span>
+                    <span class="text-sm font-medium">Justifikasi Nilai PAK</span>
+                </a>
+                @elseif($adaTugasJustifikasiDireksi ?? false)
+                @php $justifikasiDireksiAktif = request()->routeIs('justifikasi.direksi.*'); @endphp
+                <a href="{{ route('justifikasi.direksi.index') }}" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors {{ $justifikasiDireksiAktif ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-teal-700 hover:bg-teal-50/70' }}" title="Justifikasi SVP &amp; VP">
+                    <span id="navJustifikasiIcon"></span>
+                    <span class="text-sm font-medium">Justifikasi SVP &amp; VP</span>
+                </a>
+                @endif
                 <a href="{{ route('panduan') }}" class="hidden sm:flex items-center gap-1.5 text-slate-500 hover:text-slate-700 px-2 py-1.5 rounded-lg hover:bg-slate-50" title="Cara pakai aplikasi ini">
                     <span id="navPanduanIcon"></span>
                     <span class="text-sm font-medium">Panduan</span>
@@ -38,7 +51,7 @@
                         <div class="px-3 pb-2 mb-1 border-b border-slate-100 text-sm font-semibold text-slate-700">Notifikasi</div>
                         <p class="px-3 py-4 text-sm text-slate-400" x-show="loading">Memuat&hellip;</p>
                         <p class="px-3 py-4 text-sm text-slate-400" x-show="!loading && daftar.length === 0">Tidak ada tugas yang menunggu.</p>
-                        <template x-for="n in daftar" :key="n.label">
+                        <template x-for="n in daftar" :key="n.label + '-' + n.route">
                             <a :href="n.route" class="flex items-start gap-3 px-3 py-2.5 hover:bg-teal-50 transition-colors">
                                 <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600" x-html="ikon(n.ikon)"></span>
                                 <span class="min-w-0">
@@ -46,7 +59,7 @@
                                         <span class="text-sm font-semibold text-slate-800" x-text="n.label"></span>
                                         <span class="badge-warning" x-text="n.jumlah"></span>
                                     </span>
-                                    <span class="block text-xs text-slate-500 mt-0.5" x-text="n.jumlah + ' ' + n.deskripsi"></span>
+                                    <span class="block text-xs text-slate-500 mt-0.5" x-text="n.tanpa_angka ? n.deskripsi : (n.jumlah + ' ' + n.deskripsi)"></span>
                                 </span>
                             </a>
                         </template>
@@ -83,6 +96,8 @@
             if (bell) bell.innerHTML = pakIcon(LucideIcons.Bell);
             var panduan = document.getElementById('navPanduanIcon');
             if (panduan) panduan.innerHTML = pakIcon(LucideIcons.HelpCircle);
+            var justifikasiIcon = document.getElementById('navJustifikasiIcon');
+            if (justifikasiIcon) justifikasiIcon.innerHTML = pakIcon(LucideIcons.Trophy);
             var searchIcon = document.getElementById('navSearchIcon');
             if (searchIcon) searchIcon.innerHTML = pakIcon(LucideIcons.Search);
             var toggle = document.getElementById('navSidebarToggle');

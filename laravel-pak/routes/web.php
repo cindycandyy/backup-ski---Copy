@@ -16,6 +16,7 @@ use App\Http\Controllers\HasilHardCompController;
 use App\Http\Controllers\HasilPenilaianSoftCompController;
 use App\Http\Controllers\JabatanController;
 use App\Http\Controllers\JadwalUjianHardController;
+use App\Http\Controllers\JustifikasiSvpController;
 use App\Http\Controllers\KpiIndividuController;
 use App\Http\Controllers\KpiRiwayatController;
 use App\Http\Controllers\LaporanKpiIndividuController;
@@ -329,6 +330,37 @@ Route::middleware('auth')->group(function () {
         Route::post('/penyesuaian', [LaporanNilaiPakController::class, 'simpanPenyesuaian'])
             ->middleware('throttle:30,1,tulis')
             ->name('penyesuaian');
+        Route::post('/justifikasi/buka', [LaporanNilaiPakController::class, 'bukaJustifikasi'])
+            ->middleware('throttle:30,1,tulis')
+            ->name('justifikasi.buka');
+        Route::post('/justifikasi/tutup', [LaporanNilaiPakController::class, 'tutupJustifikasi'])
+            ->middleware('throttle:30,1,tulis')
+            ->name('justifikasi.tutup');
+    });
+
+    // Justifikasi Nilai PAK untuk SVP & Direksi (hanya jika dibuka admin untuk periode terkait).
+    Route::middleware('role:atasan')->prefix('justifikasi')->name('justifikasi.')->group(function () {
+        Route::get('/', [JustifikasiSvpController::class, 'index'])
+            ->middleware('throttle:120,1,baca')
+            ->name('index');
+        Route::get('/data', [JustifikasiSvpController::class, 'data'])
+            ->middleware('throttle:120,1,baca')
+            ->name('data');
+        Route::post('/simpan', [JustifikasiSvpController::class, 'simpan'])
+            ->middleware('throttle:30,1,tulis')
+            ->name('simpan');
+
+        Route::prefix('direksi')->name('direksi.')->group(function () {
+            Route::get('/', [JustifikasiSvpController::class, 'indexDireksi'])
+                ->middleware('throttle:120,1,baca')
+                ->name('index');
+            Route::get('/data', [JustifikasiSvpController::class, 'dataDireksi'])
+                ->middleware('throttle:120,1,baca')
+                ->name('data');
+            Route::post('/simpan', [JustifikasiSvpController::class, 'simpanDireksi'])
+                ->middleware('throttle:30,1,tulis')
+                ->name('simpan');
+        });
     });
 
     // Admin: gate akhir approval KPI Individu (setelah disetujui atasan). Per-orang, bukan per-KPI.

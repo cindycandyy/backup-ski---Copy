@@ -66,6 +66,33 @@ class User extends Authenticatable
         return $this->akses === $role;
     }
 
+    public function adalahSvp(): bool
+    {
+        return $this->hasRole('atasan') && \App\Services\NilaiPakCalculator::jabatanAdalahSvp($this->jabatan);
+    }
+
+    /** Cek apakah jabatan termasuk pimpinan (SVP / VP termasuk Pj./Pjs.; AVP bukan pimpinan). */
+    public static function jabatanAdalahPimpinan(?string $jabatan): bool
+    {
+        return (bool) preg_match('/^(?:Pjs?\.\s*)?(?:SVP|VP)\b/i', (string) ($jabatan ?? ''));
+    }
+
+    public function adalahPimpinan(): bool
+    {
+        return self::jabatanAdalahPimpinan($this->jabatan);
+    }
+
+    /** Cek apakah jabatan termasuk Direksi (Direktur Utama, Direktur Operasi, Direktur Keuangan, dst.). */
+    public static function jabatanAdalahDireksi(?string $jabatan): bool
+    {
+        return (bool) preg_match('/^Direktur\b/i', (string) ($jabatan ?? ''));
+    }
+
+    public function adalahDireksi(): bool
+    {
+        return $this->hasRole('atasan') && self::jabatanAdalahDireksi($this->jabatan);
+    }
+
     /** Nama jabatan untuk disimpan/ditampilkan; peserta Program Pengembangan diberi akhiran. */
     public function namaJabatanTampil(?string $nama): ?string
     {

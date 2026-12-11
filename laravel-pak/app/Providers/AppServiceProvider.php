@@ -31,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
 
             $badgeKpi = 0;
             $badgeHardComp = 0;
+            $adaTugasJustifikasiSvp = false;
+            $adaTugasJustifikasiDireksi = false;
 
             if ($user) {
                 $periode = (int) Setting::get('periode_aktif', (string) now()->year);
@@ -41,11 +43,15 @@ class AppServiceProvider extends ServiceProvider
                 // supaya definisi "pending" tetap satu sumber.
                 $badgeKpi = $calculator->menungguApprovalKpiAdmin($user, $periode);
                 $badgeHardComp = $calculator->menungguApprovalPermintaanWaktuHard($user);
+                $adaTugasJustifikasiSvp = $calculator->menungguJustifikasiSvp($user) > 0;
+                $adaTugasJustifikasiDireksi = $calculator->menungguJustifikasiDireksi($user) > 0;
             }
 
             $view->with('jumlahTugasPending', $jumlah);
             $view->with('sidebarBadgeKpi', $badgeKpi);
             $view->with('sidebarBadgeHardComp', $badgeHardComp);
+            $view->with('adaTugasJustifikasiSvp', $adaTugasJustifikasiSvp);
+            $view->with('adaTugasJustifikasiDireksi', $adaTugasJustifikasiDireksi);
         });
     }
 }

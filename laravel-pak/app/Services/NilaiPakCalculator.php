@@ -130,12 +130,16 @@ class NilaiPakCalculator
      *
      * @return Collection<int, array<string, mixed>>
      */
-    public function rekapSemuaKaryawan(int $periode, ?string $departemen = null): Collection
+    public function rekapSemuaKaryawan(int $periode, ?string $departemen = null, ?callable $filter = null): Collection
     {
         $karyawanList = User::where('aktif', true)->where('akses', '!=', 'admin')
             ->when($departemen, fn ($q, $dep) => $q->where('departemen', $dep))
             ->orderBy('nama')
             ->get(['nik', 'nama', 'jabatan', 'departemen']);
+
+        if ($filter !== null) {
+            $karyawanList = $karyawanList->filter($filter)->values();
+        }
 
         $penyesuaianByNik = PenyesuaianPak::where('periode', $periode)
             ->get()
@@ -173,20 +177,26 @@ class NilaiPakCalculator
         };
     }
 
+    /** Cek apakah nama jabatan termasuk SVP / Pj. SVP / Pjs. SVP. */
+    public static function jabatanAdalahSvp(?string $jabatan): bool
+    {
+        return (bool) preg_match('/^(?:Pjs?\.\s*)?SVP\b/i', (string) ($jabatan ?? ''));
+    }
+
     /**
      * Tambah kunci 'justifikasi' ke tiap baris rekap (dipakai export PDF/Excel, aturannya sama dengan
-     * tombol Justifikasi di layar): baris SVP berisi ringkasan sebaran A-D departemennya (SVP sendiri,
-     * yang belum final, dan yang belum ada data nilai tidak dihitung); baris lain '-'.
+     * tombol Justifikasi di layar): baris SVP berisi ringkasan sebaran A-D staf departemennya (pimpinan
+     * SVP/VP, yang belum final, dan yang belum ada data nilai tidak dihitung); baris lain '-'.
      *
      * @param  Collection<int, array<string, mixed>>  $rekap
      * @return Collection<int, array<string, mixed>>
      */
     public static function tambahJustifikasi(Collection $rekap): Collection
     {
-        $svp = fn (array $r): bool => (bool) preg_match('/^(?:Pjs?\.\s*)?SVP\b/i', (string) ($r['jabatan'] ?? ''));
+        $svp = fn (array $r): bool => self::jabatanAdalahSvp($r['jabatan'] ?? null);
         $sebaran = [];
         foreach ($rekap as $r) {
-            if ($svp($r)) {
+            if (User::jabatanAdalahPimpinan($r['jabatan'] ?? null)) {
                 continue;
             }
             $dep = $r['departemen'];

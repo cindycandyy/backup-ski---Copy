@@ -2100,3 +2100,38 @@ Keempatnya ada di sistem dan KPI 2026-nya sudah masuk dari impor sebelumnya. She
 - Dicek di Chrome dua kali (headed, salinan DB, sebaran uji disuntikkan lewat respons laporan di browser, DB tidak diubah): Produksi tanpa D → peringatan "belum ada ... D"; SDM & Tata Kelola 6/6/6/6 → lengkap; Rantai Pasok semua A → peringatan "B, C, D". Batang sejajar dan tombol satu baris.
 - Belum: Export PDF/Excel belum memuat kolom Justifikasi; belum ada kolom isian teks justifikasi oleh SVP (hanya tampilan sebaran).
 - Export PDF & Excel Laporan PAK kini punya kolom "Justifikasi" (2026-12-11). Logika di `NilaiPakCalculator::tambahJustifikasi()` (static, aturan sama dengan tombol di layar): baris SVP berisi "Lengkap (A:n, B:n, C:n, D:n)", "Belum lengkap: tidak ada X, Y (A:..)" atau "Belum ada nilai final"; baris lain "-". Dipakai `LaporanNilaiPakController::exportPdf/exportExcel`, `LaporanNilaiPakExport` (kolom ke-12) dan `laporan/nilai-pak/pdf.blade.php`. Tes `NilaiPakJustifikasiTest` (3). Dicek dengan mengunduh file asli dari aplikasi (salinan DB): Excel (kolom + isi SVP Produksi) dan PDF dibuka di Chrome. Sekalian memperbaiki subjudul PDF "Departemen Departemen X" menjadi "Departemen X".
+
+---
+
+## Penyesuaian Justifikasi Nilai PAK (11 Des 2026)
+
+**Tujuan:** kalau SVP/atasan menilai semua bawahannya bagus (mis. semua A), admin bisa menyesuaikan nilai PAK per karyawan supaya sebaran A/B/C/D dalam 1 departemen merata. Hanya peringatan, tidak memblokir.
+
+**Cara pakai:** Laporan Nilai PAK → baris SVP → tombol **Justifikasi**. Panel berisi:
+- banner status satu baris (kategori yang belum ada, mis. "Belum ada karyawan di kategori D"),
+- grafik batang 4 kategori (A Sangat Baik, B Baik, C Sedang, D Kurang) satu warna teal, penanda abu "sebelum" vs "sesudah", kotak putus-putus "belum ada" untuk kategori kosong,
+- tabel: Nama/NIK, Jabatan, Nilai PAK, Justifikasi (stepper −/+ langkah 0,05), Alasan, Nilai Akhir + badge kategori akhir,
+- tombol Reset dan **Simpan Justifikasi**.
+
+**Aturan (keputusan saya, perlu dikonfirmasi):**
+- Hanya admin; batas penyesuaian ±0,30, kelipatan 0,05.
+- Alasan wajib (min 5 karakter) kalau penyesuaian ≠ 0. Nilai 0 = hapus penyesuaian.
+- Nilai akhir = nilai PAK + penyesuaian, dibatasi 0–4; kategori dihitung ulang dari nilai akhir.
+- Kelengkapan A/B/C/D dinilai dari nilai akhir.
+
+**Teknis:**
+- Tabel baru `penyesuaian_pak` (nik, periode, nilai, alasan, diubah_oleh, unique nik+periode); migration `2026_12_11_110000_create_penyesuaian_pak_table`. **Sudah dijalankan di db_pak** (backup: `~/Downloads/backup-db_pak-sebelum-penyesuaian-pak-20261211_094024.sql`).
+- `NilaiPakCalculator`: konstanta `BATAS_PENYESUAIAN`, key baru `penyesuaian`, `alasan_penyesuaian`, `nilai_akhir`, `kategori_akhir`. Key lama `nilai_pak` dan `kategori` tetap nilai asli.
+- Endpoint `POST /laporan/nilai-pak/penyesuaian` (`laporan.nilai-pak.penyesuaian`, throttle 30/menit, admin).
+- Tabel utama: kolom Kategori memakai kategori akhir (+ label kecil "disesuaikan"); Rincian menampilkan penyesuaian dan nilai akhir.
+- Export Excel dan PDF: kolom Penyesuaian dan Nilai Akhir setelah Nilai PAK, plus kolom Justifikasi.
+- Tes: `tests/Feature/PenyesuaianPakTest.php` (7), `tests/Unit/NilaiPakJustifikasiTest.php`. Seluruh suite: 168 lulus, 4 gagal lama (ExampleTest, 2× KpiIndividuValidasiTest, KpiUploadCapaianTest).
+- Dicek di Chrome (headed, DB klon): grafik, stepper, validasi alasan kosong, simpan berhasil; semua kolom muat di 1280px tanpa scroll samping.
+
+### Tambahan: alur "Admin buka, SVP isi" (11 Des 2026)
+
+- Tombol **Justifikasi** admin di baris SVP sekarang **membuka tugas** untuk SVP itu (tabel `justifikasi_dibuka`: nik_svp, periode, dibuka_oleh, unique nik_svp+periode). Panel admin menampilkan status "Sudah dibuka untuk SVP" + tombol **Tutup akses SVP** (`POST /laporan/nilai-pak/justifikasi/buka|tutup`).
+- Akun SVP (`akses=atasan` + jabatan SVP) mendapat menu **Justifikasi Nilai PAK**, kartu "Perlu ditindak" di dashboard, dan notifikasi. Halaman `/justifikasi` berisi banner, grafik, dan tabel yang sama dengan admin (partial bersama `laporan/nilai-pak/_panel-justifikasi.blade.php`), hanya untuk bawahan non-SVP di departemennya. Belum dibuka admin → halaman kosong ramah.
+- Server: `JustifikasiSvpController` (index/data/simpan); SVP hanya boleh menyimpan bawahan departemennya sendiri dan hanya saat tugas terbuka (selain itu 403). Validasi dipakai bersama lewat `PenyesuaianPakService`; `diubah_oleh` = NIK penyimpan.
+- Tes: `JustifikasiSvpTest` (6). Suite: 174 lulus, 4 gagal lama. Dicek di Chrome (admin buka → login TP07207 → menu, kartu dashboard, halaman tampil).
+- Migration `2026_12_11_120000_create_justifikasi_dibuka_table` sudah dijalankan di db_pak (backup `~/Downloads/backup-db_pak-sebelum-justifikasi-svp-*.sql`).

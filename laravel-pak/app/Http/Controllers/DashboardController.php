@@ -78,6 +78,8 @@ class DashboardController extends Controller
             'menungguTargetKpi' => $this->tugasPending->menungguApprovalTargetKpi($user, $periode),
             'menungguCapaian' => $this->tugasPending->menungguPenilaianCapaian($user, $periode),
             'menungguApprovalPermintaanWaktuHard' => $this->tugasPending->menungguApprovalPermintaanWaktuHard($user),
+            'periodeJustifikasiSvp' => $this->tugasPending->periodeJustifikasiSvp($user),
+            'periodeJustifikasiDireksi' => $this->tugasPending->periodeJustifikasiDireksi($user),
         ]);
     }
 }
