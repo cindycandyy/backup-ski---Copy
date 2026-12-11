@@ -90,6 +90,8 @@ class LaporanNilaiPakController extends Controller
 
     public function exportPdf(Request $request): Response
     {
+        ini_set('memory_limit', '1024M'); // seluruh perusahaan = ratusan baris, dompdf boros memori
+        set_time_limit(120);
         [$periode, $departemen] = $this->ambilFilter($request);
         $data = NilaiPakCalculator::tambahJustifikasi($this->calculator->rekapSemuaKaryawan($periode, $departemen));
 

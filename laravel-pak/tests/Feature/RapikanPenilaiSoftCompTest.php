@@ -94,27 +94,6 @@ class RapikanPenilaiSoftCompTest extends TestCase
     }
 
     /**
-     * Pilihan lintas direktorat antar jabatan setara (Staf Utama = SVP) sah dan tidak dihapus;
-     * staf biasa lintas direktorat tetap dihapus.
-     */
-    public function test_pilihan_lintas_direktorat_sesama_level_setara_tidak_dihapus(): void
-    {
-        $stafUtama = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'Staf Utama Direktorat Operasi']);
-        $svpLain = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Komersial']);
-        $stafLain = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Staf Muda Komersial']);
-
-        foreach ([$svpLain, $stafLain] as $t) {
-            PenilaiSoftComp::create(['nik' => $t->nik, 'periode' => self::PERIODE, 'penilai_1' => $stafUtama->nik]);
-        }
-
-        $this->artisan('softcomp:rapikan-penilai', ['periode' => self::PERIODE])->assertExitCode(0);
-
-        $dinilai = PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($stafUtama->nik)->pluck('nik')->all();
-        $this->assertContains($svpLain->nik, $dinilai);
-        $this->assertNotContains($stafLain->nik, $dinilai);
-    }
-
-    /**
      * (b) Pasangan lintas departemen se-direktorat maksimal 3 dipertahankan, kelebihan dihapus.
      */
     public function test_pilihan_se_direktorat_maksimal_tiga_dipertahankan_kelebihan_dihapus(): void
@@ -756,11 +735,12 @@ class RapikanPenilaiSoftCompTest extends TestCase
         $stafUtama = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'Staf Utama Direktorat Operasi']);
         $svp = User::factory()->count(4)->sequence(
             ['departemen_id' => $this->deptB->id, 'jabatan' => 'SVP Produksi'],
-            ['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Komersial'],
-            ['departemen_id' => $this->deptC->id, 'jabatan' => 'SPM Penagihan'],
+            ['departemen_id' => $this->deptB->id, 'jabatan' => 'SVP Komersial'],
+            ['departemen_id' => $this->deptB->id, 'jabatan' => 'SPM Penagihan'],
             ['departemen_id' => $this->deptB->id, 'jabatan' => 'Staf Utama Direktorat Utama'],
         )->create();
-        $stafBiasa = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Staf Muda Komersial']);
+        $stafBiasa = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'Staf Muda Komersial']);
+        User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Direktorat Lain']); // lintas direktorat: tidak boleh terisi
 
         $this->artisan('softcomp:isi-pilihan-setara', ['periode' => self::PERIODE, '--dry-run' => true])->assertExitCode(0);
         $this->assertSame(0, PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($stafUtama->nik)->count());

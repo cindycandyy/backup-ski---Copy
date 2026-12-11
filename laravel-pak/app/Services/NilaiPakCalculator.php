@@ -37,7 +37,7 @@ class NilaiPakCalculator
 
     public const BOBOT_HARD_COMP = 0.1;
 
-    public const BATAS_PENYESUAIAN = 0.30;
+    public const BATAS_PENYESUAIAN = 1.00;
 
     public function __construct(
         private readonly KpiScoreCalculator $kpiCalculator,

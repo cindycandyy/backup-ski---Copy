@@ -2114,7 +2114,7 @@ Keempatnya ada di sistem dan KPI 2026-nya sudah masuk dari impor sebelumnya. She
 - tombol Reset dan **Simpan Justifikasi**.
 
 **Aturan (keputusan saya, perlu dikonfirmasi):**
-- Hanya admin; batas penyesuaian ±0,30, kelipatan 0,05.
+- Hanya admin; batas penyesuaian ±1,00 (dinaikkan dari ±0,30 pada 11 Des 2026), kelipatan 0,05.
 - Alasan wajib (min 5 karakter) kalau penyesuaian ≠ 0. Nilai 0 = hapus penyesuaian.
 - Nilai akhir = nilai PAK + penyesuaian, dibatasi 0–4; kategori dihitung ulang dari nilai akhir.
 - Kelengkapan A/B/C/D dinilai dari nilai akhir.
@@ -2188,3 +2188,24 @@ Template Excel Punishment/Reward (baris 4 "Poin (%)") sekarang berisi poin stand
 | Risk Management Compliance ("manajemen complement") | Reward/Punishment | +2 / −2 |
 
 Petunjuk dan contoh di sheet kedua ikut diperbarui. Tes `ImportKpiWajibTest` disesuaikan (tes lama memakai poin seragam 2). Catatan: nama "compliments" dan "manajemen complement" di catatan awal dipetakan ke dua indikator Compliance di atas; perlu dikonfirmasi.
+
+### Testing E2E lengkap di Chrome (11 Des 2026)
+
+Dijalankan headed di Chrome pada klon terisolasi (`db_cek`, storage terpisah), aktor: karyawan Anno (TP12242), SVP SPI, Direktur Keuangan, 4 rater Soft Comp, admin.
+
+| Tahap | Hasil | Cakupan utama |
+|---|---|---|
+| KPI (karyawan → atasan 1 → atasan 2 → admin) | 50/50 | isi KPI, revisi, upload capaian Q4 + evidence, approval berjenjang, semua menu per role |
+| Soft Comp | 12/12 | war pilihan penilai, penilaian 5 rater, alur alternatif (batas pilihan, rater lintas level) |
+| Hard Comp | 12/12 (setelah perbaikan) | jam khusus + validasi, admin tolak + catatan, ajukan ulang, setuju, ujian 2 tipe, jawaban tersimpan setelah reload |
+| Nilai PAK + Justifikasi | 15/16 | Anno: KPI 83,8% + Soft 5,00 + Hard 1,00 = **3,25 (B)**; admin buka tugas → SVP isi (alasan wajib, clamp ±0,30) → tugas hilang & read-only → admin buka kembali → revisi; Direksi isi SVP/VP lintas departemen; hak akses; kurva sebaran |
+
+**Bug ditemukan & diperbaiki:** `PermintaanWaktuHardController::ajukan()` error 500 saat karyawan mengajukan ulang jam khusus yang sudah ditolak (unique nik+tanggal) → sekarang `firstOrNew` + reset status menunggu. Tes: `PermintaanWaktuHardUlangTest`.
+
+**Temuan belum diperbaiki:** Export PDF Laporan Nilai PAK untuk seluruh perusahaan gagal 500 (memory 128MB habis di dompdf). Excel normal. Saran: batasi PDF per departemen / naikkan `memory_limit` / chunk.
+
+**Keterbatasan:** link "Lihat Evidence" 403 di server terisolasi (symlink `public/storage` menunjuk storage asli), bukan bug aplikasi.
+
+### Satu Level Jabatan hanya se-direktorat (11 Des 2026)
+
+Daftar "Satu Level Jabatan" (SVP=SPM=Staf Utama; VP=Staf Madya; AVP) tidak lagi lintas direktorat: kandidatnya hanya yang satu level **dan** se-direktorat (departemen lain). `PilihanPenilaiSoftComp::calonSesamaLevel()` dihapus, `cariTargetEligible()` hanya se-direktorat; `softcomp:rapikan-penilai` tidak lagi mengecualikan pilihan lintas direktorat (dihapus seperti pilihan lintas direktorat lainnya); judul di layar "satu direktorat". Pilihan penilai Soft Comp 2026 sebelumnya direset (67 slot, backup `~/Downloads/db_pak_sebelum_reset_pilihan_20261211_1521.sql`).

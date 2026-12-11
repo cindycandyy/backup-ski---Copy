@@ -326,7 +326,7 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $this->assertNull($service->levelPimpinan(new User(['jabatan' => ''])));
     }
 
-    public function test_svp_melihat_svp_lintas_direktorat_di_sesama_level_dan_bisa_memilihnya(): void
+    public function test_svp_melihat_svp_se_direktorat_di_sesama_level_dan_tidak_lintas_direktorat(): void
     {
         $svpA = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'SVP Operasi']);
         $svpSatuDept = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'SVP Operasi II']);
@@ -341,16 +341,17 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $sesama = collect($res->json('sesama_level'));
         $data = collect($res->json('data'));
 
-        // sesama_level memuat SVP di dept lain se-direktorat maupun lintas direktorat, bukan satu dept
-        $this->assertEqualsCanonicalizing([$svpB->nik, $svpC->nik], $sesama->pluck('nik')->all());
-        $this->assertSame('Departemen C', $sesama->firstWhere('nik', $svpC->nik)['departemen']);
+        // sesama_level hanya SVP di dept lain se-direktorat; SVP direktorat lain & satu dept tidak muncul
+        $this->assertEqualsCanonicalizing([$svpB->nik], $sesama->pluck('nik')->all());
+        $this->assertSame('Departemen B', $sesama->firstWhere('nik', $svpB->nik)['departemen']);
         // data (acak se-direktorat) tidak menduplikasi orang yang sudah muncul di sesama_level
         $this->assertEqualsCanonicalizing([$stafB->nik], $data->pluck('nik')->all());
         $this->assertNotContains($svpB->nik, $data->pluck('nik')->all());
         $this->assertNotContains($svpSatuDept->nik, $sesama->pluck('nik')->all());
 
-        // SVP bisa memilih SVP dari direktorat lain, tetapi ditolak memilih staf lintas direktorat atau SVP satu dept
-        $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpC->nik])->assertOk();
+        // SVP bisa memilih SVP se-direktorat, tetapi ditolak memilih SVP/staf lintas direktorat atau SVP satu dept
+        $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpB->nik])->assertOk();
+        $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpC->nik])->assertStatus(422);
         $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $stafC->nik])->assertStatus(422);
         $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpSatuDept->nik])->assertStatus(422);
     }
@@ -375,10 +376,10 @@ class PilihanPenilaiSoftCompTest extends TestCase
     public function test_vp_hanya_mendapat_sesama_vp_termasuk_pjs_vp_bukan_svp_atau_avp(): void
     {
         $vpA = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'VP Operasi']);
-        $vpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'VP Keuangan']);
-        $pjsVpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Pjs. VP Penjualan Wilayah II']);
-        $svpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Komersial']);
-        $avpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'AVP Pabrik I']);
+        $vpC = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'VP Keuangan']);
+        $pjsVpC = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'Pjs. VP Penjualan Wilayah II']);
+        $svpC = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'SVP Komersial']);
+        $avpC = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'AVP Pabrik I']);
 
         $res = $this->actingAs($vpA)->getJson('/penilaian-soft-comp/kandidat')->assertOk();
         $res->assertJsonPath('label_level', 'VP');
@@ -387,18 +388,18 @@ class PilihanPenilaiSoftCompTest extends TestCase
             collect($res->json('sesama_level'))->pluck('nik')->all()
         );
 
-        // VP bisa memilih VP & Pjs. VP lintas direktorat, tapi ditolak memilih SVP atau AVP lintas direktorat
+        // SVP & AVP se-direktorat bukan sesama level (hanya muncul di daftar acak), VP/Pjs. VP bisa dipilih
+        $this->assertNotContains($svpC->nik, collect($res->json('sesama_level'))->pluck('nik')->all());
+        $this->assertNotContains($avpC->nik, collect($res->json('sesama_level'))->pluck('nik')->all());
         $this->actingAs($vpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $pjsVpC->nik])->assertOk();
-        $this->actingAs($vpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpC->nik])->assertStatus(422);
-        $this->actingAs($vpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $avpC->nik])->assertStatus(422);
     }
 
     public function test_jabatan_setara_dianggap_satu_level(): void
     {
         $svp = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'SVP Operasi']);
-        $spm = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SPM Penagihan Piutang Macet']);
-        $utama = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Staf Utama Direktorat Keuangan']);
-        $madya = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Staf Madya Penagihan']);
+        $spm = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'SPM Penagihan Piutang Macet']);
+        $utama = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'Staf Utama Direktorat Keuangan']);
+        $madya = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'Staf Madya Penagihan']);
 
         $res = $this->actingAs($svp)->getJson('/penilaian-soft-comp/kandidat')->assertOk();
         $res->assertJsonPath('label_setara', 'SVP, SPM, Staf Utama');
@@ -410,13 +411,12 @@ class PilihanPenilaiSoftCompTest extends TestCase
 
     public function test_aturan_lama_tetap_berlaku_untuk_kandidat_sesama_level(): void
     {
-        $dir3 = Direktorat::create(['nama' => 'Direktorat Komersial']);
-        $deptD = Departemen::create(['nama' => 'Departemen D', 'direktorat_id' => $dir3->id]);
-        $deptE = Departemen::create(['nama' => 'Departemen E', 'direktorat_id' => $this->dir2->id]);
+        $deptD = Departemen::create(['nama' => 'Departemen D', 'direktorat_id' => $this->dir1->id]);
+        $deptE = Departemen::create(['nama' => 'Departemen E', 'direktorat_id' => $this->dir1->id]);
 
         $svpSaya = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'SVP Operasi']);
         $stafB = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'Staf Muda']);
-        $svpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Keuangan']);
+        $svpC = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'SVP Keuangan']);
         $svpD = User::factory()->create(['departemen_id' => $deptD->id, 'jabatan' => 'SVP Komersial']);
         $svpE = User::factory()->create(['departemen_id' => $deptE->id, 'jabatan' => 'SVP SDM']);
         $svpBawahan = User::factory()->create(['departemen_id' => $deptD->id, 'jabatan' => 'SVP Pabrik']);

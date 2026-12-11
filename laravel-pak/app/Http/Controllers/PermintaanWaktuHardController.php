@@ -37,13 +37,16 @@ class PermintaanWaktuHardController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Anda sudah punya pengajuan aktif utk tanggal ini.'], 422);
         }
 
-        $permintaan = PermintaanWaktuHard::create([
-            'nik' => $nik,
-            'tanggal' => $validated['tanggal'],
+        // Unik per nik+tanggal: pengajuan yang sebelumnya ditolak dibuka lagi (bukan insert baru, supaya tidak 500).
+        $permintaan = PermintaanWaktuHard::firstOrNew(['nik' => $nik, 'tanggal' => $validated['tanggal']]);
+        $permintaan->forceFill([
             'jam_mulai' => $validated['jam_mulai'],
             'jam_selesai' => $validated['jam_selesai'],
             'alasan' => $validated['alasan'],
-        ]);
+            'status' => 'menunggu',
+            'catatan_admin' => null,
+            'diproses_oleh' => null,
+        ])->save();
 
         return response()->json(['pesan' => 'berhasil', 'id' => $permintaan->id]);
     }

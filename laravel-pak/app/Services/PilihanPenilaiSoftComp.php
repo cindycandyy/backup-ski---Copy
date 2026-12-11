@@ -9,7 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * 3 pilihan lintas departemen (1 direktorat, ditambah sesama level SVP/VP/AVP lintas direktorat),
+ * 3 pilihan lintas departemen (se-direktorat; sebagian kandidat sesama level jabatan SVP/VP/AVP ditampilkan terpisah),
  * maksimal 2 orang dari departemen yang sama. "Pilihan" = penilai lintas departemen yang bukan
  * atasan langsung dari pegawai yang dinilai pada periode tersebut, termasuk yang ditambah admin.
  */
@@ -73,7 +73,7 @@ class PilihanPenilaiSoftComp
     }
 
     /**
-     * Seluruh kandidat sesama level pimpinan (SVP/VP/AVP) lintas direktorat yang masih bisa dipilih,
+     * Seluruh kandidat sesama level pimpinan (SVP/VP/AVP) se-direktorat yang masih bisa dipilih,
      * tidak diacak. Kosong kalau penilai bukan SVP/VP/AVP atau jatah pilihannya sudah habis.
      */
     public function kandidatSesamaLevel(User $saya, int $periode): Collection
@@ -96,9 +96,7 @@ class PilihanPenilaiSoftComp
         $atasan = AtasanKaryawan::where('periode', $periode)->get(['karyawan_nik', 'atasan_nik'])
             ->groupBy('karyawan_nik')->map->pluck('atasan_nik');
 
-        $calon = $this->seDirektorat($saya, $periode)->with('departemenRef')->get()->toBase()
-            ->merge($this->calonSesamaLevel($saya, $periode))
-            ->unique('nik');
+        $calon = $this->seDirektorat($saya, $periode)->with('departemenRef')->get()->toBase();
 
         return $calon
             ->filter(fn (User $u) => $this->bisaDipilih($saya, $u, $rows->get($u->nik), $dept, $atasan->get($u->nik, collect())))
@@ -188,35 +186,9 @@ class PilihanPenilaiSoftComp
             ->whereHas('departemenRef', fn ($q) => $q->where('direktorat_id', $direktorat));
     }
 
-    private function calonSesamaLevel(User $saya, int $periode): Collection
-    {
-        $level = $this->levelPimpinan($saya);
-        if (! $level) {
-            return collect();
-        }
-
-        return $this->kandidatDasar($saya, $periode)
-            ->with('departemenRef')
-            ->get()
-            ->filter(fn (User $u) => $this->levelPimpinan($u) === $level)
-            ->values();
-    }
-
     private function cariTargetEligible(User $saya, string $nik, int $periode): ?User
     {
-        $target = $this->seDirektorat($saya, $periode)->where('nik', $nik)->first();
-        if ($target) {
-            return $target;
-        }
-
-        $level = $this->levelPimpinan($saya);
-        if (! $level) {
-            return null;
-        }
-
-        $calon = $this->kandidatDasar($saya, $periode)->where('nik', $nik)->first();
-
-        return $calon && $this->levelPimpinan($calon) === $level ? $calon : null;
+        return $this->seDirektorat($saya, $periode)->where('nik', $nik)->first();
     }
 
     private function bisaDipilih(User $saya, User $target, ?PenilaiSoftComp $row, Collection $dept, Collection $atasanTarget): bool
