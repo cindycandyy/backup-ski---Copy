@@ -144,6 +144,12 @@
                 </ul>
             </div>
             <div>
+                <label class="flex items-center gap-2 text-sm font-medium text-slate-700">
+                    <input type="checkbox" id="f_pengembangan" class="rounded border-slate-300 text-teal-600"> Program Pengembangan
+                </label>
+                <p class="text-xs text-slate-500 mt-1">Centang jika sedang mengikuti Program Pengembangan (bekerja di unit lain). Jabatan diberi akhiran "(Pengembangan)"; departemen &amp; jabatan di atas tetap yang asal, dan itu yang dipakai penilai Soft Comp.</p>
+            </div>
+            <div>
                 <label class="form-label" id="labelPassword">Password</label>
                 <input class="form-input" id="f_password" type="password">
                 <p class="text-xs text-slate-500 mt-1" id="hintPassword">Wajib diisi untuk pegawai baru.</p>
@@ -364,6 +370,7 @@ function bukaEditPegawai(p){
     muatOpsiJabatan(p.jabatan_id);
     document.getElementById('f_akses').value = p.akses;
     pakDropdownSync('f_akses');
+    document.getElementById('f_pengembangan').checked = !!p.pengembangan;
     document.getElementById('f_password').required = false;
     document.getElementById('hintPassword').textContent = 'Kosongkan jika tidak ingin mengubah password.';
     pakModalOpen('modalPegawai');
@@ -378,6 +385,7 @@ function simpanPegawai(){
     formData.append('departemen_id', document.getElementById('f_departemen_id').value);
     formData.append('jabatan_id', document.getElementById('f_jabatan_id').value);
     formData.append('akses', document.getElementById('f_akses').value);
+    formData.append('pengembangan', document.getElementById('f_pengembangan').checked ? '1' : '0');
     formData.append('password', document.getElementById('f_password').value);
     var fileInput = document.getElementById('f_foto');
     if(fileInput.files.length > 0){

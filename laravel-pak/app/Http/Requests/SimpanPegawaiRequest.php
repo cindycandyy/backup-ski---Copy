@@ -25,6 +25,7 @@ class SimpanPegawaiRequest extends FormRequest
             'departemen_id' => ['required', 'integer', 'exists:departemen,id'],
             'jabatan_id' => ['required', 'integer', 'exists:jabatan,id'],
             'akses' => ['required', 'in:admin,user,ver,atasan'],
+            'pengembangan' => ['nullable', 'boolean'],
             'password' => [$pegawai ? 'nullable' : 'required', 'string', 'min:8'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ];

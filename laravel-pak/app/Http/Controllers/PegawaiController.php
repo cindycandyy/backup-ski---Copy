@@ -33,10 +33,11 @@ class PegawaiController extends Controller
                 'nama' => $u->nama,
                 'foto' => $u->foto,
                 'jabatan_id' => $u->jabatan_id,
-                'jabatan' => $u->jabatanRef->nama ?? $u->jabatan ?? 'Belum diatur',
+                'jabatan' => $u->namaJabatanTampil($u->jabatanRef->nama ?? null) ?? $u->jabatan ?? 'Belum diatur',
                 'departemen_id' => $u->departemen_id,
                 'departemen' => $u->departemenRef->nama ?? $u->departemen ?? 'Belum diatur',
                 'akses' => $u->akses,
+                'pengembangan' => $u->pengembangan,
                 'aktif' => $u->aktif,
             ]);
 
@@ -53,6 +54,7 @@ class PegawaiController extends Controller
         }
 
         $jabatan = Jabatan::find($validated['jabatan_id']);
+        $pengembangan = $request->boolean('pengembangan');
 
         $user = User::create([
             'nik' => $validated['nik'],
@@ -60,7 +62,8 @@ class PegawaiController extends Controller
             'departemen_id' => $validated['departemen_id'],
             'jabatan_id' => $validated['jabatan_id'],
             'departemen' => $jabatan?->departemen?->nama,
-            'jabatan' => $jabatan?->nama,
+            'jabatan' => (new User(['pengembangan' => $pengembangan]))->namaJabatanTampil($jabatan?->nama),
+            'pengembangan' => $pengembangan,
             'iddep' => $validated['departemen_id'],
             'akses' => $validated['akses'],
             'password' => Hash::make($validated['password']),
@@ -93,7 +96,8 @@ class PegawaiController extends Controller
         $pegawai->departemen_id = $validated['departemen_id'];
         $pegawai->jabatan_id = $validated['jabatan_id'];
         $pegawai->departemen = $jabatan?->departemen?->nama;
-        $pegawai->jabatan = $jabatan?->nama;
+        $pegawai->pengembangan = $request->boolean('pengembangan');
+        $pegawai->jabatan = $pegawai->namaJabatanTampil($jabatan?->nama);
         $pegawai->iddep = $validated['departemen_id'];
         $pegawai->akses = $validated['akses'];
 

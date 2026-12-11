@@ -36,6 +36,7 @@ class User extends Authenticatable
         'password',
         'password_migrated',
         'aktif',
+        'pengembangan',
         'foto',
     ];
 
@@ -56,12 +57,19 @@ class User extends Authenticatable
             'password' => 'hashed',
             'password_migrated' => 'boolean',
             'aktif' => 'boolean',
+            'pengembangan' => 'boolean',
         ];
     }
 
     public function hasRole(string $role): bool
     {
         return $this->akses === $role;
+    }
+
+    /** Nama jabatan untuk disimpan/ditampilkan; peserta Program Pengembangan diberi akhiran. */
+    public function namaJabatanTampil(?string $nama): ?string
+    {
+        return $nama !== null && $this->pengembangan ? $nama.' (Pengembangan)' : $nama;
     }
 
     public function departemenRef(): BelongsTo
