@@ -461,4 +461,17 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $this->actingAs($svpSibuk)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpD->nik])->assertStatus(422);
         $this->actingAs($svpSibuk)->getJson('/penilaian-soft-comp/data')->assertJsonPath('sisa_pilihan', 0);
     }
+
+    public function test_direktur_tidak_muncul_sebagai_kandidat_dan_tidak_bisa_dipilih_staf(): void
+    {
+        $staf = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'Staf Utama Direktorat Operasi']);
+        $direktur = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'Direktur Operasi']);
+        $svpB = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'SVP Produksi']);
+
+        $res = $this->actingAs($staf)->getJson('/penilaian-soft-comp/kandidat')->assertOk();
+        $semua = collect($res->json('sesama_level'))->merge($res->json('data'))->pluck('nik')->all();
+        $this->assertContains($svpB->nik, $semua);
+        $this->assertNotContains($direktur->nik, $semua);
+        $this->actingAs($staf)->postJson('/penilaian-soft-comp/pilih', ['nik' => $direktur->nik])->assertStatus(422);
+    }
 }

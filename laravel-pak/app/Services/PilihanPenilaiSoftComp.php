@@ -170,6 +170,7 @@ class PilihanPenilaiSoftComp
         return User::where('aktif', true)
             ->where('akses', '!=', 'admin')
             ->where('nik', '!=', $saya->nik)
+            ->when(! User::jabatanAdalahDireksi($saya->jabatan), fn ($q) => $q->where(fn ($w) => $w->whereNull('jabatan')->orWhere('jabatan', 'not like', 'Direktur %'))) // direksi hanya dinilai sesama direksi
             ->when(
                 $saya->departemen_id !== null,
                 fn ($q) => $q->where(fn ($w) => $w->whereNull('departemen_id')->orWhere('departemen_id', '!=', $saya->departemen_id))

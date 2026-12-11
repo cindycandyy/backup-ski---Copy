@@ -32,8 +32,12 @@ class GeneratePenilaiSoftComp extends Command
 
         $pegawai = User::where('aktif', true)
             ->where('akses', '!=', 'admin')
-            ->get(['nik', 'departemen_id'])
+            ->get(['nik', 'departemen_id', 'jabatan'])
             ->keyBy('nik');
+
+        // Direksi hanya boleh dinilai sesama direksi, bukan oleh staf/bawahan.
+        $boleh = fn (string $penilaiNik, string $targetNik): bool => ! User::jabatanAdalahDireksi($pegawai[$targetNik]->jabatan)
+            || User::jabatanAdalahDireksi($pegawai[$penilaiNik]->jabatan);
 
         /** @var array<string, list<string>> nik yang dinilai => daftar nik penilai wajib */
         $penilaiUntuk = [];
@@ -61,6 +65,7 @@ class GeneratePenilaiSoftComp extends Command
                 ->unique()
                 ->filter(fn (string $subNik) => $subNik !== $atasanNik
                     && $pegawai->has($subNik)
+                    && $boleh($atasanNik, $subNik)
                     && count($penilaiUntuk[$subNik]) < self::JATAH_WAJIB
                     && ! in_array($atasanNik, $penilaiUntuk[$subNik], true))
                 ->shuffle()
@@ -85,6 +90,7 @@ class GeneratePenilaiSoftComp extends Command
 
             while (count($tugasPenilai[$penilaiNik]) < self::JATAH_WAJIB) {
                 $kandidat = $rekanDept->filter(fn (User $u) => $u->nik !== $penilaiNik
+                    && $boleh($penilaiNik, $u->nik)
                     && ! in_array($u->nik, $tugasPenilai[$penilaiNik], true)
                     && count($penilaiUntuk[$u->nik]) < self::JATAH_WAJIB);
 

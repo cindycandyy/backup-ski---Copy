@@ -2209,3 +2209,7 @@ Dijalankan headed di Chrome pada klon terisolasi (`db_cek`, storage terpisah), a
 ### Satu Level Jabatan hanya se-direktorat (11 Des 2026)
 
 Daftar "Satu Level Jabatan" (SVP=SPM=Staf Utama; VP=Staf Madya; AVP) tidak lagi lintas direktorat: kandidatnya hanya yang satu level **dan** se-direktorat (departemen lain). `PilihanPenilaiSoftComp::calonSesamaLevel()` dihapus, `cariTargetEligible()` hanya se-direktorat; `softcomp:rapikan-penilai` tidak lagi mengecualikan pilihan lintas direktorat (dihapus seperti pilihan lintas direktorat lainnya); judul di layar "satu direktorat". Pilihan penilai Soft Comp 2026 sebelumnya direset (67 slot, backup `~/Downloads/db_pak_sebelum_reset_pilihan_20261211_1521.sql`).
+
+### Direksi tidak dinilai oleh staf (11 Des 2026)
+
+Direktur (jabatan "Direktur …") hanya boleh dinilai sesama direksi di Soft Comp. `softcomp:generate-penilai` tidak menugaskan non-direksi menilai direksi; `PilihanPenilaiSoftComp::kandidatDasar()` menyembunyikan direksi dari kandidat pilihan non-direksi; `SimpanPenilaiSoftCompRequest` menolak penugasan manual staf → direksi. Data 2026 dibersihkan (3 baris direksi, slot non-direksi dicabut).

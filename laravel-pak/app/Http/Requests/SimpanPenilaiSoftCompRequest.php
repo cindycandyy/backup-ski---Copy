@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\PenilaiSoftComp;
+use App\Models\User;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -52,6 +53,15 @@ class SimpanPenilaiSoftCompRequest extends FormRequest
             // Penilai tidak boleh menilai dirinya sendiri
             if ($slot->contains($nik)) {
                 $validator->errors()->add('penilai_1', 'Penilai tidak boleh menilai dirinya sendiri.');
+            }
+
+            // Direksi hanya boleh dinilai sesama direksi
+            if (User::jabatanAdalahDireksi(User::where('nik', $nik)->value('jabatan'))) {
+                $bukanDireksi = User::whereIn('nik', $slot->values())->get()
+                    ->reject(fn (User $u) => User::jabatanAdalahDireksi($u->jabatan));
+                if ($bukanDireksi->isNotEmpty()) {
+                    $validator->errors()->add('penilai_1', 'Direksi hanya dinilai oleh sesama direksi, bukan oleh staf.');
+                }
             }
 
             // Tidak boleh duplikat NIK antar slot dalam 1 baris
