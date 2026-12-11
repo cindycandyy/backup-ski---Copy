@@ -223,17 +223,19 @@ window.PakSebaranKategori = (function () {
                 var tinggiAsli = nAsli === 0 ? 0 : Math.max(8, Math.round((nAsli / maks) * tinggiMaks));
 
                 var batangPembanding = '';
+                var kelasSebelum = (window.PAK_WARNA_GRAFIK_KATEGORI && window.PAK_WARNA_GRAFIK_KATEGORI.sebelum) || 'bg-slate-300';
                 if (berbeda) {
                     if (nAsli > 0) {
-                        batangPembanding = '<div class="w-2.5 rounded-t bg-slate-300 transition-all duration-150 shrink-0" style="height:' + tinggiAsli + 'px;" title="Sebelum: ' + nAsli + ' (' + pAsli + ')"></div>';
+                        batangPembanding = '<div class="w-2.5 rounded-t ' + kelasSebelum + ' transition-all duration-150 shrink-0" style="height:' + tinggiAsli + 'px;" title="Sebelum: ' + nAsli + ' (' + pAsli + ')"></div>';
                     } else {
                         batangPembanding = '<div class="w-2.5 rounded-t border border-dashed border-slate-300 bg-slate-100 shrink-0" style="height:6px;" title="Sebelum: 0 (0%)"></div>';
                     }
                 }
 
+                var kelasBatang = typeof window.pakWarnaBatangKategori === 'function' ? window.pakWarnaBatangKategori(h) : 'bg-teal-600';
                 var batangUtama = nAkhir === 0
                     ? '<div class="w-4/5 sm:w-3/5 max-w-[7rem] rounded-t border border-dashed border-slate-300 bg-slate-50/70 flex items-center justify-center px-1" style="height:28px;" title="Sesudah: 0 (0%)"><span class="text-[11px] font-medium text-amber-700 leading-none whitespace-nowrap">belum ada</span></div>'
-                    : '<div class="w-4/5 sm:w-3/5 max-w-[7rem] rounded-t bg-teal-600 transition-all duration-150" style="height:' + tinggiAkhir + 'px;" title="Sesudah: ' + nAkhir + ' (' + pAkhir + ')"></div>';
+                    : '<div class="w-4/5 sm:w-3/5 max-w-[7rem] rounded-t ' + kelasBatang + ' transition-all duration-150" style="height:' + tinggiAkhir + 'px;" title="Sesudah: ' + nAkhir + ' (' + pAkhir + ')"></div>';
 
                 html +=
                     '<div class="text-center">' +
@@ -257,11 +259,12 @@ window.PakSebaranKategori = (function () {
             html += '</div>';
 
             if (adaBeda) {
-                html +=
-                    '<div class="flex items-center justify-end gap-4 mt-2.5 text-xs text-slate-500">' +
-                        '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-xs bg-slate-300"></span>Sebelum</span>' +
-                        '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-xs bg-teal-600"></span>Sesudah</span>' +
-                    '</div>';
+                html += typeof window.pakLegendGrafikKategoriHtml === 'function'
+                    ? window.pakLegendGrafikKategoriHtml()
+                    : '<div class="flex items-center justify-end gap-4 mt-2.5 text-xs text-slate-500">' +
+                          '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-xs bg-slate-300"></span>Sebelum</span>' +
+                          '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-4 h-2.5 rounded-xs bg-teal-600"></span>Sesudah</span>' +
+                      '</div>';
             }
 
             grafikEl.innerHTML = html;

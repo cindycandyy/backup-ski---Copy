@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\JustifikasiDibuka;
 use App\Models\KpiIndividu;
 use App\Models\User;
+use App\Services\TugasPendingCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -243,17 +244,19 @@ class JustifikasiDireksiTest extends TestCase
         $this->assertNull(collect($notifTutup->json('data'))->firstWhere('label', 'Justifikasi SVP & VP'));
     }
 
-    public function test_direksi_simpan_sukses_diubah_oleh_nik_direktur_dan_last_write_wins(): void
+    public function test_direksi_simpan_selesai_menghilangkan_tugas_readonly_dan_admin_buka_kembali(): void
     {
         $periode = now()->year;
         $admin = User::factory()->create(['akses' => 'admin']);
         $dirops = User::factory()->create([
             'akses' => 'atasan',
+            'nama' => 'Siti Rahma',
             'jabatan' => 'Direktur Operasi',
             'departemen' => 'Direksi',
         ]);
         $dirkeu = User::factory()->create([
             'akses' => 'atasan',
+            'nama' => 'Andi Wijaya',
             'jabatan' => 'Direktur Keuangan',
             'departemen' => 'Direksi',
         ]);
@@ -270,21 +273,23 @@ class JustifikasiDireksiTest extends TestCase
         $this->buatKpiAktif($vp, $periode, 90);
         $this->buatKpiAktif($svp, $periode, 85);
 
-        JustifikasiDibuka::create([
+        $tugas = JustifikasiDibuka::create([
             'jenis' => JustifikasiDibuka::JENIS_PIMPINAN,
             'nik_svp' => JustifikasiDibuka::NIK_PIMPINAN,
             'periode' => $periode,
             'dibuka_oleh' => $admin->nik,
         ]);
 
-        // Direktur Operasi menyimpan
+        $calculator = app(TugasPendingCalculator::class);
+
+        // Direktur Operasi menyimpan -> tugas pimpinan selesai
         $this->actingAs($dirops)->postJson(route('justifikasi.direksi.simpan'), [
             'periode' => $periode,
             'data' => [
                 ['nik' => $vp->nik, 'nilai' => 0.20, 'alasan' => 'Pencapaian target operasional tahunan'],
                 ['nik' => $svp->nik, 'nilai' => -0.10, 'alasan' => 'Kalibrasi sebaran pimpinan perusahaan'],
             ],
-        ])->assertOk()->assertJson(['pesan' => 'berhasil']);
+        ])->assertOk()->assertJson(['pesan' => 'berhasil', 'selesai' => true]);
 
         $this->assertDatabaseHas('penyesuaian_pak', [
             'nik' => $vp->nik,
@@ -294,13 +299,86 @@ class JustifikasiDireksiTest extends TestCase
             'diubah_oleh' => $dirops->nik,
         ]);
 
-        // Direktur Keuangan menimpa (last write wins, tidak dikunci)
+        $tugas->refresh();
+        $this->assertNotNull($tugas->selesai_at);
+        $this->assertSame($dirops->nik, $tugas->selesai_oleh);
+
+        // Untuk semua direktur: pending count = 0, menu & kartu & notifikasi hilang, halaman read-only, POST kedua ditolak
+        foreach ([$dirops, $dirkeu] as $direktur) {
+            $this->assertSame([], $calculator->periodeJustifikasiDireksi($direktur));
+            $this->assertSame(0, $calculator->menungguJustifikasiDireksi($direktur));
+            $this->assertSame(0, $calculator->totalPending($direktur, $periode));
+
+            $this->actingAs($direktur)->get(route('dashboard'))
+                ->assertOk()
+                ->assertDontSee('Justifikasi SVP &amp; VP', false);
+
+            $notif = $this->actingAs($direktur)->getJson(route('notifikasi'))->assertOk();
+            $this->assertNull(collect($notif->json('data'))->firstWhere('label', 'Justifikasi SVP & VP'));
+
+            $this->actingAs($direktur)->get(route('justifikasi.direksi.index'))
+                ->assertOk()
+                ->assertSee("Justifikasi periode {$periode} sudah dikirim")
+                ->assertSee($dirops->nama)
+                ->assertSee('data-readonly="true"', false);
+
+            $this->actingAs($direktur)->getJson(route('justifikasi.direksi.data', ['periode' => $periode]))
+                ->assertOk()
+                ->assertJsonPath('selesai', true)
+                ->assertJsonPath('read_only', true)
+                ->assertJsonPath('selesai_info.selesai_oleh', $dirops->nik)
+                ->assertJsonPath('selesai_info.selesai_oleh_nama', $dirops->nama);
+        }
+
+        // Direktur Keuangan mencoba menyimpan lagi saat sudah selesai -> ditolak 403
         $this->actingAs($dirkeu)->postJson(route('justifikasi.direksi.simpan'), [
             'periode' => $periode,
             'data' => [
                 ['nik' => $vp->nik, 'nilai' => 0.15, 'alasan' => 'Revisi rapat kalibrasi direksi'],
             ],
-        ])->assertOk()->assertJson(['pesan' => 'berhasil']);
+        ])->assertStatus(403)->assertJsonPath('pesan', 'gagal');
+
+        // Nilai sebelumnya tidak tertimpa
+        $this->assertDatabaseHas('penyesuaian_pak', [
+            'nik' => $vp->nik,
+            'periode' => $periode,
+            'nilai' => 0.20,
+            'diubah_oleh' => $dirops->nik,
+        ]);
+
+        // Admin menekan buka (idempotent) TIDAK mereset selesai_at
+        $this->actingAs($admin)->postJson(route('laporan.nilai-pak.justifikasi.buka'), [
+            'jenis' => 'pimpinan',
+            'periode' => $periode,
+        ])->assertOk()->assertJsonPath('dibuka', true)->assertJsonPath('selesai', true);
+
+        $rekap = $this->actingAs($admin)
+            ->getJson(route('laporan.nilai-pak.data', ['periode' => $periode]))
+            ->assertOk();
+        $this->assertTrue($rekap->json('justifikasi_pimpinan_dibuka'));
+        $this->assertSame($dirops->nik, $rekap->json('justifikasi_pimpinan_selesai.selesai_oleh'));
+
+        // Admin menekan "Buka kembali" -> tugas muncul lagi & bisa disimpan lagi oleh Direktur Keuangan
+        $this->actingAs($admin)->postJson(route('laporan.nilai-pak.justifikasi.buka-kembali'), [
+            'jenis' => 'pimpinan',
+            'periode' => $periode,
+        ])->assertOk()->assertJson(['pesan' => 'berhasil', 'dibuka' => true, 'selesai' => false]);
+
+        $tugas->refresh();
+        $this->assertNull($tugas->selesai_at);
+        $this->assertNull($tugas->selesai_oleh);
+
+        $this->assertSame([$periode], $calculator->periodeJustifikasiDireksi($dirkeu));
+        $this->actingAs($dirkeu)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Justifikasi SVP &amp; VP', false);
+
+        $this->actingAs($dirkeu)->postJson(route('justifikasi.direksi.simpan'), [
+            'periode' => $periode,
+            'data' => [
+                ['nik' => $vp->nik, 'nilai' => 0.15, 'alasan' => 'Revisi rapat kalibrasi direksi'],
+            ],
+        ])->assertOk()->assertJson(['pesan' => 'berhasil', 'selesai' => true]);
 
         $this->assertDatabaseHas('penyesuaian_pak', [
             'nik' => $vp->nik,
@@ -309,6 +387,9 @@ class JustifikasiDireksiTest extends TestCase
             'alasan' => 'Revisi rapat kalibrasi direksi',
             'diubah_oleh' => $dirkeu->nik,
         ]);
+        $tugas->refresh();
+        $this->assertNotNull($tugas->selesai_at);
+        $this->assertSame($dirkeu->nik, $tugas->selesai_oleh);
     }
 
     public function test_otorisasi_dan_validasi_ketat_direksi_serta_isolasi_svp_vs_direksi(): void

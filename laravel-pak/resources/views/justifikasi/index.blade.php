@@ -58,6 +58,24 @@
     </div>
     <div class="card-body">
         <div id="pesanMuatJustifikasi" class="mb-3"></div>
+        <div id="statusSelesaiJustifikasi" class="mb-4{{ empty($selesaiInfoTerpilih) ? ' hidden' : '' }}" data-readonly="{{ empty($selesaiInfoTerpilih) ? 'false' : 'true' }}">
+            @if(!empty($selesaiInfoTerpilih))
+            @php
+                $olehTampil = $selesaiInfoTerpilih['selesai_oleh_nama'] ?: $selesaiInfoTerpilih['selesai_oleh'];
+            @endphp
+            <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 flex items-start gap-2.5">
+                <span class="mt-0.5 shrink-0 text-emerald-700" data-ikon-selesai></span>
+                <div>
+                    <div class="font-semibold">
+                        Justifikasi periode {{ $periodeTerpilih }} sudah dikirim ({{ $selesaiInfoTerpilih['selesai_tanggal'] }}{{ $olehTampil ? ', oleh ' . $olehTampil : '' }})
+                    </div>
+                    <p class="text-xs text-emerald-800/90 mt-0.5">
+                        Hasil justifikasi ditampilkan dalam mode baca saja. Hubungi admin apabila perlu membuka kembali justifikasi.
+                    </p>
+                </div>
+            </div>
+            @endif
+        </div>
         <div id="wadahJustifikasi">
             <p class="text-sm text-slate-400 py-6 text-center">Memuat data justifikasi&hellip;</p>
         </div>
@@ -95,6 +113,44 @@ document.addEventListener('DOMContentLoaded', function () {
 const URL_DATA_JUSTIFIKASI = @json($urlData);
 const MODE_JUSTIFIKASI = @json($isPimpinan ? 'pimpinan' : 'staf');
 
+function renderStatusSelesai(periode, selesaiInfo) {
+    var el = document.getElementById('statusSelesaiJustifikasi');
+    if (!el) return;
+    if (!selesaiInfo) {
+        el.innerHTML = '';
+        el.classList.add('hidden');
+        el.setAttribute('data-readonly', 'false');
+        return;
+    }
+
+    var tanggal = selesaiInfo.selesai_tanggal || '';
+    var oleh = selesaiInfo.selesai_oleh_nama || selesaiInfo.selesai_oleh || '';
+    var rincian = tanggal + (oleh ? ', oleh ' + oleh : '');
+    var ikon = (window.pakIcon && window.LucideIcons && window.LucideIcons.CircleCheck)
+        ? window.pakIcon(window.LucideIcons.CircleCheck, 18)
+        : '';
+
+    el.innerHTML =
+        '<div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 flex items-start gap-2.5">' +
+            '<span class="mt-0.5 shrink-0 text-emerald-700">' + ikon + '</span>' +
+            '<div>' +
+                '<div class="font-semibold">Justifikasi periode ' + PakJustifikasi.escapeHtml(String(periode)) + ' sudah dikirim' +
+                    (rincian ? ' (' + PakJustifikasi.escapeHtml(rincian) + ')' : '') +
+                '</div>' +
+                '<p class="text-xs text-emerald-800/90 mt-0.5">Hasil justifikasi ditampilkan dalam mode baca saja. Hubungi admin apabila perlu membuka kembali justifikasi.</p>' +
+            '</div>' +
+        '</div>';
+    el.classList.remove('hidden');
+    el.setAttribute('data-readonly', 'true');
+}
+
+function sinkronNavJustifikasi(masihAdaPending) {
+    if (masihAdaPending === false) {
+        var navLink = document.getElementById('navJustifikasiLink');
+        if (navLink) navLink.remove();
+    }
+}
+
 function muatJustifikasi(setelahMuat) {
     kosongkanPesan('pesanMuatJustifikasi');
     var periode = parseInt(document.getElementById('pilihPeriodeJustifikasi').value, 10);
@@ -106,14 +162,19 @@ function muatJustifikasi(setelahMuat) {
     });
 
     tanganiResponse(req, 'pesanMuatJustifikasi', function (res) {
+        renderStatusSelesai(res.periode, res.selesai_info || null);
+        sinkronNavJustifikasi(res.masih_ada_pending);
         PakJustifikasi.render({
             mode: MODE_JUSTIFIKASI,
             svp: res.svp || null,
             periode: res.periode,
             data: res.data || [],
-            setelahSimpan: function () {
+            readOnly: !!res.read_only,
+            selesaiInfo: res.selesai_info || null,
+            setelahSimpan: function (_svpNik, simpanRes) {
+                sinkronNavJustifikasi(simpanRes ? simpanRes.masih_ada_pending : false);
                 muatJustifikasi(function () {
-                    tampilkanSukses('pesanJustifikasi', 'Penyesuaian justifikasi berhasil disimpan.');
+                    tampilkanSukses('pesanJustifikasi', 'Penyesuaian justifikasi berhasil dikirim.');
                 });
             },
         });
@@ -122,6 +183,10 @@ function muatJustifikasi(setelahMuat) {
 }
 
 document.addEventListener('DOMContentLoaded', function () {
+    var ikonSelesai = document.querySelector('#statusSelesaiJustifikasi [data-ikon-selesai]');
+    if (ikonSelesai && window.pakIcon && window.LucideIcons && window.LucideIcons.CircleCheck) {
+        ikonSelesai.innerHTML = pakIcon(LucideIcons.CircleCheck, 18);
+    }
     muatJustifikasi();
 });
 </script>

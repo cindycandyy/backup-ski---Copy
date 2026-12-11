@@ -110,7 +110,7 @@ class TugasPendingCalculator
             ->count();
     }
 
-    /** Daftar periode tugas justifikasi Nilai PAK yang dibuka admin untuk SVP ini (terbaru dulu). */
+    /** Daftar periode tugas justifikasi Nilai PAK yang dibuka admin untuk SVP ini dan belum selesai (terbaru dulu). */
     public function periodeJustifikasiSvp(User $user): array
     {
         if (! $user->adalahSvp()) {
@@ -119,6 +119,7 @@ class TugasPendingCalculator
 
         return JustifikasiDibuka::where('jenis', JustifikasiDibuka::JENIS_STAF)
             ->where('nik_svp', $user->nik)
+            ->whereNull('selesai_at')
             ->orderByDesc('periode')
             ->pluck('periode')
             ->map(fn ($p) => (int) $p)
@@ -132,7 +133,7 @@ class TugasPendingCalculator
         return count($this->periodeJustifikasiSvp($user));
     }
 
-    /** Daftar periode tugas justifikasi SVP & VP yang dibuka admin untuk Direksi (terbaru dulu). */
+    /** Daftar periode tugas justifikasi SVP & VP yang dibuka admin untuk Direksi dan belum selesai (terbaru dulu). */
     public function periodeJustifikasiDireksi(User $user): array
     {
         if (! $user->adalahDireksi()) {
@@ -141,6 +142,7 @@ class TugasPendingCalculator
 
         return JustifikasiDibuka::where('jenis', JustifikasiDibuka::JENIS_PIMPINAN)
             ->where('nik_svp', JustifikasiDibuka::NIK_PIMPINAN)
+            ->whereNull('selesai_at')
             ->orderByDesc('periode')
             ->pluck('periode')
             ->map(fn ($p) => (int) $p)

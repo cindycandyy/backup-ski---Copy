@@ -333,6 +333,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/justifikasi/buka', [LaporanNilaiPakController::class, 'bukaJustifikasi'])
             ->middleware('throttle:30,1,tulis')
             ->name('justifikasi.buka');
+        Route::post('/justifikasi/buka-kembali', [LaporanNilaiPakController::class, 'bukaKembaliJustifikasi'])
+            ->middleware('throttle:30,1,tulis')
+            ->name('justifikasi.buka-kembali');
         Route::post('/justifikasi/tutup', [LaporanNilaiPakController::class, 'tutupJustifikasi'])
             ->middleware('throttle:30,1,tulis')
             ->name('justifikasi.tutup');

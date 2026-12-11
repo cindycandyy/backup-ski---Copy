@@ -2,6 +2,7 @@
     $isAdmin = (bool) ($isAdmin ?? false);
     $containerId = $containerId ?? 'isiDetail';
     $bukaUrl = $bukaUrl ?? null;
+    $bukaKembaliUrl = $bukaKembaliUrl ?? null;
     $tutupUrl = $tutupUrl ?? null;
 @endphp
 <script>
@@ -13,6 +14,7 @@ window.PakJustifikasi = (function () {
         simpanUrl: @json($simpanUrl),
         isAdmin: @json($isAdmin),
         bukaUrl: @json($bukaUrl),
+        bukaKembaliUrl: @json($bukaKembaliUrl),
         tutupUrl: @json($tutupUrl),
     };
 
@@ -90,7 +92,19 @@ window.PakJustifikasi = (function () {
         if (!el) return;
 
         var targetLabel = state.mode === 'pimpinan' ? 'Direksi' : 'SVP';
-        if (state.dibukaUntukSvp) {
+        if (state.dibukaUntukSvp && state.selesaiInfo) {
+            var tanggal = state.selesaiInfo.selesai_tanggal || '';
+            var oleh = state.selesaiInfo.selesai_oleh_nama || state.selesaiInfo.selesai_oleh || '';
+            var detailTooltip = oleh ? ('Diselesaikan oleh ' + oleh + (tanggal ? ' pada ' + tanggal : '')) : '';
+            el.innerHTML =
+                '<span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-emerald-800 font-medium"' +
+                    (detailTooltip ? ' title="' + escapeAttr(detailTooltip) + '"' : '') + '>' +
+                    '<span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-600"></span>' +
+                    targetLabel + ' sudah menyelesaikan justifikasi' + (tanggal ? ' (' + escapeHtml(tanggal) + ')' : '') +
+                '</span>' +
+                '<button type="button" class="btn-secondary !px-2.5 !py-1 !text-xs" onclick="PakJustifikasi.bukaKembali(this)">Buka kembali</button>' +
+                '<button type="button" class="btn-secondary !px-2.5 !py-1 !text-xs" onclick="PakJustifikasi.ubahAkses(false, this)">Tutup akses ' + targetLabel + '</button>';
+        } else if (state.dibukaUntukSvp) {
             el.innerHTML =
                 '<span class="inline-flex items-center gap-1.5 rounded-full bg-teal-50 border border-teal-200 px-2.5 py-1 text-teal-800 font-medium">' +
                     '<span class="inline-block w-1.5 h-1.5 rounded-full bg-teal-600"></span>' +
@@ -106,9 +120,12 @@ window.PakJustifikasi = (function () {
         }
     }
 
-    function setStatusDibuka(dibuka) {
+    function setStatusDibuka(dibuka, selesaiInfo) {
         if (!state) return;
         state.dibukaUntukSvp = !!dibuka;
+        if (selesaiInfo !== undefined) {
+            state.selesaiInfo = selesaiInfo || null;
+        }
         renderStatusAksesSvp();
     }
 
@@ -134,14 +151,50 @@ window.PakJustifikasi = (function () {
             body: JSON.stringify(payload),
         });
 
-        tanganiResponse(req, 'pesanJustifikasi', function () {
+        tanganiResponse(req, 'pesanJustifikasi', function (res) {
+            var infoSelesai = buka ? (res.selesai_info || null) : null;
             if (state && state.mode === mode && state.svpNik === svpNik && state.periode === periode) {
                 state.dibukaUntukSvp = !!buka;
+                state.selesaiInfo = infoSelesai;
                 renderStatusAksesSvp();
             }
             if (state && typeof state.setelahUbahStatus === 'function') {
-                state.setelahUbahStatus(!!buka, svpNik);
+                state.setelahUbahStatus(!!buka, svpNik, infoSelesai);
             }
+        }, null, btnEl);
+    }
+
+    function bukaKembali(btnEl) {
+        if (!CONFIG.isAdmin || !state || !CONFIG.bukaKembaliUrl) return;
+
+        var mode = state.mode;
+        var svpNik = state.svpNik;
+        var periode = state.periode;
+        var targetLabel = mode === 'pimpinan' ? 'Direksi' : 'SVP';
+        var payload = mode === 'pimpinan'
+            ? { jenis: 'pimpinan', periode: periode }
+            : { jenis: 'staf', nik_svp: svpNik, periode: periode };
+
+        var req = fetch(CONFIG.bukaKembaliUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': CONFIG.csrfToken,
+            },
+            body: JSON.stringify(payload),
+        });
+
+        tanganiResponse(req, 'pesanJustifikasi', function () {
+            if (state && state.mode === mode && state.svpNik === svpNik && state.periode === periode) {
+                state.dibukaUntukSvp = true;
+                state.selesaiInfo = null;
+                renderStatusAksesSvp();
+            }
+            if (state && typeof state.setelahUbahStatus === 'function') {
+                state.setelahUbahStatus(true, svpNik, null);
+            }
+            tampilkanSukses('pesanJustifikasi', 'Tugas justifikasi berhasil dibuka kembali untuk ' + targetLabel + '.');
         }, null, btnEl);
     }
 
@@ -200,17 +253,19 @@ window.PakJustifikasi = (function () {
                 var tinggiAsli = nAsli === 0 ? 0 : Math.max(8, Math.round((nAsli / maks) * tinggiMaks));
 
                 var batangPembanding = '';
+                var kelasSebelum = (window.PAK_WARNA_GRAFIK_KATEGORI && window.PAK_WARNA_GRAFIK_KATEGORI.sebelum) || 'bg-slate-300';
                 if (berbeda) {
                     if (nAsli > 0) {
-                        batangPembanding = '<div class="w-2.5 rounded-t bg-slate-300 transition-all duration-150 shrink-0" style="height:' + tinggiAsli + 'px;" title="Sebelum: ' + nAsli + '"></div>';
+                        batangPembanding = '<div class="w-2.5 rounded-t ' + kelasSebelum + ' transition-all duration-150 shrink-0" style="height:' + tinggiAsli + 'px;" title="Sebelum: ' + nAsli + '"></div>';
                     } else {
                         batangPembanding = '<div class="w-2.5 rounded-t border border-dashed border-slate-300 bg-slate-100 shrink-0" style="height:6px;" title="Sebelum: 0"></div>';
                     }
                 }
 
+                var kelasBatang = typeof window.pakWarnaBatangKategori === 'function' ? window.pakWarnaBatangKategori(h) : 'bg-teal-600';
                 var batangUtama = nAkhir === 0
                     ? '<div class="w-3/5 max-w-[7rem] rounded-t border border-dashed border-slate-300 bg-slate-50/70 flex items-center justify-center px-1" style="height:28px;"><span class="text-[11px] font-medium text-amber-700 leading-none whitespace-nowrap">belum ada</span></div>'
-                    : '<div class="w-3/5 max-w-[7rem] rounded-t bg-teal-600 transition-all duration-150" style="height:' + tinggiAkhir + 'px;" title="Sesudah: ' + nAkhir + '"></div>';
+                    : '<div class="w-3/5 max-w-[7rem] rounded-t ' + kelasBatang + ' transition-all duration-150" style="height:' + tinggiAkhir + 'px;" title="Sesudah: ' + nAkhir + '"></div>';
 
                 html +=
                     '<div class="text-center">' +
@@ -230,11 +285,12 @@ window.PakJustifikasi = (function () {
             html += '</div>';
 
             if (adaBeda) {
-                html +=
-                    '<div class="flex items-center justify-end gap-4 mt-2.5 text-xs text-slate-500">' +
-                        '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-xs bg-slate-300"></span>Sebelum</span>' +
-                        '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-xs bg-teal-600"></span>Sesudah</span>' +
-                    '</div>';
+                html += typeof window.pakLegendGrafikKategoriHtml === 'function'
+                    ? window.pakLegendGrafikKategoriHtml()
+                    : '<div class="flex items-center justify-end gap-4 mt-2.5 text-xs text-slate-500">' +
+                          '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-xs bg-slate-300"></span>Sebelum</span>' +
+                          '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-4 h-2.5 rounded-xs bg-teal-600"></span>Sesudah</span>' +
+                      '</div>';
             }
             grafikEl.innerHTML = html;
         }
@@ -346,7 +402,7 @@ window.PakJustifikasi = (function () {
     }
 
     function simpan(btnEl) {
-        if (!state) return;
+        if (!state || state.readOnly) return;
         kosongkanPesan('pesanJustifikasi');
 
         var rows = state.rows;
@@ -407,7 +463,7 @@ window.PakJustifikasi = (function () {
             }
         });
 
-        if (dataKirim.length === 0) {
+        if (dataKirim.length === 0 && CONFIG.isAdmin) {
             tampilkanSukses('pesanJustifikasi', 'Tidak ada penyesuaian baru untuk disimpan.');
             return;
         }
@@ -426,9 +482,9 @@ window.PakJustifikasi = (function () {
             body: JSON.stringify({ periode: periode, data: dataKirim }),
         });
 
-        tanganiResponse(req, 'pesanJustifikasi', function () {
+        tanganiResponse(req, 'pesanJustifikasi', function (res) {
             if (typeof setelahSimpan === 'function') {
-                setelahSimpan(svpNik);
+                setelahSimpan(svpNik, res);
             } else {
                 tampilkanSukses('pesanJustifikasi', 'Penyesuaian justifikasi berhasil disimpan.');
             }
@@ -475,6 +531,8 @@ window.PakJustifikasi = (function () {
             return a.nama.localeCompare(b.nama);
         });
 
+        var readOnly = !CONFIG.isAdmin && !!opsi.readOnly;
+
         state = {
             mode: mode,
             svpNik: svp ? svp.nik : null,
@@ -483,7 +541,9 @@ window.PakJustifikasi = (function () {
             rows: rows,
             belumFinal: belumFinal,
             belumData: belumData,
+            readOnly: readOnly,
             dibukaUntukSvp: opsi.dibuka !== undefined ? !!opsi.dibuka : !!opsi.dibukaUntukSvp,
+            selesaiInfo: opsi.selesaiInfo || null,
             setelahSimpan: opsi.setelahSimpan || null,
             setelahUbahStatus: opsi.setelahUbahStatus || null,
         };
@@ -525,24 +585,36 @@ window.PakJustifikasi = (function () {
                 var teksJabatan = mode === 'pimpinan' && r.departemen
                     ? '<div>' + escapeHtml(r.jabatan) + '</div><div class="text-xs text-slate-500">' + escapeHtml(r.departemen) + '</div>'
                     : escapeHtml(r.jabatan);
+
+                var selJustifikasi, selAlasan;
+                if (readOnly) {
+                    selJustifikasi = aktif
+                        ? '<span class="tabular-nums font-medium ' + (r.nilai > 0 ? 'text-teal-700' : 'text-rose-700') + '">' + formatTanda(r.nilai) + '</span>'
+                        : '<span class="text-slate-400 tabular-nums">0.00</span>';
+                    selAlasan = r.alasan
+                        ? '<span class="text-sm text-slate-700">' + escapeHtml(r.alasan) + '</span>'
+                        : '<span class="text-slate-400">-</span>';
+                } else {
+                    selJustifikasi =
+                        '<div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">' +
+                            '<button type="button" class="just-btn-kurang px-2 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-colors" onclick="PakJustifikasi.ubahStep(' + idx + ', -0.05)" ' + (r.nilai <= -CONFIG.batas + 1e-9 ? 'disabled' : '') + ' title="Kurangi 0,05">&minus;</button>' +
+                            '<div class="flex items-center border-x border-slate-200 bg-white px-1">' +
+                                '<span class="just-tanda-plus text-xs font-semibold text-teal-700 select-none' + (r.nilai > 1e-9 ? '' : ' hidden') + '">+</span>' +
+                                '<input type="number" step="0.05" min="-0.30" max="0.30" class="just-input-nilai w-14 py-1 text-center text-sm font-medium text-slate-800 tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" value="' + (Math.abs(r.nilai) < 1e-9 ? 0 : r.nilai).toFixed(2) + '" oninput="PakJustifikasi.onInputNilai(' + idx + ', this)" onblur="PakJustifikasi.onBlurNilai(' + idx + ', this)">' +
+                            '</div>' +
+                            '<button type="button" class="just-btn-tambah px-2 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-colors" onclick="PakJustifikasi.ubahStep(' + idx + ', 0.05)" ' + (r.nilai >= CONFIG.batas - 1e-9 ? 'disabled' : '') + ' title="Tambah 0,05">+</button>' +
+                        '</div>';
+                    selAlasan =
+                        '<input type="text" class="just-input-alasan form-input !py-1.5 !text-sm' + (aktif ? '' : ' bg-slate-50 text-slate-400') + '" style="min-width:11rem" placeholder="Alasan penyesuaian" value="' + escapeAttr(r.alasan) + '" ' + (aktif ? 'required' : 'disabled') + ' oninput="PakJustifikasi.onInputAlasan(' + idx + ', this)">';
+                }
+
                 html +=
                     '<tr id="justRow-' + idx + '">' +
                         '<td><div class="font-medium text-slate-800">' + escapeHtml(r.nama) + '</div><div class="text-xs text-slate-500 tabular-nums">' + escapeHtml(r.nik) + '</div></td>' +
                         '<td class="text-slate-600 text-sm">' + teksJabatan + '</td>' +
                         '<td class="tabular-nums font-medium text-slate-700">' + r.nilaiPak.toFixed(2) + '</td>' +
-                        '<td>' +
-                            '<div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">' +
-                                '<button type="button" class="just-btn-kurang px-2 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-colors" onclick="PakJustifikasi.ubahStep(' + idx + ', -0.05)" ' + (r.nilai <= -CONFIG.batas + 1e-9 ? 'disabled' : '') + ' title="Kurangi 0,05">&minus;</button>' +
-                                '<div class="flex items-center border-x border-slate-200 bg-white px-1">' +
-                                    '<span class="just-tanda-plus text-xs font-semibold text-teal-700 select-none' + (r.nilai > 1e-9 ? '' : ' hidden') + '">+</span>' +
-                                    '<input type="number" step="0.05" min="-0.30" max="0.30" class="just-input-nilai w-14 py-1 text-center text-sm font-medium text-slate-800 tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" value="' + (Math.abs(r.nilai) < 1e-9 ? 0 : r.nilai).toFixed(2) + '" oninput="PakJustifikasi.onInputNilai(' + idx + ', this)" onblur="PakJustifikasi.onBlurNilai(' + idx + ', this)">' +
-                                '</div>' +
-                                '<button type="button" class="just-btn-tambah px-2 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-colors" onclick="PakJustifikasi.ubahStep(' + idx + ', 0.05)" ' + (r.nilai >= CONFIG.batas - 1e-9 ? 'disabled' : '') + ' title="Tambah 0,05">+</button>' +
-                            '</div>' +
-                        '</td>' +
-                        '<td>' +
-                            '<input type="text" class="just-input-alasan form-input !py-1.5 !text-sm' + (aktif ? '' : ' bg-slate-50 text-slate-400') + '" style="min-width:11rem" placeholder="Alasan penyesuaian" value="' + escapeAttr(r.alasan) + '" ' + (aktif ? 'required' : 'disabled') + ' oninput="PakJustifikasi.onInputAlasan(' + idx + ', this)">' +
-                        '</td>' +
+                        '<td>' + selJustifikasi + '</td>' +
+                        '<td>' + selAlasan + '</td>' +
                         '<td class="just-nilai-akhir">' + renderSelNilaiAkhir(r) + '</td>' +
                     '</tr>';
             });
@@ -557,15 +629,17 @@ window.PakJustifikasi = (function () {
             html += '<p class="text-xs text-slate-500 mt-2.5">Tidak ditampilkan: ' + bagianCatatan.join(', ') + '.</p>';
         }
 
-        html +=
-            '<div id="pesanJustifikasi" class="mt-3"></div>' +
-            '<div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-200">' +
-                '<p class="text-xs text-slate-500">Batas penyesuaian &plusmn;0,30 per karyawan; nilai akhir dibatasi 0&ndash;4; alasan wajib bila ada penyesuaian</p>' +
-                '<div class="flex items-center gap-2 shrink-0">' +
-                    '<button type="button" class="btn-secondary btn-sm" onclick="PakJustifikasi.reset()"' + (rows.length === 0 ? ' disabled' : '') + '>Reset</button>' +
-                    '<button type="button" class="btn-primary btn-sm" onclick="PakJustifikasi.simpan(this)"' + (rows.length === 0 ? ' disabled' : '') + '>Simpan Justifikasi</button>' +
-                '</div>' +
-            '</div>';
+        html += '<div id="pesanJustifikasi" class="mt-3"></div>';
+        if (!readOnly) {
+            html +=
+                '<div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-200">' +
+                    '<p class="text-xs text-slate-500">Batas penyesuaian &plusmn;0,30 per karyawan; nilai akhir dibatasi 0&ndash;4; alasan wajib bila ada penyesuaian</p>' +
+                    '<div class="flex items-center gap-2 shrink-0">' +
+                        '<button type="button" class="btn-secondary btn-sm" onclick="PakJustifikasi.reset()"' + (rows.length === 0 ? ' disabled' : '') + '>Reset</button>' +
+                        '<button type="button" class="btn-primary btn-sm" onclick="PakJustifikasi.simpan(this)"' + (rows.length === 0 ? ' disabled' : '') + '>Simpan Justifikasi</button>' +
+                    '</div>' +
+                '</div>';
+        }
 
         wadah.innerHTML = html;
         renderStatusAksesSvp();
@@ -587,6 +661,7 @@ window.PakJustifikasi = (function () {
         setStatusDibuka: setStatusDibuka,
         ubahAkses: ubahAkses,
         ubahAksesSvp: ubahAkses,
+        bukaKembali: bukaKembali,
         ubahStep: ubahStep,
         onInputNilai: onInputNilai,
         onBlurNilai: onBlurNilai,

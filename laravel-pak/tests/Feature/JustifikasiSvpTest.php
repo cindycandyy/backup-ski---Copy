@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\JustifikasiDibuka;
 use App\Models\KpiIndividu;
 use App\Models\User;
+use App\Services\TugasPendingCalculator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -256,7 +257,7 @@ class JustifikasiSvpTest extends TestCase
         ]);
         $this->buatKpiAktif($bawahan, $periode, 90);
 
-        JustifikasiDibuka::create([
+        $tugas = JustifikasiDibuka::create([
             'nik_svp' => $svp->nik,
             'periode' => $periode,
             'dibuka_oleh' => $admin->nik,
@@ -267,7 +268,7 @@ class JustifikasiSvpTest extends TestCase
             'data' => [
                 ['nik' => $bawahan->nik, 'nilai' => 0.20, 'alasan' => 'Kontribusi proyek efisiensi produksi'],
             ],
-        ])->assertOk()->assertJson(['pesan' => 'berhasil']);
+        ])->assertOk()->assertJson(['pesan' => 'berhasil', 'selesai' => true]);
 
         $this->assertDatabaseHas('penyesuaian_pak', [
             'nik' => $bawahan->nik,
@@ -277,17 +278,196 @@ class JustifikasiSvpTest extends TestCase
             'diubah_oleh' => $svp->nik,
         ]);
 
-        // Nilai 0 menghapus penyesuaian (reuse aturan PenyesuaianPakService)
+        $tugas->refresh();
+        $this->assertNotNull($tugas->selesai_at);
+        $this->assertSame($svp->nik, $tugas->selesai_oleh);
+
+        // Simpan kedua sebelum admin membuka kembali ditolak 403
         $this->actingAs($svp)->postJson(route('justifikasi.simpan'), [
             'periode' => $periode,
             'data' => [
                 ['nik' => $bawahan->nik, 'nilai' => 0, 'alasan' => null],
             ],
-        ])->assertOk()->assertJson(['pesan' => 'berhasil']);
+        ])->assertStatus(403)->assertJsonPath('pesan', 'gagal');
+
+        // Setelah admin buka kembali, SVP bisa menyimpan lagi (nilai 0 menghapus penyesuaian)
+        $this->actingAs($admin)->postJson(route('laporan.nilai-pak.justifikasi.buka-kembali'), [
+            'nik_svp' => $svp->nik,
+            'periode' => $periode,
+        ])->assertOk()->assertJson(['pesan' => 'berhasil', 'dibuka' => true, 'selesai' => false]);
+
+        $this->actingAs($svp)->postJson(route('justifikasi.simpan'), [
+            'periode' => $periode,
+            'data' => [
+                ['nik' => $bawahan->nik, 'nilai' => 0, 'alasan' => null],
+            ],
+        ])->assertOk()->assertJson(['pesan' => 'berhasil', 'selesai' => true]);
 
         $this->assertDatabaseMissing('penyesuaian_pak', [
             'nik' => $bawahan->nik,
             'periode' => $periode,
+        ]);
+    }
+
+    public function test_svp_setelah_simpan_tugas_hilang_halaman_readonly_dan_admin_buka_kembali(): void
+    {
+        $periode = now()->year;
+        $admin = User::factory()->create(['akses' => 'admin']);
+        $svp = User::factory()->create([
+            'akses' => 'atasan',
+            'nama' => 'Budi Santoso',
+            'jabatan' => 'SVP Produksi',
+            'departemen' => 'Produksi',
+        ]);
+        $bawahan = User::factory()->create([
+            'akses' => 'user',
+            'jabatan' => 'Staf Produksi',
+            'departemen' => 'Produksi',
+        ]);
+        $this->buatKpiAktif($bawahan, $periode, 90);
+
+        $tugas = JustifikasiDibuka::create([
+            'nik_svp' => $svp->nik,
+            'periode' => $periode,
+            'dibuka_oleh' => $admin->nik,
+        ]);
+
+        $calculator = app(TugasPendingCalculator::class);
+
+        // Sebelum disimpan: tugas pending = 1, menu & notifikasi muncul
+        $this->assertSame([$periode], $calculator->periodeJustifikasiSvp($svp));
+        $this->assertSame(1, $calculator->menungguJustifikasiSvp($svp));
+        $this->actingAs($svp)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Justifikasi Nilai PAK');
+        $this->actingAs($svp)->getJson(route('justifikasi.data', ['periode' => $periode]))
+            ->assertOk()
+            ->assertJsonPath('selesai', false)
+            ->assertJsonPath('read_only', false);
+
+        // Simpan justifikasi sukses -> selesai_at terisi
+        $this->actingAs($svp)->postJson(route('justifikasi.simpan'), [
+            'periode' => $periode,
+            'data' => [
+                ['nik' => $bawahan->nik, 'nilai' => 0.15, 'alasan' => 'Peningkatan efisiensi lini'],
+            ],
+        ])->assertOk()->assertJsonPath('selesai', true);
+
+        $tugas->refresh();
+        $this->assertNotNull($tugas->selesai_at);
+        $this->assertSame($svp->nik, $tugas->selesai_oleh);
+
+        // Pending count = 0, menu navbar, kartu dashboard, dan notifikasi hilang
+        $this->assertSame([], $calculator->periodeJustifikasiSvp($svp));
+        $this->assertSame(0, $calculator->menungguJustifikasiSvp($svp));
+        $this->assertSame(0, $calculator->totalPending($svp, $periode));
+
+        $this->actingAs($svp)->get(route('dashboard'))
+            ->assertOk()
+            ->assertDontSee('Justifikasi Nilai PAK');
+
+        $notifSetelahSimpan = $this->actingAs($svp)->getJson(route('notifikasi'))->assertOk();
+        $this->assertNull(collect($notifSetelahSimpan->json('data'))->firstWhere('label', 'Justifikasi Nilai PAK'));
+
+        // Halaman /justifikasi tampil dalam keadaan read-only "sudah dikirim"
+        $this->actingAs($svp)->get(route('justifikasi.index'))
+            ->assertOk()
+            ->assertSee("Justifikasi periode {$periode} sudah dikirim")
+            ->assertSee($svp->nama)
+            ->assertSee('data-readonly="true"', false);
+
+        $this->actingAs($svp)->getJson(route('justifikasi.data', ['periode' => $periode]))
+            ->assertOk()
+            ->assertJsonPath('selesai', true)
+            ->assertJsonPath('read_only', true)
+            ->assertJsonPath('selesai_info.selesai_oleh', $svp->nik)
+            ->assertJsonPath('selesai_info.selesai_oleh_nama', $svp->nama);
+
+        // POST simpan kedua ditolak 403 dan tidak mengubah nilai
+        $this->actingAs($svp)->postJson(route('justifikasi.simpan'), [
+            'periode' => $periode,
+            'data' => [
+                ['nik' => $bawahan->nik, 'nilai' => 0.30, 'alasan' => 'Coba ubah setelah selesai'],
+            ],
+        ])->assertStatus(403)->assertJsonPath('pesan', 'gagal');
+
+        $this->assertDatabaseHas('penyesuaian_pak', [
+            'nik' => $bawahan->nik,
+            'periode' => $periode,
+            'nilai' => 0.15,
+        ]);
+
+        // Admin menekan endpoint buka (idempotent) TIDAK mereset selesai_at
+        $this->actingAs($admin)->postJson(route('laporan.nilai-pak.justifikasi.buka'), [
+            'nik_svp' => $svp->nik,
+            'periode' => $periode,
+        ])->assertOk()->assertJsonPath('dibuka', true)->assertJsonPath('selesai', true);
+
+        $tugas->refresh();
+        $this->assertNotNull($tugas->selesai_at);
+        $this->assertSame(0, $calculator->menungguJustifikasiSvp($svp));
+
+        // Rekap admin melaporkan status selesai SVP
+        $rekap = $this->actingAs($admin)
+            ->getJson(route('laporan.nilai-pak.data', ['periode' => $periode]))
+            ->assertOk();
+        $this->assertSame($svp->nik, $rekap->json("justifikasi_selesai.{$svp->nik}.selesai_oleh"));
+
+        // Admin tetap bisa mengedit penyesuaian kapan saja
+        $this->actingAs($admin)->postJson(route('laporan.nilai-pak.penyesuaian'), [
+            'periode' => $periode,
+            'data' => [
+                ['nik' => $bawahan->nik, 'nilai' => 0.25, 'alasan' => 'Kalibrasi akhir oleh admin'],
+            ],
+        ])->assertOk()->assertJson(['pesan' => 'berhasil']);
+
+        // Non-admin ditolak memanggil buka-kembali
+        $this->actingAs($svp)->postJson(route('laporan.nilai-pak.justifikasi.buka-kembali'), [
+            'nik_svp' => $svp->nik,
+            'periode' => $periode,
+        ])->assertStatus(403);
+
+        // Admin menekan "Buka kembali" -> selesai_at & selesai_oleh direset ke null
+        $this->actingAs($admin)->postJson(route('laporan.nilai-pak.justifikasi.buka-kembali'), [
+            'nik_svp' => $svp->nik,
+            'periode' => $periode,
+        ])->assertOk()->assertJson([
+            'pesan' => 'berhasil',
+            'dibuka' => true,
+            'selesai' => false,
+            'selesai_info' => null,
+        ]);
+
+        $tugas->refresh();
+        $this->assertNull($tugas->selesai_at);
+        $this->assertNull($tugas->selesai_oleh);
+
+        // Tugas muncul lagi di menu, dashboard, notifikasi, dan bisa disimpan lagi
+        $this->assertSame([$periode], $calculator->periodeJustifikasiSvp($svp));
+        $this->assertSame(1, $calculator->menungguJustifikasiSvp($svp));
+        $this->actingAs($svp)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Justifikasi Nilai PAK');
+        $notifKembali = $this->actingAs($svp)->getJson(route('notifikasi'))->assertOk();
+        $this->assertNotNull(collect($notifKembali->json('data'))->firstWhere('label', 'Justifikasi Nilai PAK'));
+
+        $this->actingAs($svp)->get(route('justifikasi.index'))
+            ->assertOk()
+            ->assertDontSee("Justifikasi periode {$periode} sudah dikirim")
+            ->assertSee('data-readonly="false"', false);
+
+        $this->actingAs($svp)->postJson(route('justifikasi.simpan'), [
+            'periode' => $periode,
+            'data' => [
+                ['nik' => $bawahan->nik, 'nilai' => 0.20, 'alasan' => 'Revisi setelah dibuka kembali admin'],
+            ],
+        ])->assertOk()->assertJsonPath('selesai', true);
+
+        $this->assertDatabaseHas('penyesuaian_pak', [
+            'nik' => $bawahan->nik,
+            'periode' => $periode,
+            'nilai' => 0.20,
+            'diubah_oleh' => $svp->nik,
         ]);
     }
 
@@ -398,6 +578,12 @@ class JustifikasiSvpTest extends TestCase
         ])->assertStatus(403);
 
         $this->assertDatabaseCount('penyesuaian_pak', 0);
+        $this->assertDatabaseHas('justifikasi_dibuka', [
+            'nik_svp' => $svpProduksi->nik,
+            'periode' => $periode,
+            'selesai_at' => null,
+            'selesai_oleh' => null,
+        ]);
     }
 
     public function test_svp_validasi_nilai_melebihi_batas_dan_alasan_kosong(): void
@@ -439,5 +625,11 @@ class JustifikasiSvpTest extends TestCase
         ])->assertStatus(422)->assertJsonPath('pesan', 'gagal');
 
         $this->assertDatabaseCount('penyesuaian_pak', 0);
+        $this->assertDatabaseHas('justifikasi_dibuka', [
+            'nik_svp' => $svp->nik,
+            'periode' => $periode,
+            'selesai_at' => null,
+            'selesai_oleh' => null,
+        ]);
     }
 }

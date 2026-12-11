@@ -81,6 +81,7 @@
     'simpanUrl' => route('laporan.nilai-pak.penyesuaian'),
     'isAdmin' => true,
     'bukaUrl' => route('laporan.nilai-pak.justifikasi.buka'),
+    'bukaKembaliUrl' => route('laporan.nilai-pak.justifikasi.buka-kembali'),
     'tutupUrl' => route('laporan.nilai-pak.justifikasi.tutup'),
 ])
 <script>
@@ -133,7 +134,9 @@ const tabelRekap = pakTabel({
 
 var dataRekap = [];
 var justifikasiDibukaSet = new Set();
+var justifikasiSelesaiMap = {};
 var justifikasiPimpinanDibuka = false;
+var justifikasiPimpinanSelesai = null;
 
 /* Sebaran kategori A-D staf 1 departemen (tanpa pimpinan SVP/VP) berdasarkan NILAI AKHIR.
    Hanya yang sudah punya nilai final dihitung; yang belum final / belum ada data dipisah. */
@@ -203,15 +206,22 @@ function bukaJustifikasi(nik, tanpaScroll, lewatiBukaAkses){
         periode: periode,
         data: dataRekap,
         dibukaUntukSvp: justifikasiDibukaSet.has(svp.nik),
+        selesaiInfo: justifikasiSelesaiMap[svp.nik] || null,
         setelahSimpan: function(svpNik){
             loadRekap(function(){
                 bukaJustifikasi(svpNik, true, true);
                 tampilkanSukses('pesanJustifikasi', 'Penyesuaian justifikasi berhasil disimpan.');
             });
         },
-        setelahUbahStatus: function(dibuka, svpNik){
-            if(dibuka) justifikasiDibukaSet.add(svpNik);
-            else justifikasiDibukaSet.delete(svpNik);
+        setelahUbahStatus: function(dibuka, svpNik, selesaiInfo){
+            if(dibuka){
+                justifikasiDibukaSet.add(svpNik);
+                if(selesaiInfo) justifikasiSelesaiMap[svpNik] = selesaiInfo;
+                else delete justifikasiSelesaiMap[svpNik];
+            } else {
+                justifikasiDibukaSet.delete(svpNik);
+                delete justifikasiSelesaiMap[svpNik];
+            }
         },
     });
 
@@ -233,14 +243,16 @@ function renderPanelPimpinan(sumber, periode, tanpaScroll, lewatiBukaAkses){
         periode: periode,
         data: sumber,
         dibuka: justifikasiPimpinanDibuka,
+        selesaiInfo: justifikasiPimpinanSelesai,
         setelahSimpan: function(){
             loadRekap(function(){
                 bukaJustifikasiPimpinan(true, true);
                 tampilkanSukses('pesanJustifikasi', 'Penyesuaian justifikasi berhasil disimpan.');
             });
         },
-        setelahUbahStatus: function(dibuka){
+        setelahUbahStatus: function(dibuka, _svpNik, selesaiInfo){
             justifikasiPimpinanDibuka = !!dibuka;
+            justifikasiPimpinanSelesai = dibuka ? (selesaiInfo || null) : null;
         },
     });
 
@@ -265,6 +277,7 @@ function bukaJustifikasiPimpinan(tanpaScroll, lewatiBukaAkses){
         .then(res => {
             var semua = res.pesan === 'berhasil' ? res.data : [];
             justifikasiPimpinanDibuka = !!res.justifikasi_pimpinan_dibuka;
+            justifikasiPimpinanSelesai = res.justifikasi_pimpinan_selesai || null;
             renderPanelPimpinan(semua, periode, tanpaScroll, lewatiBukaAkses);
         });
 }
@@ -283,7 +296,9 @@ function loadRekap(setelahMuat){
         .then(res => {
             dataRekap = res.pesan === 'berhasil' ? res.data : [];
             justifikasiDibukaSet = new Set(Array.isArray(res.justifikasi_dibuka) ? res.justifikasi_dibuka : []);
+            justifikasiSelesaiMap = (res.justifikasi_selesai && typeof res.justifikasi_selesai === 'object' && !Array.isArray(res.justifikasi_selesai)) ? res.justifikasi_selesai : {};
             justifikasiPimpinanDibuka = !!res.justifikasi_pimpinan_dibuka;
+            justifikasiPimpinanSelesai = res.justifikasi_pimpinan_selesai || null;
             tabelRekap.set(dataRekap);
             updateTombolJustifikasiPimpinan();
             if(depFilter === ''){

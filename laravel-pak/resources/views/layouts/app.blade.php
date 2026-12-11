@@ -24,13 +24,13 @@
             <div class="flex items-center gap-3 text-sm shrink-0">
                 @if($adaTugasJustifikasiSvp ?? false)
                 @php $justifikasiAktif = request()->routeIs('justifikasi.index'); @endphp
-                <a href="{{ route('justifikasi.index') }}" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors {{ $justifikasiAktif ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-teal-700 hover:bg-teal-50/70' }}" title="Justifikasi Nilai PAK">
+                <a id="navJustifikasiLink" href="{{ route('justifikasi.index') }}" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors {{ $justifikasiAktif ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-teal-700 hover:bg-teal-50/70' }}" title="Justifikasi Nilai PAK">
                     <span id="navJustifikasiIcon"></span>
                     <span class="text-sm font-medium">Justifikasi Nilai PAK</span>
                 </a>
                 @elseif($adaTugasJustifikasiDireksi ?? false)
                 @php $justifikasiDireksiAktif = request()->routeIs('justifikasi.direksi.*'); @endphp
-                <a href="{{ route('justifikasi.direksi.index') }}" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors {{ $justifikasiDireksiAktif ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-teal-700 hover:bg-teal-50/70' }}" title="Justifikasi SVP &amp; VP">
+                <a id="navJustifikasiLink" href="{{ route('justifikasi.direksi.index') }}" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg transition-colors {{ $justifikasiDireksiAktif ? 'bg-teal-50 text-teal-700' : 'text-slate-600 hover:text-teal-700 hover:bg-teal-50/70' }}" title="Justifikasi SVP &amp; VP">
                     <span id="navJustifikasiIcon"></span>
                     <span class="text-sm font-medium">Justifikasi SVP &amp; VP</span>
                 </a>

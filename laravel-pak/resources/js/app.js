@@ -137,3 +137,30 @@ window.pakTanggal = function (selector) {
     });
 };
 
+/**
+ * Sumber tunggal definisi warna grafik batang sebaran kategori A-D (keluarga hijau/teal,
+ * A paling gelap -> D paling terang) untuk panel justifikasi dan kartu Sebaran Kategori.
+ */
+window.PAK_WARNA_GRAFIK_KATEGORI = {
+    batang: {
+        A: 'bg-teal-800',
+        B: 'bg-emerald-600',
+        C: 'bg-emerald-400',
+        D: 'bg-emerald-300',
+    },
+    sebelum: 'bg-slate-300',
+    legendSesudah: 'bg-linear-to-r from-teal-800 via-emerald-500 to-emerald-300',
+};
+
+window.pakWarnaBatangKategori = function (huruf) {
+    return window.PAK_WARNA_GRAFIK_KATEGORI.batang[huruf] || 'bg-teal-600';
+};
+
+window.pakLegendGrafikKategoriHtml = function () {
+    var w = window.PAK_WARNA_GRAFIK_KATEGORI;
+    return '<div class="flex items-center justify-end gap-4 mt-2.5 text-xs text-slate-500">' +
+        '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-xs ' + w.sebelum + '"></span>Sebelum</span>' +
+        '<span class="inline-flex items-center gap-1.5"><span class="inline-block w-4 h-2.5 rounded-xs ' + w.legendSesudah + '"></span>Sesudah</span>' +
+    '</div>';
+};
+

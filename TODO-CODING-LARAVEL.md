@@ -2164,3 +2164,11 @@ Keempatnya ada di sistem dan KPI 2026-nya sudah masuk dari impor sebelumnya. She
 - Command baru `php artisan softcomp:isi-pilihan-setara {periode} {--dry-run}` (`IsiPilihanSetaraSoftComp`): untuk jabatan Staf Utama, SPM, Staf Madya (termasuk Pj./Pjs.) yang pilihannya belum penuh, isi sampai 3 pilihan. Utamakan sesama level lintas direktorat, lalu kandidat se-direktorat. Memakai `PilihanPenilaiSoftComp::pilih()` sehingga aturan war (maks 3 penilai masuk), maks 2 per departemen, dan maks 8 tugas tetap berlaku. Aman dijalankan ulang (tidak menambah bila sudah penuh).
 - Dijalankan sungguhan pada db_pak periode 2026 (backup `~/Downloads/backup-db_pak-sebelum-isi-pilihan-setara-20261211_102045.sql`): 10 orang × 3 pilihan terisi.
 - Tes: `test_isi_pilihan_setara_mengisi_tiga_pilihan_sesama_level_dan_tidak_mengisi_ulang`.
+
+### Justifikasi: warna grafik + tugas selesai (11 Des 2026)
+
+- Grafik batang A/B/C/D dibedakan gradasi hijau (A gelap → D terang), penanda "sebelum" tetap abu.
+- Tugas justifikasi **selesai** begitu SVP (atau salah satu direktur untuk SVP & VP) menekan Simpan: kolom `selesai_at`/`selesai_oleh` di `justifikasi_dibuka` (migration `2026_12_11_140000_*`). Menu navbar, kartu dashboard, dan notifikasi hilang; halaman `/justifikasi` dan `/justifikasi/direksi` jadi **baca-saja** ("Justifikasi periode XXXX sudah dikirim (tanggal, oleh siapa)"); simpan ulang ditolak.
+- Admin: panel menampilkan status selesai + tombol **Buka kembali** (`POST /laporan/nilai-pak/justifikasi/buka-kembali`) yang mereset selesai_at; tombol Buka biasa tidak mereset. Admin tetap bisa mengedit kapan saja.
+- Tes: suite 187 lulus, 4 gagal lama. Chrome: menu ada (4) → simpan → hilang (0) → halaman read-only tanpa stepper/simpan → admin Buka kembali → muncul lagi.
+- Migration dijalankan di db_pak (backup `~/Downloads/backup-db_pak-sebelum-justifikasi-selesai-*.sql`).
