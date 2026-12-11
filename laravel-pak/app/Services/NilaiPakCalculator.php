@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\KpiIndividu;
+use App\Models\PenyesuaianPak;
 use App\Models\User;
 use Illuminate\Support\Collection;
 
@@ -36,6 +37,8 @@ class NilaiPakCalculator
 
     public const BOBOT_HARD_COMP = 0.1;
 
+    public const BATAS_PENYESUAIAN = 0.30;
+
     public function __construct(
         private readonly KpiScoreCalculator $kpiCalculator,
         private readonly SoftKkjScoreCalculator $softCalculator,
@@ -47,10 +50,12 @@ class NilaiPakCalculator
      *   kpi_persen: float|null, kpi_skala4: float, kpi_kontribusi: float,
      *   soft_nilai_kkj: float|null, soft_skala4: float, soft_kontribusi: float,
      *   hard_nilai_kkj: float|null, hard_kontribusi: float,
-     *   nilai_pak: float, kategori: array{huruf: string, label: string, warna: string}
+     *   nilai_pak: float|null, kategori: array{huruf: string, label: string, warna: string},
+     *   penyesuaian: float, alasan_penyesuaian: string|null,
+     *   nilai_akhir: float|null, kategori_akhir: array{huruf: string, label: string, warna: string}
      * }
      */
-    public function hitungSatuKaryawan(string $nik, int $periode): array
+    public function hitungSatuKaryawan(string $nik, int $periode, PenyesuaianPak|false|null $penyesuaianRow = false): array
     {
         $kpi = $this->kpiCalculator->hitungTotalKaryawan($nik, $periode);
         $kpiPersen = $kpi['total_bobot'] > 0 ? ($kpi['total_pencapaian'] / $kpi['total_bobot']) * 100 : null;
@@ -84,6 +89,16 @@ class NilaiPakCalculator
         // BUKAN dihitung seolah kontribusi KPI-nya 0 (lihat komentar $punyaKpiBelumAktif di atas).
         $nilaiPak = $kpiKontribusi !== null ? round($kpiKontribusi + $softKontribusi + $hardKontribusi, 2) : null;
 
+        $record = $penyesuaianRow === false
+            ? PenyesuaianPak::where('nik', $nik)->where('periode', $periode)->first()
+            : $penyesuaianRow;
+
+        $penyesuaian = $record !== null ? round((float) $record->nilai, 2) : 0.0;
+        $alasanPenyesuaian = $record?->alasan;
+        $nilaiAkhir = $nilaiPak !== null
+            ? round(max(0.0, min(self::SKALA_AKHIR, $nilaiPak + $penyesuaian)), 2)
+            : null;
+
         return [
             'kpi_persen' => $kpiPersen !== null ? round($kpiPersen, 2) : null,
             'kpi_skala4' => $kpiSkala4 !== null ? round($kpiSkala4, 2) : null,
@@ -96,6 +111,10 @@ class NilaiPakCalculator
             'kpi_belum_final' => $punyaKpiBelumAktif,
             'nilai_pak' => $nilaiPak,
             'kategori' => $this->kategori($nilaiPak),
+            'penyesuaian' => $penyesuaian,
+            'alasan_penyesuaian' => $alasanPenyesuaian,
+            'nilai_akhir' => $nilaiAkhir,
+            'kategori_akhir' => $this->kategori($nilaiAkhir),
         ];
     }
 
@@ -118,9 +137,13 @@ class NilaiPakCalculator
             ->orderBy('nama')
             ->get(['nik', 'nama', 'jabatan', 'departemen']);
 
+        $penyesuaianByNik = PenyesuaianPak::where('periode', $periode)
+            ->get()
+            ->keyBy('nik');
+
         return $karyawanList
-            ->map(function (User $u) use ($periode) {
-                $hasil = $this->hitungSatuKaryawan($u->nik, $periode);
+            ->map(function (User $u) use ($periode, $penyesuaianByNik) {
+                $hasil = $this->hitungSatuKaryawan($u->nik, $periode, $penyesuaianByNik->get($u->nik));
 
                 return [
                     'nik' => $u->nik,
@@ -148,5 +171,48 @@ class NilaiPakCalculator
             $nilaiPak > 2.8 => ['huruf' => 'C', 'label' => 'Sedang', 'warna' => 'warning'],
             default => ['huruf' => 'D', 'label' => 'Kurang', 'warna' => 'danger'],
         };
+    }
+
+    /**
+     * Tambah kunci 'justifikasi' ke tiap baris rekap (dipakai export PDF/Excel, aturannya sama dengan
+     * tombol Justifikasi di layar): baris SVP berisi ringkasan sebaran A-D departemennya (SVP sendiri,
+     * yang belum final, dan yang belum ada data nilai tidak dihitung); baris lain '-'.
+     *
+     * @param  Collection<int, array<string, mixed>>  $rekap
+     * @return Collection<int, array<string, mixed>>
+     */
+    public static function tambahJustifikasi(Collection $rekap): Collection
+    {
+        $svp = fn (array $r): bool => (bool) preg_match('/^(?:Pjs?\.\s*)?SVP\b/i', (string) ($r['jabatan'] ?? ''));
+        $sebaran = [];
+        foreach ($rekap as $r) {
+            if ($svp($r)) {
+                continue;
+            }
+            $dep = $r['departemen'];
+            $sebaran[$dep] ??= ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0];
+            $nilaiAkhir = array_key_exists('nilai_akhir', $r) ? $r['nilai_akhir'] : $r['nilai_pak'];
+            $kategoriAkhir = $r['kategori_akhir'] ?? $r['kategori'];
+            $punyaData = $r['kpi_persen'] !== null || $r['soft_nilai_kkj'] !== null || $r['hard_nilai_kkj'] !== null;
+            if ($punyaData && $nilaiAkhir !== null) {
+                $sebaran[$dep][$kategoriAkhir['huruf']]++;
+            }
+        }
+
+        return $rekap->map(function (array $r) use ($svp, $sebaran) {
+            $r['justifikasi'] = '-';
+            if ($svp($r)) {
+                $n = $sebaran[$r['departemen']] ?? ['A' => 0, 'B' => 0, 'C' => 0, 'D' => 0];
+                $ringkas = 'A:'.$n['A'].', B:'.$n['B'].', C:'.$n['C'].', D:'.$n['D'];
+                $kosong = array_keys(array_filter($n, fn (int $v) => $v === 0));
+                $r['justifikasi'] = match (true) {
+                    array_sum($n) === 0 => 'Belum ada nilai final',
+                    $kosong === [] => 'Lengkap ('.$ringkas.')',
+                    default => 'Belum lengkap: tidak ada '.implode(', ', $kosong).' ('.$ringkas.')',
+                };
+            }
+
+            return $r;
+        });
     }
 }

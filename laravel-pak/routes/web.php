@@ -326,6 +326,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/detail', [LaporanNilaiPakController::class, 'detail'])->name('detail');
         Route::get('/export/pdf', [LaporanNilaiPakController::class, 'exportPdf'])->name('export.pdf');
         Route::get('/export/excel', [LaporanNilaiPakController::class, 'exportExcel'])->name('export.excel');
+        Route::post('/penyesuaian', [LaporanNilaiPakController::class, 'simpanPenyesuaian'])
+            ->middleware('throttle:30,1,tulis')
+            ->name('penyesuaian');
     });
 
     // Admin: gate akhir approval KPI Individu (setelah disetujui atasan). Per-orang, bukan per-KPI.

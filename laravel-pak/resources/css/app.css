@@ -144,6 +144,9 @@
     .btn-outline-success {
         @apply btn border border-emerald-300 text-emerald-700 bg-white hover:bg-emerald-50 focus-visible:ring-emerald-400;
     }
+    .btn-outline-warning {
+        @apply btn border border-amber-300 text-amber-700 bg-white hover:bg-amber-50 focus-visible:ring-amber-400;
+    }
     /* Kolom Aksi dengan 1 elemen per baris (tombol/link bergantian dgn teks status) --
        lebar penuh kolom supaya semua baris terlihat sejajar, dipasangkan dgn lebar
        tetap pada <td>/<th> kolom Aksi di masing-masing tabel. */
