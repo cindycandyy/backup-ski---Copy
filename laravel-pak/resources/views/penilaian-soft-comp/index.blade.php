@@ -32,6 +32,17 @@
             <button type="button" class="btn-secondary btn-sm" onclick="acakKandidat()">Acak Lagi</button>
         </div>
         <div id="bodyKandidat" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+        <div id="blokSesamaLevel" class="mt-6 pt-5 border-t border-slate-200" hidden>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <h3 class="font-semibold text-slate-900">
+                    Sesama <span id="judulLevel"></span>
+                    <span class="font-normal text-sm text-slate-500">(lintas direktorat)</span>
+                    <span id="jmlSesamaLevel" class="badge-secondary"></span>
+                </h3>
+            </div>
+            <div id="bodySesamaLevel" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
     </div>
 </div>
 @endsection
@@ -123,23 +134,44 @@ function loadTugas(){
             document.getElementById('kotakKandidat').hidden = sisa === 0;
             if(sisa){
                 document.getElementById('infoSisa').textContent = 'Pilih ' + sisa + ' orang lagi yang Anda kenal, maksimal 2 orang dari departemen yang sama. Tidak kenal semua? Klik Acak Lagi.';
-                acakKandidat();
+                muatKandidat(false);
+            } else {
+                document.getElementById('blokSesamaLevel').hidden = true;
+            }
+        });
+}
+
+function kartuKandidat(k){
+    var div = document.createElement('div');
+    div.className = 'rounded-2xl border border-dashed border-slate-300 p-4 flex items-center justify-between gap-3';
+    var info = [k.departemen, k.jabatan].filter(Boolean).map(escapeHtml).join(' · ');
+    div.innerHTML = '<div class="min-w-0"><p class="font-semibold text-slate-900 truncate">' + escapeHtml(k.nama) + '</p>' +
+        '<p class="text-xs text-slate-500">' + info + '</p></div>' +
+        '<button type="button" class="btn-success btn-sm shrink-0">Pilih</button>';
+    div.querySelector('button').onclick = () => pilih(k);
+    return div;
+}
+
+function muatKandidat(hanyaAcak){
+    fetch(ROUTE.kandidat, { headers: { 'Accept': 'application/json' } })
+        .then(r => r.json())
+        .then(res => {
+            isi('bodyKandidat', (res.data || []).map(kartuKandidat), 'Tidak ada kandidat tersisa');
+            if(!hanyaAcak){
+                var sesama = res.sesama_level || [];
+                var blok = document.getElementById('blokSesamaLevel');
+                blok.hidden = !res.label_level || !sesama.length;
+                if(!blok.hidden){
+                    document.getElementById('judulLevel').textContent = res.label_level;
+                    document.getElementById('jmlSesamaLevel').textContent = sesama.length + ' kandidat';
+                    isi('bodySesamaLevel', sesama.map(kartuKandidat), '');
+                }
             }
         });
 }
 
 function acakKandidat(){
-    fetch(ROUTE.kandidat, { headers: { 'Accept': 'application/json' } })
-        .then(r => r.json())
-        .then(res => isi('bodyKandidat', (res.data || []).map(function(k){
-            var div = document.createElement('div');
-            div.className = 'rounded-2xl border border-dashed border-slate-300 p-4 flex items-center justify-between gap-3';
-            div.innerHTML = '<div class="min-w-0"><p class="font-semibold text-slate-900 truncate">' + escapeHtml(k.nama) + '</p>' +
-                '<p class="text-xs text-slate-500">' + escapeHtml(k.departemen) + ' · ' + escapeHtml(k.jabatan) + '</p></div>' +
-                '<button type="button" class="btn-success btn-sm">Pilih</button>';
-            div.querySelector('button').onclick = () => pilih(k);
-            return div;
-        }), 'Tidak ada kandidat tersisa'));
+    muatKandidat(true);
 }
 
 function pilih(k){
@@ -147,7 +179,7 @@ function pilih(k){
         kosongkanPesan('pesanHalaman');
         tanganiResponse(
             fetch(ROUTE.pilih, { method: 'POST', headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' }, body: new URLSearchParams({ nik: k.nik }) }),
-            'pesanHalaman', loadTugas, acakKandidat
+            'pesanHalaman', loadTugas, function(){ muatKandidat(false); }
         );
     }, { judul: 'Konfirmasi Pilihan', labelSetuju: 'Ya, Pilih', gaya: 'btn-success' });
 }

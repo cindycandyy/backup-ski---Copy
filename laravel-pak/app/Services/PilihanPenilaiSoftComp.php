@@ -9,7 +9,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * 3 pilihan lintas departemen (1 direktorat), maksimal 2 orang dari departemen yang sama. "Pilihan" = penilai lintas departemen yang bukan
+ * 3 pilihan lintas departemen (1 direktorat, ditambah sesama level SVP/VP/AVP lintas direktorat),
+ * maksimal 2 orang dari departemen yang sama. "Pilihan" = penilai lintas departemen yang bukan
  * atasan langsung dari pegawai yang dinilai pada periode tersebut, termasuk yang ditambah admin.
  */
 class PilihanPenilaiSoftComp
@@ -24,6 +25,21 @@ class PilihanPenilaiSoftComp
 
     public const MULAI_PERIODE = 2026;
 
+    /**
+     * Tentukan level pimpinan (SVP / VP / AVP) dari teks kolom users.jabatan.
+     * "Pjs. VP" dan "VP" dianggap level yang sama ('VP').
+     */
+    public function levelPimpinan(User $user): ?string
+    {
+        $jabatan = trim((string) $user->jabatan);
+
+        if ($jabatan === '' || ! preg_match('/^(?:Pjs?\.\s*)?(SVP|VP|AVP)\b/i', $jabatan, $m)) {
+            return null;
+        }
+
+        return strtoupper($m[1]);
+    }
+
     /** Berapa orang lagi yang masih bisa & harus dipilih (0 kalau kandidat habis). */
     public function sisa(User $saya, int $periode): int
     {
@@ -36,11 +52,30 @@ class PilihanPenilaiSoftComp
     public function kandidat(User $saya, int $periode): Collection
     {
         $semua = $this->semuaKandidat($saya, $periode);
-        $sudah = $this->pilihanSaya($saya, $periode)->countBy('departemen_id')
+        $sudah = $this->pilihanSaya($saya, $periode)
+            ->filter(fn (User $u) => $u->departemen_id !== null)
+            ->countBy('departemen_id')
             ->filter(fn ($n) => $n >= self::MAKS_PER_DEPARTEMEN)->keys();
-        $baru = $semua->whereNotIn('departemen_id', $sudah)->values();
+        $baru = $semua->reject(fn (User $u) => $u->departemen_id !== null && $sudah->contains($u->departemen_id))->values();
 
         return $baru->isNotEmpty() ? $baru : $semua;
+    }
+
+    /**
+     * Seluruh kandidat sesama level pimpinan (SVP/VP/AVP) lintas direktorat yang masih bisa dipilih,
+     * tidak diacak. Kosong kalau penilai bukan SVP/VP/AVP atau jatah pilihannya sudah habis.
+     */
+    public function kandidatSesamaLevel(User $saya, int $periode): Collection
+    {
+        $level = $this->levelPimpinan($saya);
+        if (! $level || $this->sisaJatah($saya, $periode) < 1) {
+            return collect();
+        }
+
+        return $this->kandidat($saya, $periode)
+            ->filter(fn (User $u) => $this->levelPimpinan($u) === $level)
+            ->sortBy('nama', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
     }
 
     private function semuaKandidat(User $saya, int $periode): Collection
@@ -50,7 +85,11 @@ class PilihanPenilaiSoftComp
         $atasan = AtasanKaryawan::where('periode', $periode)->get(['karyawan_nik', 'atasan_nik'])
             ->groupBy('karyawan_nik')->map->pluck('atasan_nik');
 
-        return $this->seDirektorat($saya, $periode)->with('departemenRef')->get()
+        $calon = $this->seDirektorat($saya, $periode)->with('departemenRef')->get()->toBase()
+            ->merge($this->calonSesamaLevel($saya, $periode))
+            ->unique('nik');
+
+        return $calon
             ->filter(fn (User $u) => $this->bisaDipilih($saya, $u, $rows->get($u->nik), $dept, $atasan->get($u->nik, collect())))
             ->values();
     }
@@ -58,7 +97,7 @@ class PilihanPenilaiSoftComp
     /** @return string|null pesan error, null kalau berhasil */
     public function pilih(User $saya, string $nik, int $periode): ?string
     {
-        $target = $this->seDirektorat($saya, $periode)->where('nik', $nik)->first();
+        $target = $this->cariTargetEligible($saya, $nik, $periode);
         if (! $target || $periode < self::MULAI_PERIODE || $saya->akses === 'admin') {
             return 'Pegawai ini tidak bisa dipilih.';
         }
@@ -107,26 +146,74 @@ class PilihanPenilaiSoftComp
         $dinilai = PenilaiSoftComp::where('periode', $periode)->dinilaiOleh($saya->nik)->where('nik', '!=', $saya->nik)->pluck('nik');
         $bawahan = AtasanKaryawan::where('atasan_nik', $saya->nik)->where('periode', $periode)->pluck('karyawan_nik');
 
-        return User::whereIn('nik', $dinilai->diff($bawahan))->where('departemen_id', '!=', $saya->departemen_id)->get();
+        return User::whereIn('nik', $dinilai->diff($bawahan))
+            ->when(
+                $saya->departemen_id !== null,
+                fn ($q) => $q->where(fn ($w) => $w->whereNull('departemen_id')->orWhere('departemen_id', '!=', $saya->departemen_id))
+            )
+            ->get();
+    }
+
+    private function kandidatDasar(User $saya, int $periode)
+    {
+        $bawahan = AtasanKaryawan::where('atasan_nik', $saya->nik)->where('periode', $periode)->pluck('karyawan_nik');
+
+        return User::where('aktif', true)
+            ->where('akses', '!=', 'admin')
+            ->where('nik', '!=', $saya->nik)
+            ->when(
+                $saya->departemen_id !== null,
+                fn ($q) => $q->where(fn ($w) => $w->whereNull('departemen_id')->orWhere('departemen_id', '!=', $saya->departemen_id))
+            )
+            ->whereNotIn('nik', $bawahan);
     }
 
     private function seDirektorat(User $saya, int $periode)
     {
         $direktorat = $saya->departemenRef?->direktorat_id;
-        $bawahan = AtasanKaryawan::where('atasan_nik', $saya->nik)->where('periode', $periode)->pluck('karyawan_nik');
 
-        return User::where('aktif', true)->where('akses', '!=', 'admin')
-            ->where('nik', '!=', $saya->nik)
-            ->where('departemen_id', '!=', $saya->departemen_id)
-            ->whereNotIn('nik', $bawahan)
+        return $this->kandidatDasar($saya, $periode)
             ->when(! $direktorat, fn ($q) => $q->whereRaw('1 = 0'))
             ->whereHas('departemenRef', fn ($q) => $q->where('direktorat_id', $direktorat));
+    }
+
+    private function calonSesamaLevel(User $saya, int $periode): Collection
+    {
+        $level = $this->levelPimpinan($saya);
+        if (! $level) {
+            return collect();
+        }
+
+        return $this->kandidatDasar($saya, $periode)
+            ->with('departemenRef')
+            ->get()
+            ->filter(fn (User $u) => $this->levelPimpinan($u) === $level)
+            ->values();
+    }
+
+    private function cariTargetEligible(User $saya, string $nik, int $periode): ?User
+    {
+        $target = $this->seDirektorat($saya, $periode)->where('nik', $nik)->first();
+        if ($target) {
+            return $target;
+        }
+
+        $level = $this->levelPimpinan($saya);
+        if (! $level) {
+            return null;
+        }
+
+        $calon = $this->kandidatDasar($saya, $periode)->where('nik', $nik)->first();
+
+        return $calon && $this->levelPimpinan($calon) === $level ? $calon : null;
     }
 
     private function bisaDipilih(User $saya, User $target, ?PenilaiSoftComp $row, Collection $dept, Collection $atasanTarget): bool
     {
         $penilai = collect(PenilaiSoftComp::SLOT_KEYS)->map(fn ($k) => $row?->{$k})->filter();
-        $dipilih = $penilai->filter(fn ($nik) => ! $atasanTarget->contains($nik) && $dept->has($nik) && $dept->get($nik) !== $target->departemen_id);
+        $dipilih = $penilai->filter(fn ($nik) => ! $atasanTarget->contains($nik)
+            && $dept->has($nik)
+            && ($target->departemen_id === null || $dept->get($nik) !== $target->departemen_id));
 
         return ! $penilai->contains($saya->nik)
             && $penilai->count() < count(PenilaiSoftComp::SLOT_KEYS)

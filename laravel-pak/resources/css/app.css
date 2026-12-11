@@ -449,6 +449,12 @@
     .wizard-opsi.terpilih {
         @apply border-teal-600 bg-teal-50;
     }
+    .wizard-opsi-grid {
+        @apply grid grid-cols-1 sm:grid-cols-3 gap-3;
+    }
+    .wizard-opsi-grid .wizard-opsi {
+        @apply flex-col items-start gap-2 p-3;
+    }
     .wizard-opsi-bobot {
         @apply shrink-0 w-8 h-8 rounded-full border-2 border-slate-300 text-slate-500 text-xs
                font-bold flex items-center justify-center;

@@ -234,10 +234,10 @@
         <div id="ringkasanNilai" class="text-sm text-slate-600 mb-3"></div>
         <label class="form-label">Skor Final</label>
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="pilihanSkorFinal">
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="4" onclick="pilihSkorFinal(4);">4<span class="block text-xs font-normal mt-0.5" data-label-skor="4">Sangat Baik</span></button>
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="3" onclick="pilihSkorFinal(3);">3<span class="block text-xs font-normal mt-0.5" data-label-skor="3">Baik</span></button>
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="2" onclick="pilihSkorFinal(2);">2<span class="block text-xs font-normal mt-0.5" data-label-skor="2">Cukup</span></button>
-            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="1" onclick="pilihSkorFinal(1);">1<span class="block text-xs font-normal mt-0.5" data-label-skor="1">Kurang</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="4" onclick="pilihSkorFinal(4);">4<span class="block text-xs font-normal mt-0.5" data-label-skor="4">Sangat Baik</span><span class="hidden text-[10px] font-semibold uppercase tracking-wide mt-1" data-rek-skor="4">Rekomendasi</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="3" onclick="pilihSkorFinal(3);">3<span class="block text-xs font-normal mt-0.5" data-label-skor="3">Baik</span><span class="hidden text-[10px] font-semibold uppercase tracking-wide mt-1" data-rek-skor="3">Rekomendasi</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="2" onclick="pilihSkorFinal(2);">2<span class="block text-xs font-normal mt-0.5" data-label-skor="2">Cukup</span><span class="hidden text-[10px] font-semibold uppercase tracking-wide mt-1" data-rek-skor="2">Rekomendasi</span></button>
+            <button type="button" class="btn-secondary btn-sm !flex-col !h-auto !py-2.5 text-center leading-tight" data-skor="1" onclick="pilihSkorFinal(1);">1<span class="block text-xs font-normal mt-0.5" data-label-skor="1">Kurang</span><span class="hidden text-[10px] font-semibold uppercase tracking-wide mt-1" data-rek-skor="1">Rekomendasi</span></button>
         </div>
         <input type="hidden" id="skor_final">
         <div id="pesanNilai" class="mt-3"></div>
@@ -801,19 +801,52 @@ function loadNilaiPanel(){
 
 const KELAS_TOMBOL_SKOR = '!flex-col !h-auto !py-2.5 text-center leading-tight';
 
+// Soft recommendation: tombol skor yang rentang persennya cocok dengan capaian karyawan diberi
+// warna pucat + tulisan "Rekomendasi". Hanya saran -- atasan tetap bebas memilih skor lain.
+const KELAS_TOMBOL_REKOMENDASI = '!bg-teal-50 !border-teal-300 !text-teal-800';
+var skorRekomendasi = null;
+
+function gayaTombolSkor(){
+    var terpilih = parseInt(document.getElementById('skor_final').value, 10);
+    document.querySelectorAll('#pilihanSkorFinal button').forEach(function(btn){
+        var skor = parseInt(btn.dataset.skor, 10);
+        var kelas = skor === terpilih ? 'btn-primary btn-sm ' : 'btn-secondary btn-sm ';
+        if(skor === terpilih){ kelas += ''; }
+        else if(skor === skorRekomendasi){ kelas += KELAS_TOMBOL_REKOMENDASI + ' '; }
+        btn.className = kelas + KELAS_TOMBOL_SKOR;
+        var tanda = btn.querySelector('[data-rek-skor]');
+        if(tanda){ tanda.classList.toggle('hidden', skor !== skorRekomendasi); }
+    });
+}
+
 function pilihSkorFinal(skor){
     document.getElementById('skor_final').value = skor;
-    document.querySelectorAll('#pilihanSkorFinal button').forEach(function(btn){
-        var aktif = parseInt(btn.dataset.skor, 10) === skor;
-        btn.className = (aktif ? 'btn-primary btn-sm ' : 'btn-secondary btn-sm ') + KELAS_TOMBOL_SKOR;
-    });
+    gayaTombolSkor();
+}
+
+/**
+ * Cari skor yang cocok dengan persentase capaian dari teks kriteria KPI (mis. "90%-100%",
+ * "70%-79%", "< 70%", "≥ 80%"). Pakai batas bawah tiap skor: skor tertinggi yang batas bawahnya
+ * <= persen. Kriteria tidak berbentuk persen/tidak berurutan -> null (tidak ada rekomendasi).
+ */
+function hitungSkorRekomendasi(persen, kriteria){
+    if(persen === null || persen === undefined || isNaN(persen)){ return null; }
+    var batas = {};
+    for(var skor = 4; skor >= 2; skor--){
+        var teks = String((kriteria && kriteria[skor]) || '');
+        var m = teks.match(/(\d+(?:[.,]\d+)?)\s*%/);
+        if(!m || /^\s*[<≤]/.test(teks)){ return null; }
+        batas[skor] = parseFloat(m[1].replace(',', '.'));
+    }
+    if(!(batas[4] > batas[3] && batas[3] > batas[2])){ return null; }
+    for(var s2 = 4; s2 >= 2; s2--){ if(persen >= batas[s2]){ return s2; } }
+    return 1;
 }
 
 function bukaNilai(capaianId, namaKpi, kuartal, persentaseCapaian, btnEl){
     document.getElementById('nilai_capaian_id').value = capaianId;
     document.getElementById('pesanNilai').innerHTML = '';
     document.getElementById('skor_final').value = '';
-    document.querySelectorAll('#pilihanSkorFinal button').forEach(function(btn){ btn.className = 'btn-secondary btn-sm ' + KELAS_TOMBOL_SKOR; });
 
     var meta = JSON.parse((btnEl && btnEl.dataset.meta) || '{}');
     var trInfo = infoTargetRealisasi(meta.target_angka, meta.realisasi, meta.satuan);
@@ -831,6 +864,8 @@ function bukaNilai(capaianId, namaKpi, kuartal, persentaseCapaian, btnEl){
         var el = document.querySelector('[data-label-skor="'+skor+'"]');
         el.textContent = kriteria[skor] || LABEL_DEFAULT[skor];
     });
+    skorRekomendasi = hitungSkorRekomendasi(adaPersentase(persentaseCapaian) ? parseFloat(persentaseCapaian) : null, kriteria);
+    gayaTombolSkor();
 
     pakModalOpen('modalNilai');
 }

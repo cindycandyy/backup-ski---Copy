@@ -254,6 +254,7 @@
             <input type="hidden" id="klaim_skor" name="klaim_skor">
             <div>
                 <label class="form-label" id="labelDokumen" for="dokumen_pendukung">Dokumen Pendukung</label>
+                <p class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800 mb-2">Silakan unggah bukti atas kinerja Anda. Apabila bukti berupa rekapitulasi, mohon dibubuhi tanda tangan atasan Anda.</p>
                 <input class="form-input" id="dokumen_pendukung" type="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.xls,.xlsx" multiple onchange="tambahFileTerpilih(this.files); this.value='';">
                 <small class="text-slate-500 text-xs">Format PDF/DOC/JPG/PNG/XLS, maksimum 5MB per file, maksimum 10 file. Bisa upload beberapa kali, file akan terkumpul di bawah.</small>
                 <div id="daftarFileTerpilih" class="mt-2 space-y-1"></div>

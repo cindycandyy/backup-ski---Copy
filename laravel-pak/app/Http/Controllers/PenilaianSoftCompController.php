@@ -50,11 +50,29 @@ class PenilaianSoftCompController extends Controller
     {
         $saya = $request->user();
         $periode = $this->periodeAktif();
-        $list = $this->pilihan->sisa($saya, $periode) > 0 ? $this->pilihan->kandidat($saya, $periode)->shuffle()->take(6) : collect();
+        $adaSisa = $this->pilihan->sisa($saya, $periode) > 0;
+        $sesamaLevel = $adaSisa ? $this->pilihan->kandidatSesamaLevel($saya, $periode) : collect();
+        $nikSesama = $sesamaLevel->pluck('nik');
+        $list = $adaSisa
+            ? $this->pilihan->kandidat($saya, $periode)
+                ->reject(fn (User $u) => $nikSesama->contains($u->nik))
+                ->shuffle()
+                ->take(6)
+            : collect();
 
-        return response()->json(['pesan' => 'berhasil', 'data' => $list->map(fn (User $u) => [
-            'nik' => $u->nik, 'nama' => $u->nama, 'jabatan' => $u->jabatan, 'departemen' => $u->departemenRef?->nama,
-        ])->values()]);
+        $format = fn (User $u) => [
+            'nik' => $u->nik,
+            'nama' => $u->nama,
+            'jabatan' => $u->jabatan,
+            'departemen' => $u->departemenRef?->nama,
+        ];
+
+        return response()->json([
+            'pesan' => 'berhasil',
+            'label_level' => $this->pilihan->levelPimpinan($saya),
+            'sesama_level' => $sesamaLevel->map($format)->values(),
+            'data' => $list->map($format)->values(),
+        ]);
     }
 
     public function pilih(Request $request): JsonResponse

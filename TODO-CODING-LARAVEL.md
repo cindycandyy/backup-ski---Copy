@@ -1987,3 +1987,84 @@ Keempatnya ada di sistem dan KPI 2026-nya sudah masuk dari impor sebelumnya. She
 
 - Tombol "Revisi" di kartu KPI karyawan (usulan KPI dikembalikan, atau evidence dikembalikan atasan) kini merah penuh, teks putih (kelas `btn-ikon-teks-revisi` di `resources/css/app.css`, jenis `revisi` di `pakTombolIkon`). Badge status "Perlu Revisi" tetap kuning.
 - Diuji di Chrome pada salinan data dengan satu KPI berstatus revisi. Di server lain jalankan `npm run build`.
+
+## Soft recommendation skor saat Atasan 1 menilai (10 Desember 2026)
+
+- Di modal "Nilai Capaian" (halaman Atasan, `atasan/kpi/index.blade.php`), tombol skor 1-4 yang cocok dengan persentase capaian karyawan diberi warna pucat (teal muda) dan tulisan "REKOMENDASI". Hanya saran: atasan bebas memilih skor lain. Tombol yang dipilih tetap hijau tua, tombol rekomendasi tetap pucat.
+- Cara hitung (`hitungSkorRekomendasi`, di sisi tampilan saja, tanpa perubahan database/controller): ambil batas bawah persen dari teks kriteria skor 4, 3, 2 KPI itu (mis. "90%-100%", "80%-<90%"), lalu pilih skor tertinggi yang batas bawahnya tercapai; di bawah batas skor 2 = skor 1.
+- Tidak ada rekomendasi (tombol biasa) kalau: kriteria bukan persen (mis. "10 - 9 LHA", "Tepat waktu"), kriteria tidak naik berurutan dari skor 2 ke 4 (mis. KPI minimize "<=95%", ">95%-98%"), atau karyawan tidak punya target sehingga persen capaian kosong. Sengaja tidak menebak supaya tidak salah rekomendasi.
+- Diuji di Chrome pada salinan data (capaian 50%, kriteria 55%/45%/25%: tombol 3 direkomendasikan). Di server lain jalankan `npm run build`.
+
+## Pesan petunjuk di form Upload Capaian (10 Desember 2026)
+
+- Di jendela "Upload Capaian Triwulan" (`kpi/index.blade.php`), tepat di atas kolom pilih file dokumen, ditambah kotak pesan merah (latar merah muda, teks merah): "Silakan unggah bukti atas kinerja Anda. Apabila bukti berupa rekapitulasi, mohon dibubuhi tanda tangan atasan Anda."
+- Hanya perubahan tampilan, tidak ada aturan baru: sistem tidak memeriksa apakah rekapitulasi sudah bertanda tangan. Di server lain jalankan `npm run build`. Belum dilihat di browser.
+
+## Soft Comp: pilihan tambahan SVP/VP/AVP & perapian penugasan 5 wajib + 3 pilihan (10 Desember 2026)
+
+### Pilihan tambahan untuk SVP / VP / AVP
+
+- Aturan dasar tidak berubah: tiap penilai menilai maksimal 8 orang = 5 wajib (1 departemen, anggota tim dulu) + 3 pilihan sendiri (lintas departemen, 1 direktorat, maks 2 per departemen, 1 orang maks dipilih 3 penilai).
+- Baru: penilai berjabatan SVP, VP, atau AVP juga bisa memilih semua orang dengan level jabatan yang sama di seluruh perusahaan (lintas direktorat): SVP memilih SVP, VP memilih VP (termasuk "Pjs. VP"), AVP memilih AVP. Menambah, bukan mengganti; memakai jatah 3 yang sama. Level dibaca dari teks `users.jabatan` (`PilihanPenilaiSoftComp::levelPimpinan`, regex `^(Pjs?\.\s*)?(SVP|VP|AVP)\b`). Data nyata: 7 SVP, 16 VP, 2 AVP.
+- Tampilan (`penilaian-soft-comp/index.blade.php`): blok "Sesama SVP/VP/AVP (lintas direktorat)" berisi semua kandidat sejabatan (tidak diacak) dengan tombol Pilih; daftar acak se-direktorat dan "Acak Lagi" tetap. Endpoint `kandidat` kini juga mengirim `label_level` dan `sesama_level`.
+- Dikoding Gemini di `agy`, direview Claude. 5 tes baru di `PilihanPenilaiSoftCompTest`. Diuji di Chrome (akun SVP Komersial melihat 6 SVP lain; staf biasa tidak melihat blok itu).
+
+### Perapian penugasan lama (komposisi salah)
+
+- Temuan: sekitar 55 penilai menyimpang dari 5 wajib + 3 pilihan, mis. TP19417 (Roys) 3 wajib + 5 pilihan. Penyebab: penugasan dibuat sebelum sebagian pegawai dipindah departemen/direktorat, jadi pasangan lama menjadi basi (yang pindah ke Komersial jatuh ke daftar "pilihan").
+- Perintah baru `php artisan softcomp:rapikan-penilai {periode} [--dry-run] [--detail=NIK]` (`RapikanPenilaiSoftComp.php`): (1) hapus pasangan pilihan yang lintas direktorat dan kelebihan pilihan di atas 3; (2) lengkapi wajib sampai 5 dari rekan satu departemen (bawahan langsung lebih dulu, beban terendah dulu). Pasangan yang sudah punya sesi penilaian tidak pernah dihapus. Satu transaksi, idempoten (dijalankan ulang = tidak ada perubahan).
+- Diterapkan ke data asli periode 2026: 80 pasangan dihapus (70 lintas direktorat, 10 kelebihan >3), 139 pasangan wajib ditambah, 73 baris berubah. Hasil: Roys 5 wajib + 3 pilihan. Backup: `backup-db_pak-sebelum-rapikan-penilai-20261210_151324.sql` (Downloads).
+- Sisa: 17 penilai tetap kurang dari 5 wajib: 5 orang di departemen kecil (1 rekan aktif: TP03198, TP17348, TP06202, TP01194, TP07204), akun TEST001 (tanpa departemen), dan 11 orang yang rekannya sudah penuh kuota (TP19408, TP19412, TP19431, TP19437, TP18385, TP19427, TP18379, TP18380, TP11227, TP18367, TP11224).
+- Catatan: 2 pegawai nonaktif (TP07203, TP10217) masih menempati 5 slot penilai masing-masing, ikut menyebabkan sebagian rekan Komersial dan Riset & Pengembangan kehabisan target; belum dibersihkan. Perintah ini tidak mengubah generator awal; untuk periode baru, jalankan `softcomp:generate-penilai` lalu cek hasilnya.
+- Tes: 150 lulus, 4 gagal (kegagalan lama).
+
+## Bersihkan slot penilai Soft Comp milik pegawai nonaktif (2026-12-11)
+- Pegawai nonaktif TP07203 dan TP10217 masih menempati 5 slot penilai masing-masing di baris orang lain, dan punya baris penilai sendiri.
+- Backup: `~/Downloads/backup-db_pak-sebelum-bersih-nonaktif-20261211_073351.sql`.
+- Dua baris milik mereka dihapus; slot mereka di 12 baris lain dikosongkan lalu slot dirapatkan ke kiri.
+- `softcomp:rapikan-penilai 2026` dijalankan lagi untuk mengisi slot wajib yang bebas (10 pasangan wajib baru).
+- Tidak ada sesi penilaian (`penilaian_soft_comp`) yang terdampak.
+
+## Soft Comp: perapian v2 — pangkas pilihan masuk >3 & tukar pasangan wajib (2026-12-11)
+- Aturan akhir: tiap orang punya **5 penilai wajib + maks 3 penilai pilihan** (total 8 slot). Sistem pilih sudah menjaga "siapa cepat dia dapat": baris target dikunci saat dipilih dan orang ke-4 ditolak (`PilihanPenilaiSoftComp::MAKS_DIPILIH = 3`). Yang berlebih hanya data lama (mis. TP18357 punya 5 pilihan masuk, slot penuh 8 sehingga wajib rekan tidak muat).
+- `softcomp:rapikan-penilai` (agy) ditambah dua tahap:
+  - **Langkah 1c**: pilihan MASUK per target >3 dibuang, yang dipertahankan slot paling awal; pasangan yang sudah punya sesi tidak disentuh.
+  - **Langkah 2c, tukar pasangan** (augmenting path, swap tunggal + fallback 2 langkah, maks 1000 iterasi): penilai yang kurang wajib mengambil target penuh, penilai lama dipindah ke target yang masih kosong. Tidak membuat penilai lain turun di bawah 5.
+- Ringkasan perintah menampilkan "kelebihan pilihan masuk >3: N" dan "tukar pasangan: N".
+- Tes: 10 tes `RapikanPenilaiSoftComp` lulus; total 154 lulus, 4 gagal lama.
+- Diterapkan ke data asli 2026 (backup `backup-db_pak-sebelum-rapikan-v2-20261211_080100.sql`): 11 pasangan dihapus (kelebihan pilihan masuk), 15 wajib ditambah (2 lewat tukar pasangan).
+- Catatan: tahap tukar membuat perintah ~5–7 menit pada data asli (loop bersarang). Belum dioptimasi.
+- Sisa yang belum 5 wajib (batas aturan, bukan bug): 5 departemen berisi 2 orang (TP03198, TP17348, TP06202, TP01194, TP07204), TEST001 (tanpa departemen), dan departemen kecil yang satu anggotanya sudah menerima penilai wajib dari bawahan di departemen lain sehingga kuota wajib masuk 5 penuh (contoh TP18367/2115300).
+
+## Soft Comp: pilihan jawaban berlabel 0–5 dan urutan tetap (2026-12-11)
+- Sistem lama (`soal.php`) mengacak opsi (`order by rand()`), berlabel huruf A–F, bobot disembunyikan. Sistem baru sempat meniru itu.
+- Revisi: opsi diurutkan tetap menurut bobot menaik 0→5 (0 = "Tidak menunjukkan …", 5 = "Mendorong …"), lencana tiap opsi menampilkan angka bobot, halaman review menulis "Jawaban 3" (bukan huruf). Tombol "Lihat penjelasan" tetap.
+- Hanya `penilaian-soft-comp/show.blade.php` yang berubah (agy); backend, perhitungan skor, dan CSS tidak diubah. Tes SoftComp: 35 lulus.
+- Konsekuensi disengaja: peserta kini melihat angka, jadi bisa cenderung memilih angka tinggi. Panduan/PPT yang masih menyebut huruf A–F perlu diperbarui.
+- Dicek di Chrome (headed, salinan DB, akun TP19417): urutan opsi 0→5 tetap di 3 soal dan setelah reload, lencana berupa angka, halaman review menulis "Jawaban 2/3/4". Server & DB tiruan sudah dihapus.
+
+## Soft Comp: soal & standar per jabatan mengikuti Matriks KKJ — Departemen Administrasi Keuangan dulu (2026-12-11)
+- Sumber: `Downloads/2.1 MATRIKS KKJ SOFT COMPETENCY TAHUN 2026 - kirim.xlsx`, sheet "Adm Keu". Kolom Excel = 21 kompetensi (SS, Inn, Ing, TW | BA, ST, DEV, DE, CL, AT, CT, TE, BPO | INF, CO, SCF, SCT, RB, FLX, IC, OA), urutannya sama dengan `soal_soft_comp` id 1–21.
+- Sel terisi = kompetensi itu berlaku untuk jabatan dengan `std` = angka di sel; sel kosong = `std` 0 (tidak muncul untuk penilai, lewat scope `berlaku()`). Contoh: SVP → semua peran kecuali BPO.
+- Diterapkan ke 12 jabatan departemen id 5 (backup `backup-db_pak-sebelum-matriks-kkj-admkeu-20261211_081907.sql`). Hasil (soal aktif / std): SVP 17/5; VP Akuntansi & Anggaran 16/4; VP Keuangan 16/4; VP Evaluasi Strategik & Big Data 18/4; Staf Muda TI 14/3; Staf Pemula (Akuntansi, Anggaran & Pelaporan, Pajak, Evaluasi) 12/2; Pelaksana Satu Akuntansi 12/1; Pelaksana Satu & Muda Perbendaharaan 11/1.
+- Pemetaan nama jabatan DB ↔ Excel (ditebak, perlu konfirmasi): "Pjs. Staf Pemula X" memakai baris Staf Pemula X; "Pelaksana Satu/Muda …" memakai baris "Pelaksana …" (Excel hanya punya "Pelaksana"); "Staf Muda Teknologi Informasi" memakai baris 28 yang di Excel berlabel "Staf Pemula Teknologi Informasi" tapi berstd 3 (diduga salah ketik, ada dua baris berlabel sama).
+- Efek samping: nilai `std` lama (SVP 4, VP 3, staf 1) diganti angka matriks (SVP 5, VP 4, staf 2–3, pelaksana 1), jadi skor gap berubah untuk departemen ini. Tidak ada sesi penilaian Adm Keu yang sudah berjalan.
+- Blok kedua di sheet ("Staf Madya/Muda/Pemula/Pelaksana Departemen Administrasi Keuangan") tidak dipakai karena tidak ada jabatan itu di DB.
+- Belum dibuat command reusable; skrip sementara untuk departemen lain tinggal ganti nama sheet dan peta jabatan.
+- Dicek di Chrome (headed, salinan DB): TP19408 menilai SVP Administrasi Keuangan (Alfa Primasatya, 2125364) → 17 soal: SS Inn Ing TW | BA ST DEV DE CL AT CT TE | INF CO SCT IC OA (tanpa BPO, SCF, RB, FLX), sesuai matriks. Server & DB tiruan sudah dihapus.
+
+## Soft Comp: tampilan opsi jawaban diringkas (2026-12-11)
+- Opsi 0–5 ditampilkan sebagai grid 3 kolom × 2 baris (0 1 2 / 3 4 5; 1 kolom di layar sempit), angka di atas teks. Tombol "Lihat penjelasan" dihapus dari tampilan penilai (kolom `keterangan` di database tidak diubah).
+- File: `penilaian-soft-comp/show.blade.php` (renderSoal) dan kelas `.wizard-opsi-grid` di `resources/css/app.css` (perlu `npm run build`).
+- Dicek di Chrome (headed, salinan DB): 6 kartu di posisi 3×2, tidak ada teks "Lihat penjelasan". Server & DB tiruan dihapus. Tes SoftComp lulus.
+
+## Soft Comp: Matriks KKJ — Departemen SDM & Tata Kelola (2026-12-11)
+- Sheet "SDM & Tata Kelola" diterapkan ke 21 jabatan departemen id 11 dengan skrip yang sama seperti Adm Keu (sekarang parametrik lewat env `SHEET` dan `PETA`; belum dijadikan command). Backup: `backup-db_pak-sebelum-matriks-kkj-sdm-20261211_083236.sql`.
+- Pemetaan: semua nama jabatan DB punya padanan di Excel (beda hanya koma). "Pelaksana Satu/Muda X" memakai baris "Pelaksana X"; "Pelaksana/Staf … Kepala Satuan Pengamanan" memakai baris 9–10 blok kedua.
+- Hasil (soal aktif / std): SVP 18/5 (tanpa TE, SCF, SCT; BPO ikut); VP Hukum & VP SDM-Umum 17/4; Staf Muda 11–14/3; Staf Pemula 11–15/2; Pelaksana 10–13/1.
+- Sesi uji yang sudah ada di departemen ini hanya berisi jawaban soal 1–3 (kompetensi inti, berlaku untuk semua jabatan), jadi tidak terdampak.
+- Dicek di Chrome (headed, salinan DB): TP18366 menilai SVP SDM & Tata Kelola → 18 soal: SS Inn Ing TW | BA ST DEV DE CL AT CT BPO | INF CO RB FLX IC OA, sesuai baris Excel. Server & DB tiruan dihapus.
+
+## Soft Comp: petunjuk pengisian di atas judul soal (2026-12-11)
+- Di halaman Isi Penilaian Soft Comp (`penilaian-soft-comp/show.blade.php`, `renderHeader`) ditambah kotak biru muda di ATAS tulisan "Soal n dari N" (bukan di atas judul soal; hanya tampil saat mengisi, tidak di layar review): "Pilih jawaban yang paling menggambarkan kondisi nyata karyawan yang Anda nilai."
+- Dicek di Chrome (headed, salinan DB); server & DB tiruan dihapus. Perlu `npm run build` di server lain.
