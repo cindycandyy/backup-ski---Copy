@@ -187,7 +187,7 @@ class KpiScoreCalculator
     public function hitungTotalKaryawan(string $nik, int $periode): array
     {
         $kpiList = KpiIndividu::with([
-            'capaianKuartal' => fn ($q) => $q->withoutGlobalScope('terkirim')->where('tahun', $periode),
+            'capaianKuartal' => fn ($q) => $q->where('tahun', $periode), // draft (belum dikirim) tidak boleh masuk skor
         ])
             ->untukKaryawanPeriode($nik, $periode)
             ->aktif()

@@ -2213,3 +2213,11 @@ Daftar "Satu Level Jabatan" (SVP=SPM=Staf Utama; VP=Staf Madya; AVP) tidak lagi 
 ### Direksi tidak dinilai oleh staf (11 Des 2026)
 
 Direktur (jabatan "Direktur …") hanya boleh dinilai sesama direksi di Soft Comp. `softcomp:generate-penilai` tidak menugaskan non-direksi menilai direksi; `PilihanPenilaiSoftComp::kandidatDasar()` menyembunyikan direksi dari kandidat pilihan non-direksi; `SimpanPenilaiSoftCompRequest` menolak penugasan manual staf → direksi. Data 2026 dibersihkan (3 baris direksi, slot non-direksi dicabut).
+
+### Cek sebelum deploy (13 Des 2026)
+
+- Draft capaian (belum dikirim) sebelumnya ikut terhitung di `KpiScoreCalculator::hitungTotalKaryawan()` (dipakai Dashboard dan Nilai PAK) karena `withoutGlobalScope('terkirim')`. Diperbaiki: draft tidak masuk skor. Tes `KpiUploadCapaianTest::test_draft_tidak_terlihat_oleh_skor_maupun_atasan` kini lulus.
+- Tes lama diperbarui: `KpiIndividuValidasiTest` (frekuensi sekarang wajib) dan `ExampleTest` (beranda mengalihkan tamu ke login). Seluruh tes: 194 lulus, 0 gagal.
+- Dibuat `laravel-pak/.env.production.example` (APP_ENV=production, APP_DEBUG=false, LOG_LEVEL=error, SESSION_SECURE_COOKIE=true) untuk jadi `.env` di hosting.
+- `npm run build` diulang (public/build sebelumnya usang).
+- Catatan: 235 dari 236 akun masih memakai password `password` (akan diganti setelah deploy). Akun `TEST001` (Test User) masih ada di db_pak.

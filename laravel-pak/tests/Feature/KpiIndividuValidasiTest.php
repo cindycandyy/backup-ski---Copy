@@ -18,7 +18,7 @@ class KpiIndividuValidasiTest extends TestCase
 
         $this->actingAs($user)->postJson('/kpi-individu', [
             'nama' => 'KPI A', 'tipe_kpi' => 'Teknis Individu', 'bobot' => 60,
-            'tipe_validitas' => 'DOKUMEN', 'periode' => now()->year,
+            'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Yearly', 'periode' => now()->year,
         ])->assertOk();
     }
 
@@ -29,7 +29,7 @@ class KpiIndividuValidasiTest extends TestCase
 
         $this->actingAs($user)->postJson('/kpi-individu', [
             'nama' => 'KPI B', 'tipe_kpi' => 'Teknis Individu', 'bobot' => 50,
-            'tipe_validitas' => 'DOKUMEN', 'periode' => now()->year,
+            'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Yearly', 'periode' => now()->year,
         ])->assertStatus(422)->assertJsonValidationErrors('bobot');
     }
 
@@ -40,7 +40,7 @@ class KpiIndividuValidasiTest extends TestCase
 
         $this->actingAs($user)->postJson('/kpi-individu', [
             'id' => $kpi->id, 'nama' => 'KPI A edit', 'tipe_kpi' => 'Teknis Individu', 'bobot' => 80,
-            'tipe_validitas' => 'DOKUMEN', 'periode' => now()->year,
+            'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Yearly', 'periode' => now()->year,
         ])->assertOk();
     }
 
