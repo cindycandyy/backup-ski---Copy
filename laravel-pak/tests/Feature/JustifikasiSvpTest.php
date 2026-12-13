@@ -608,11 +608,11 @@ class JustifikasiSvpTest extends TestCase
             'dibuka_oleh' => $admin->nik,
         ]);
 
-        // Nilai > 1.00 ditolak (422)
+        // Nilai > 3.00 ditolak (422)
         $this->actingAs($svp)->postJson(route('justifikasi.simpan'), [
             'periode' => $periode,
             'data' => [
-                ['nik' => $bawahan->nik, 'nilai' => 1.05, 'alasan' => 'Alasan cukup panjang'],
+                ['nik' => $bawahan->nik, 'nilai' => 3.05, 'alasan' => 'Alasan cukup panjang'],
             ],
         ])->assertStatus(422)->assertJsonPath('pesan', 'gagal');
 

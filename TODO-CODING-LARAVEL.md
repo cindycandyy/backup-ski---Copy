@@ -2114,7 +2114,7 @@ Keempatnya ada di sistem dan KPI 2026-nya sudah masuk dari impor sebelumnya. She
 - tombol Reset dan **Simpan Justifikasi**.
 
 **Aturan (keputusan saya, perlu dikonfirmasi):**
-- Hanya admin; batas penyesuaian ±1,00 (dinaikkan dari ±0,30 pada 11 Des 2026), kelipatan 0,05.
+- Hanya admin; batas penyesuaian ±3,00 (dinaikkan dari ±0,30 menjadi ±1,00 pada 11 Des 2026, lalu ±3,00 pada 13 Des 2026), kelipatan 0,05.
 - Alasan wajib (min 5 karakter) kalau penyesuaian ≠ 0. Nilai 0 = hapus penyesuaian.
 - Nilai akhir = nilai PAK + penyesuaian, dibatasi 0–4; kategori dihitung ulang dari nilai akhir.
 - Kelengkapan A/B/C/D dinilai dari nilai akhir.

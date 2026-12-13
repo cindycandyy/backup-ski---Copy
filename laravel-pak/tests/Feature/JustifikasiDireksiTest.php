@@ -459,7 +459,7 @@ class JustifikasiDireksiTest extends TestCase
         $this->actingAs($dirut)->postJson(route('justifikasi.direksi.simpan'), [
             'periode' => $periode,
             'data' => [
-                ['nik' => $svp->nik, 'nilai' => 1.05, 'alasan' => 'Alasan cukup panjang'],
+                ['nik' => $svp->nik, 'nilai' => 3.05, 'alasan' => 'Alasan cukup panjang'],
             ],
         ])->assertStatus(422)->assertJsonPath('pesan', 'gagal');
 

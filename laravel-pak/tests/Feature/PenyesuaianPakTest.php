@@ -201,7 +201,7 @@ class PenyesuaianPakTest extends TestCase
         $karyawan = User::factory()->create(['akses' => 'user']);
         $this->buatKpiAktif($karyawan, $periode, 80);
 
-        foreach ([1.05, -1.05] as $nilaiTidakValid) {
+        foreach ([3.05, -3.05] as $nilaiTidakValid) {
             $this->actingAs($admin)->postJson(route('laporan.nilai-pak.penyesuaian'), [
                 'periode' => $periode,
                 'data' => [

@@ -418,7 +418,7 @@ window.PakJustifikasi = (function () {
             if (inputNilai) {
                 var raw = parseFloat(inputNilai.value);
                 if (isNaN(raw) || raw < -CONFIG.batas - 1e-9 || raw > CONFIG.batas + 1e-9) {
-                    if (!errorMsg) errorMsg = 'Nilai penyesuaian untuk ' + escapeHtml(row.nama) + ' harus antara -1,00 dan +1,00.';
+                    if (!errorMsg) errorMsg = 'Nilai penyesuaian untuk ' + escapeHtml(row.nama) + ' harus antara -3,00 dan +3,00.';
                     if (!firstInvalidInput) firstInvalidInput = inputNilai;
                     return;
                 }
@@ -600,7 +600,7 @@ window.PakJustifikasi = (function () {
                             '<button type="button" class="just-btn-kurang px-2 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-colors" onclick="PakJustifikasi.ubahStep(' + idx + ', -0.05)" ' + (r.nilai <= -CONFIG.batas + 1e-9 ? 'disabled' : '') + ' title="Kurangi 0,05">&minus;</button>' +
                             '<div class="flex items-center border-x border-slate-200 bg-white px-1">' +
                                 '<span class="just-tanda-plus text-xs font-semibold text-teal-700 select-none' + (r.nilai > 1e-9 ? '' : ' hidden') + '">+</span>' +
-                                '<input type="number" step="0.05" min="-1.00" max="1.00" class="just-input-nilai w-14 py-1 text-center text-sm font-medium text-slate-800 tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" value="' + (Math.abs(r.nilai) < 1e-9 ? 0 : r.nilai).toFixed(2) + '" oninput="PakJustifikasi.onInputNilai(' + idx + ', this)" onblur="PakJustifikasi.onBlurNilai(' + idx + ', this)">' +
+                                '<input type="number" step="0.05" min="-3.00" max="3.00" class="just-input-nilai w-14 py-1 text-center text-sm font-medium text-slate-800 tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" value="' + (Math.abs(r.nilai) < 1e-9 ? 0 : r.nilai).toFixed(2) + '" oninput="PakJustifikasi.onInputNilai(' + idx + ', this)" onblur="PakJustifikasi.onBlurNilai(' + idx + ', this)">' +
                             '</div>' +
                             '<button type="button" class="just-btn-tambah px-2 py-1 text-sm font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-40 transition-colors" onclick="PakJustifikasi.ubahStep(' + idx + ', 0.05)" ' + (r.nilai >= CONFIG.batas - 1e-9 ? 'disabled' : '') + ' title="Tambah 0,05">+</button>' +
                         '</div>';
@@ -633,7 +633,7 @@ window.PakJustifikasi = (function () {
         if (!readOnly) {
             html +=
                 '<div class="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-slate-200">' +
-                    '<p class="text-xs text-slate-500">Batas penyesuaian &plusmn;1,00 per karyawan; nilai akhir dibatasi 0&ndash;4; alasan wajib bila ada penyesuaian</p>' +
+                    '<p class="text-xs text-slate-500">Batas penyesuaian &plusmn;3,00 per karyawan; nilai akhir dibatasi 0&ndash;4; alasan wajib bila ada penyesuaian</p>' +
                     '<div class="flex items-center gap-2 shrink-0">' +
                         '<button type="button" class="btn-secondary btn-sm" onclick="PakJustifikasi.reset()"' + (rows.length === 0 ? ' disabled' : '') + '>Reset</button>' +
                         '<button type="button" class="btn-primary btn-sm" onclick="PakJustifikasi.simpan(this)"' + (rows.length === 0 ? ' disabled' : '') + '>Simpan Justifikasi</button>' +
