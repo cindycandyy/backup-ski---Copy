@@ -2261,3 +2261,12 @@ Permintaan: tidak ada waktu ujian di luar jadwal, semua karyawan sudah terjadwal
 - Format file = `--format=section` (kolom A–Q). Dengan `section-flat` kolom frekuensi terbaca "MAXIMIZE" dan semua KPI target terlewat (itu sebab sebelumnya hanya KPI Wajib yang masuk).
 - Dimasukkan 8 KPI target (total bobot 100%) ke `db_pak`; 7 KPI Wajib yang sudah ada dipertahankan (no_urut digeser jadi 9–15). Backup: `Downloads\db_pak_backup_sebelum_import_masfadil_*.sql`.
 - Sheet "Form Jabatan SVP ATM" tidak punya NIK di Excel (NIK TP07212 diisi manual, tidak diimpor karena sudah ada).
+
+## Ganti KPI Agung Wicaksono (TP19418) ke sheet VP + export DB + demo tunnel — 2026-12-14
+
+- **KPI Agung Wicaksono (Staf Muda Perencanaan & Pengembangan Produk)**: sebelumnya berisi KPI dari sheet "Form Jabatan AVP AWS" (total bobot target hanya 54%). Diganti dengan sheet **"Form Jabatan VP AWS"** (`02. Formulir KPI Individu (1).xlsx`) sesuai keputusan user: 22 baris (15 KPI target total bobot 100,00 + 7 KPI Wajib), status aktif, periode 2026. Total baris `kpi_individu` 3719 → 3721.
+- Cara: import `--format=section --skip-sheet="Form Jabatan AVP AWS" --no-interaction` ke database sementara `db_imp` (klon `db_pak`, KPI Agung dihapus dulu), lalu `INSERT…SELECT` ke `db_pak` setelah menghapus 20 baris lama. Backup: `Downloads\db_pak_backup_sebelum_ganti_kpi_agung_20261214_1329.sql`. Tidak ada capaian/riwayat approval yang terkait. `db_imp` dihapus.
+- Catatan: `kpi:import-excel` menanyakan konfirmasi "Lanjutkan import?"; kalau dijalankan non-interaktif WAJIB pakai `--no-interaction`, kalau tidak proses menggantung.
+- Ke Riset perlu dikonfirmasi: jabatan di DB "Staf Muda" tetapi sheet berjudul "VP Pengembangan & Perijinan Produk" (KPI VP seperti Laba Bersih/EBITDA Margin dipakai untuk Staf Muda).
+- **Export DB hosting terbaru**: `Downloads\db_pak_untuk_hosting_20261214.sql` + `.zip` (dibuat sebelum penggantian KPI Agung, jadi belum berisi perubahan ini — buat ulang bila perlu).
+- **Demo tunnel**: `cloudflared tunnel --url http://127.0.0.1:8766` + server `artisan` terisolasi di klon `db_cek` (password akun lain diacak; hanya Roys TP19417, Nurina TP15295, Agung S. TP03195 yang `password`). Setelah demo: matikan tunnel/server 8766 dan `drop database db_cek`.
