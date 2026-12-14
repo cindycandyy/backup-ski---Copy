@@ -2242,3 +2242,22 @@ Permintaan: tidak ada waktu ujian di luar jadwal, semua karyawan sudah terjadwal
 - Backend: `PermintaanWaktuHardController`, `PermintaanWaktuHardAdminController`, model `PermintaanWaktuHard`, route `permintaan-waktu`, bypass jadwal di `SesiUjianHard::alasanTertutup()` (kini tanpa parameter `nik`), tes `PermintaanWaktuHardUlangTest`.
 - Tabel `permintaan_waktu_hard` sengaja TIDAK di-drop (riwayat data aman; bisa dihapus lewat migrasi nanti).
 - Ujian kini hanya bisa dikerjakan di jendela jadwal global (`Jadwal Ujian`). Tes: 192 lulus.
+
+---
+
+## Revisi PPT Panduan (v2) — 2026-12-14
+
+- PPT tanpa video tersemat (28 slide); video terpisah hanya Karyawan (`v1_karyawan.mp4`) dan Atasan (`v2_atasan.mp4`). Tidak ada tutorial admin dan tidak ada video Justifikasi.
+- Semua tangkapan layar & video memakai akun Roys Dwinugroho (TP19417) dan rantai atasannya: Atasan 1 Nurina Listya Manggiasih (TP15295), Atasan 2 Ahmad Agung Suhastyo (TP03195).
+- Bagian Atasan dipisah: "Atasan 1 dan Atasan 2: apa bedanya?", bab Atasan 1 (approve target, menilai evidence, skor/kembalikan, Soft Comp satu level), bab Atasan 2 (persetujuan lanjutan target KPI & nilai Atasan 1).
+- Tombol "Kirim Q4 ke Atasan" kini "Kirim ke Atasan"; fitur jam khusus Hard Comp sudah tidak ada di slide.
+- Direkam pada salinan database (`db_cek`, sudah di-drop).
+
+---
+
+## Import KPI dari Excel "02. Formulir KPI Individu (1).xlsx" (Riset & Pengembangan) — 2026-12-14
+
+- Dari 9 sheet, 8 karyawan sudah punya KPI di DB (dilewati). Hanya **Mas Fadil (TP16336)** yang belum punya KPI target (hanya 7 KPI Wajib).
+- Format file = `--format=section` (kolom A–Q). Dengan `section-flat` kolom frekuensi terbaca "MAXIMIZE" dan semua KPI target terlewat (itu sebab sebelumnya hanya KPI Wajib yang masuk).
+- Dimasukkan 8 KPI target (total bobot 100%) ke `db_pak`; 7 KPI Wajib yang sudah ada dipertahankan (no_urut digeser jadi 9–15). Backup: `Downloads\db_pak_backup_sebelum_import_masfadil_*.sql`.
+- Sheet "Form Jabatan SVP ATM" tidak punya NIK di Excel (NIK TP07212 diisi manual, tidak diimpor karena sudah ada).
