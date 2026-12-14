@@ -93,11 +93,6 @@
                 </div>
             </div>
 
-            <p class="text-xs text-slate-500 border-t border-slate-200 pt-3">
-                Karyawan yang mengajukan jam khusus dan sudah disetujui admin bisa mengerjakan
-                ujian di luar jadwal ini, khusus utk jendela tanggal+jam yang disetujui. Lihat
-                <a href="{{ route('hard-comp.permintaan-waktu.index') }}" class="link">Permintaan Waktu Khusus</a>.
-            </p>
         </div>
     </div>
 </div>

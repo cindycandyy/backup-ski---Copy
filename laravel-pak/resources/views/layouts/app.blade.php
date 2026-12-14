@@ -138,7 +138,7 @@
         ['route' => 'dashboard', 'title' => 'Dashboard', 'ikon' => 'LayoutDashboard'],
         ['route' => 'laporan.kpi.index', 'title' => 'KPI', 'sub' => 'Target & capaian kinerja', 'ikon' => 'ChartColumn', 'badge' => $sidebarBadgeKpi ?? 0],
         ['route' => 'soft-comp.index', 'title' => 'Soft Comp', 'sub' => 'Penilaian sikap kerja', 'ikon' => 'ChartLine'],
-        ['route' => 'hard-comp.index', 'title' => 'HardComp', 'sub' => 'Ujian pengetahuan kerja', 'ikon' => 'FilePen', 'badge' => $sidebarBadgeHardComp ?? 0],
+        ['route' => 'hard-comp.index', 'title' => 'HardComp', 'sub' => 'Ujian pengetahuan kerja', 'ikon' => 'FilePen'],
         ['route' => 'laporan.nilai-pak.index', 'title' => 'Penilaian Gabungan (PAK)', 'sub' => 'Nilai akhir kinerja karyawan', 'ikon' => 'Trophy'],
     ];
     $navData = [

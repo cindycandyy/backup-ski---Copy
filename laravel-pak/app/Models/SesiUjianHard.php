@@ -90,19 +90,10 @@ class SesiUjianHard extends Model
      * Alasan ujian tertutup saat ini, atau null kalau sedang terbuka -- persis logika
      * JadwalUjianHardController::alasanTertutup() sebelum diekstrak ke sini.
      *
-     * Kalau $nik diisi dan karyawan itu punya PermintaanWaktuHard yang disetujui DAN sedang
-     * berlaku (tanggal+jam sekarang ada di jendela yang disetujui), jendela jam normal
-     * dilewati -- khusus utk karyawan itu, khusus utk saat itu saja (bukan flag permanen,
-     * query at-request-time lewat PermintaanWaktuHard::approvedUntukSekarang()).
-     *
      * @param  array{tgl_mulai: string, tgl_berakhir: string, jam_awal: string, jam_akhir: string}|null  $jadwal
      */
-    public static function alasanTertutup(?array $jadwal = null, ?string $nik = null): ?string
+    public static function alasanTertutup(?array $jadwal = null): ?string
     {
-        if ($nik !== null && PermintaanWaktuHard::approvedUntukSekarang($nik)) {
-            return null;
-        }
-
         $jadwal ??= self::jadwal();
         $hariIni = now()->toDateString();
 
@@ -123,8 +114,8 @@ class SesiUjianHard extends Model
         return null;
     }
 
-    public static function sedangTerbuka(?string $nik = null): bool
+    public static function sedangTerbuka(): bool
     {
-        return self::alasanTertutup(nik: $nik) === null;
+        return self::alasanTertutup() === null;
     }
 }

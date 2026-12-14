@@ -16,7 +16,6 @@ $menu = [
     ['route' => 'hard-comp.status.index', 'title' => 'Status Pengerjaan', 'desc' => 'Pantau siapa yang sudah, sedang, dan belum mengerjakan ujian.', 'ikon' => 'ChartColumn'],
     ['route' => 'hard-comp.hasil.index', 'title' => 'Hasil Penilaian', 'desc' => 'Rekap nilai per pegawai, bisa diunduh sebagai PDF atau Excel.', 'ikon' => 'ChartLine'],
     ['route' => 'hard-comp.kerjakan.index', 'title' => 'Pengerjaan Ujian', 'desc' => 'Layar karyawan mengerjakan soal dengan timer dan simpan otomatis.', 'ikon' => 'Timer'],
-    ['route' => 'hard-comp.permintaan-waktu.index', 'title' => 'Permintaan Waktu Khusus', 'desc' => 'Approve/tolak pengajuan karyawan yang ingin ujian di luar jadwal normal.', 'ikon' => 'Clock'],
 ];
 @endphp
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

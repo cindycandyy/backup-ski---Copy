@@ -49,7 +49,6 @@ class DashboardController extends Controller
                 'isAtasan' => false,
                 'totalKaryawanAktif' => $totalKaryawanAktif,
                 'menungguApprovalKpiAdmin' => $this->tugasPending->menungguApprovalKpiAdmin($user, $periode),
-                'menungguApprovalPermintaanWaktuHard' => $this->tugasPending->menungguApprovalPermintaanWaktuHard($user),
                 'progresPeriode' => [
                     'kpi' => ['selesai' => $karyawanPunyaKpi, 'total' => $totalKaryawanAktif],
                     'softComp' => ['selesai' => $softCompSelesai, 'total' => $softCompTotal],
@@ -77,7 +76,6 @@ class DashboardController extends Controller
             'isAtasan' => $user->hasRole('atasan'),
             'menungguTargetKpi' => $this->tugasPending->menungguApprovalTargetKpi($user, $periode),
             'menungguCapaian' => $this->tugasPending->menungguPenilaianCapaian($user, $periode),
-            'menungguApprovalPermintaanWaktuHard' => $this->tugasPending->menungguApprovalPermintaanWaktuHard($user),
             'periodeJustifikasiSvp' => $this->tugasPending->periodeJustifikasiSvp($user),
             'periodeJustifikasiDireksi' => $this->tugasPending->periodeJustifikasiDireksi($user),
         ]);

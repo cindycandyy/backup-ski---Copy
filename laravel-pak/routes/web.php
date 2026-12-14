@@ -6,7 +6,6 @@ use App\Http\Controllers\Admin\KpiApprovalController;
 use App\Http\Controllers\Admin\KpiIndividuAdminController;
 use App\Http\Controllers\Admin\KpiPunishmentRewardController;
 use App\Http\Controllers\Admin\PenilaianCapaianApprovalController;
-use App\Http\Controllers\Admin\PermintaanWaktuHardAdminController;
 use App\Http\Controllers\Admin\ResetKpiController;
 use App\Http\Controllers\AtasanKpiApprovalController;
 use App\Http\Controllers\AtasanKpiController;
@@ -25,7 +24,6 @@ use App\Http\Controllers\PegawaiController;
 use App\Http\Controllers\PenilaianCapaianController;
 use App\Http\Controllers\PenilaianSoftCompController;
 use App\Http\Controllers\PenilaiSoftCompController;
-use App\Http\Controllers\PermintaanWaktuHardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ResetPenilaianController;
 use App\Http\Controllers\SesiUjianHardController;
@@ -159,11 +157,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/{sesi}/jawaban', [SesiUjianHardController::class, 'simpanJawaban'])->name('jawaban.store');
         Route::post('/{sesi}/submit', [SesiUjianHardController::class, 'submitFinal'])->name('submit');
 
-        // Pengajuan jam ujian di luar jadwal normal (sisi karyawan: ajukan + lihat punya sendiri).
-        Route::prefix('permintaan-waktu')->name('permintaan-waktu.')->group(function () {
-            Route::post('/', [PermintaanWaktuHardController::class, 'ajukan'])->name('ajukan');
-            Route::get('/punya-saya', [PermintaanWaktuHardController::class, 'punyaKu'])->name('punya-saya');
-        });
     });
 
     /*
@@ -213,13 +206,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/export/excel', [HasilHardCompController::class, 'exportExcel'])->name('export.excel');
         });
 
-        // Approval admin utk pengajuan jam ujian karyawan di luar jadwal normal.
-        Route::prefix('permintaan-waktu')->name('permintaan-waktu.')->group(function () {
-            Route::get('/', [PermintaanWaktuHardAdminController::class, 'index'])->name('index');
-            Route::get('/data', [PermintaanWaktuHardAdminController::class, 'data'])->name('data');
-            Route::post('/{permintaan}/approve', [PermintaanWaktuHardAdminController::class, 'approve'])->name('approve');
-            Route::post('/{permintaan}/reject', [PermintaanWaktuHardAdminController::class, 'reject'])->name('reject');
-        });
     });
 
     // Modul Master Data -- Pegawai/Jabatan/Assignment Soft Competency/Reset/Setting, role admin

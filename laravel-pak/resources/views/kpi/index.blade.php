@@ -1422,7 +1422,7 @@ function renderPanelKirim(kirim){
         return '<div class="flex flex-wrap items-center justify-between gap-3 border border-amber-200 bg-amber-50 rounded-lg p-3 mt-3 text-sm">' +
             '<div class="min-w-0"><strong>'+q+'</strong>: '+s.ids.length+' evidence tersimpan, belum dikirim ('+s.jumlah_lengkap+' dari '+s.jumlah_wajib+' KPI sudah ada evidence).' +
             (siap ? '' : '<div class="text-xs text-slate-600 mt-1">Masih perlu evidence: '+s.kurang.map(escapeHtml).join(', ')+'</div>') + '</div>' +
-            (siap ? '<button type="button" class="btn-success btn-sm shrink-0" onclick="konfirmasiKirim(\''+q+'\', '+s.ids.length+');">Kirim '+q+' ke Atasan</button>' : '') +
+            (siap ? '<button type="button" class="btn-success btn-sm shrink-0" onclick="konfirmasiKirim(\''+q+'\', '+s.ids.length+');">Kirim ke Atasan</button>' : '') +
         '</div>';
     }).join('');
 }

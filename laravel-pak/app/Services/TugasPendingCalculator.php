@@ -8,7 +8,6 @@ use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\PenilaiSoftComp;
 use App\Models\PenilaianSoftComp;
-use App\Models\PermintaanWaktuHard;
 use App\Models\User;
 
 /**
@@ -88,16 +87,6 @@ class TugasPendingCalculator
         return [$langsung, AtasanKaryawan::whereIn('atasan_nik', $langsung)->where('periode', $periode)->pluck('karyawan_nik')];
     }
 
-    /** Jumlah pengajuan jam ujian Hard Comp yang menunggu approval admin. */
-    public function menungguApprovalPermintaanWaktuHard(User $user): int
-    {
-        if (! $user->hasRole('admin')) {
-            return 0;
-        }
-
-        return PermintaanWaktuHard::where('status', 'menunggu')->count();
-    }
-
     /** Jumlah usulan KPI Individu (lintas semua karyawan) yang menunggu approval final admin. */
     public function menungguApprovalKpiAdmin(User $user, int $periode): int
     {
@@ -162,7 +151,6 @@ class TugasPendingCalculator
         return $this->tugasPenilaianSoftCompBelumSelesai($user, $periode)
             + $this->menungguApprovalTargetKpi($user, $periode)
             + $this->menungguPenilaianCapaian($user, $periode)
-            + $this->menungguApprovalPermintaanWaktuHard($user)
             + $this->menungguApprovalKpiAdmin($user, $periode)
             + $this->menungguJustifikasiSvp($user)
             + $this->menungguJustifikasiDireksi($user);
@@ -205,13 +193,6 @@ class TugasPendingCalculator
                 $this->menungguPenilaianCapaian($user, $periode),
                 'FilePen',
                 route('atasan.kpi.index', ['jenis' => 'capaian'])
-            ),
-            $item(
-                'Permintaan Waktu Ujian',
-                'pengajuan jam ujian khusus menunggu persetujuan Anda',
-                $this->menungguApprovalPermintaanWaktuHard($user),
-                'Clock',
-                route('hard-comp.permintaan-waktu.index')
             ),
             $item(
                 'Approval KPI Admin',

@@ -2221,3 +2221,24 @@ Direktur (jabatan "Direktur …") hanya boleh dinilai sesama direksi di Soft Com
 - Dibuat `laravel-pak/.env.production.example` (APP_ENV=production, APP_DEBUG=false, LOG_LEVEL=error, SESSION_SECURE_COOKIE=true) untuk jadi `.env` di hosting.
 - `npm run build` diulang (public/build sebelumnya usang).
 - Catatan: 235 dari 236 akun masih memakai password `password` (akan diganti setelah deploy). Akun `TEST001` (Test User) masih ada di db_pak.
+
+---
+
+## Update PPT Panduan Aplikasi (v2) — 2026-12-14
+
+- File: `Panduan_Aplikasi_PAK_v2.pptx` (31 slide) + 3 video tutorial (`v1_karyawan.mp4`, `v2_atasan.mp4`, `v3_admin_justifikasi.mp4`), disimpan di `Downloads\Panduan_PAK_v2`. File lama `Panduan_Aplikasi_PAK_DRAFT.pptx` tidak diubah.
+- Isi: pengantar, bab Karyawan, bab Atasan, bab Admin & Justifikasi (batas ±3,00), tiap langkah punya screenshot + panah bernomor; video disematkan di slide dan juga tersedia terpisah.
+- Dibuat dari rekaman Chrome (Playwright) pada klon DB (`db_cek`, sudah di-drop); data asli tidak disentuh.
+- Video Karyawan dimulai dari karyawan mengajukan KPI (isi form → Simpan → status "Menunggu Persetujuan").
+- Catatan: screenshot/video memuat nama pegawai asli dari klon data; Hard Comp tanpa panah; KPI Wajib/template Excel hanya teks.
+
+---
+
+## Hard Comp: fitur "Jam Ujian Khusus" dihapus — 2026-12-14
+
+Permintaan: tidak ada waktu ujian di luar jadwal, semua karyawan sudah terjadwal. Yang dihapus:
+- Karyawan: kartu/modal "Ajukan Jam Khusus" di halaman ujian (`hard-comp/kerjakan`).
+- Admin: menu & halaman "Permintaan Waktu Khusus", kartu "Permintaan Waktu Ujian" di dashboard, badge sidebar HardComp, item tugas pending.
+- Backend: `PermintaanWaktuHardController`, `PermintaanWaktuHardAdminController`, model `PermintaanWaktuHard`, route `permintaan-waktu`, bypass jadwal di `SesiUjianHard::alasanTertutup()` (kini tanpa parameter `nik`), tes `PermintaanWaktuHardUlangTest`.
+- Tabel `permintaan_waktu_hard` sengaja TIDAK di-drop (riwayat data aman; bisa dihapus lewat migrasi nanti).
+- Ujian kini hanya bisa dikerjakan di jendela jadwal global (`Jadwal Ujian`). Tes: 192 lulus.

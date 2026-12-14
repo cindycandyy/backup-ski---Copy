@@ -25,13 +25,11 @@ use Illuminate\View\View;
  */
 class SesiUjianHardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(): View
     {
-        $nik = $request->user()->nik;
-
         return view('hard-comp.kerjakan.index', [
-            'terbuka' => SesiUjianHard::sedangTerbuka($nik),
-            'alasan' => SesiUjianHard::alasanTertutup(nik: $nik),
+            'terbuka' => SesiUjianHard::sedangTerbuka(),
+            'alasan' => SesiUjianHard::alasanTertutup(),
             'durasiMenit' => SesiUjianHard::durasiMenit(),
         ]);
     }
@@ -69,8 +67,8 @@ class SesiUjianHardController extends Controller
     {
         $nik = $request->user()->nik;
 
-        if (! SesiUjianHard::sedangTerbuka($nik)) {
-            return response()->json(['pesan' => 'gagal', 'error' => SesiUjianHard::alasanTertutup(nik: $nik)], 422);
+        if (! SesiUjianHard::sedangTerbuka()) {
+            return response()->json(['pesan' => 'gagal', 'error' => SesiUjianHard::alasanTertutup()], 422);
         }
 
         $validated = $request->validate([

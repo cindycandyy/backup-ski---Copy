@@ -95,27 +95,6 @@ $barisProgres = [
             </a>
         </div>
 
-        <div class="stat-card {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'stat-card-alert' : '' }}"
-             x-data="{ show: false }" x-init="setTimeout(() => show = true, 120)" x-show="show"
-             x-transition:enter="transition ease-out duration-300"
-             x-transition:enter-start="opacity-0 translate-y-2"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-cloak>
-            <div class="stat-card-head">
-                <span class="stat-icon {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'stat-icon-alert' : 'stat-icon-neutral' }}" data-ikon="Clock"></span>
-                <span class="stat-label">Permintaan Waktu Ujian</span>
-                @if($menungguApprovalPermintaanWaktuHard > 0)
-                <span class="badge-warning ml-auto">Perlu ditindak</span>
-                @endif
-            </div>
-            <div class="stat-value {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'text-amber-600' : '' }}">{{ $menungguApprovalPermintaanWaktuHard }}</div>
-            <p class="stat-desc">
-                {{ $menungguApprovalPermintaanWaktuHard > 0 ? 'pengajuan jam ujian khusus menunggu persetujuan Anda' : 'Tidak ada pengajuan yang menunggu persetujuan Anda' }}
-            </p>
-            <a href="{{ route('hard-comp.permintaan-waktu.index') }}" class="stat-link">
-                Lihat Permintaan <span class="ikon-stat" data-ikon="ArrowRight"></span>
-            </a>
-        </div>
         @else
         <div class="stat-card md:col-span-3"
              x-data="notifKpiCard()" x-init="setTimeout(() => show = true, 50)" x-show="show"
