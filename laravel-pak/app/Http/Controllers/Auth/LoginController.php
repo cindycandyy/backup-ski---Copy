@@ -20,6 +20,9 @@ class LoginController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        // NIK di DB selalu huruf besar; samakan input (tp16315, Tp16315, spasi) supaya tidak bergantung collation DB/HP.
+        $request->merge(['nik' => strtoupper(trim((string) $request->input('nik')))]);
+
         $credentials = $request->validate([
             'nik' => ['required', 'string'],
             'password' => ['required', 'string'],
