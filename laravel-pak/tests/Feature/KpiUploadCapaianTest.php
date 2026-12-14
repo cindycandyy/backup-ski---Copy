@@ -115,6 +115,23 @@ class KpiUploadCapaianTest extends TestCase
         $this->assertSame(90.0, (float) $capaian->fresh()->persentase_capaian);
     }
 
+    public function test_persen_draft_langsung_tampil_di_bar_tapi_tidak_masuk_skor(): void
+    {
+        $user = User::factory()->create(['akses' => 'user']);
+        $kpi = $this->buatKpi($user, now()->year);
+
+        KpiCapaianKuartal::create([
+            'kpi_individu_id' => $kpi->id, 'kuartal' => 'Q1', 'tahun' => now()->year,
+            'persentase_capaian' => 85, 'klaim_skor' => 3, 'status_penilaian' => 'draft',
+            'tanggal_upload' => now(), 'diupload_oleh' => $user->nik,
+        ]);
+
+        $baris = collect($this->actingAs($user)->getJson('/kpi-individu/data')->assertOk()->json('data'))->firstWhere('id', $kpi->id);
+
+        $this->assertEquals(85, $baris['capaian']['Q1']);
+        $this->assertEquals(0, $baris['kontribusi'], 'draft tidak boleh ikut skor');
+    }
+
     public function test_edit_capaian_yang_dikembalikan_masih_boleh(): void
     {
         Storage::fake('public');

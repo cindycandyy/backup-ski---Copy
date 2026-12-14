@@ -153,7 +153,7 @@ class KpiIndividuController extends Controller
                 'kriteria_skor_3' => $kpi->kriteria_skor_3,
                 'kriteria_skor_2' => $kpi->kriteria_skor_2,
                 'kriteria_skor_1' => $kpi->kriteria_skor_1,
-                'capaian' => $hasilKpi['capaian'],
+                'capaian' => $this->capaianDenganDraft($hasilKpi['capaian'], $capaianPeriode, $kpi),
                 'achievement' => $hasilKpi['achievement'],
                 'kontribusi' => $hasilKpi['kontribusi'],
                 'gabungan' => $hasilKpi['gabungan'],
@@ -203,7 +203,7 @@ class KpiIndividuController extends Controller
         return response()->json([
             'pesan' => 'berhasil',
             'kpi' => $kpi,
-            'capaian' => $hasil['capaian'],
+            'capaian' => $this->capaianDenganDraft($hasil['capaian'], $kpi->capaianTermasukDraft->where('tahun', $periode), $kpi),
             'achievement' => $hasil['achievement'],
             'kontribusi' => $hasil['kontribusi'],
             'gabungan' => $hasil['gabungan'],
@@ -676,7 +676,7 @@ class KpiIndividuController extends Controller
         return response()->json([
             'pesan' => 'berhasil',
             'kpi_id' => $kpi->id,
-            'capaian' => $satuKpi['capaian'],
+            'capaian' => $this->capaianDenganDraft($satuKpi['capaian'], $kpi->capaianTermasukDraft->where('tahun', (int) $validated['tahun']), $kpi),
             'achievement' => $satuKpi['achievement'],
             'kontribusi' => $satuKpi['kontribusi'],
             'gabungan' => $satuKpi['gabungan'],
@@ -685,6 +685,28 @@ class KpiIndividuController extends Controller
             'kuartal_wajib' => $this->calculator->kuartalWajib($kpi->frekuensi, (int) $validated['tahun']),
             'penilaian' => $penilaian,
         ]);
+    }
+
+    /**
+     * Tampilan bar milik karyawan: kuartal yang masih draft/dikembalikan langsung menampilkan
+     * persentasenya (tanpa menunggu dikirim). Hanya tampilan -- skor/kontribusi tetap dari
+     * calculator yang mengabaikan draft. KPI Monthly dilewati (persen kuartal dari beberapa bulan).
+     */
+    private function capaianDenganDraft(array $capaian, $capaianPeriode, KpiIndividu $kpi): array
+    {
+        if ($kpi->frekuensi === 'Monthly') {
+            return $capaian;
+        }
+
+        foreach ($capaianPeriode as $c) {
+            if (in_array($c->status_penilaian, ['draft', 'dikembalikan'], true)
+                && $c->persentase_capaian !== null
+                && ($capaian[$c->kuartal] ?? null) === null) {
+                $capaian[$c->kuartal] = (float) $c->persentase_capaian;
+            }
+        }
+
+        return $capaian;
     }
 
     /** Per kuartal yang punya draft: apa yang akan dikirim & KPI mana yang masih kosong. */

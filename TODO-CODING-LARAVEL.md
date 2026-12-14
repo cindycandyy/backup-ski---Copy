@@ -2270,3 +2270,31 @@ Permintaan: tidak ada waktu ujian di luar jadwal, semua karyawan sudah terjadwal
 - Ke Riset perlu dikonfirmasi: jabatan di DB "Staf Muda" tetapi sheet berjudul "VP Pengembangan & Perijinan Produk" (KPI VP seperti Laba Bersih/EBITDA Margin dipakai untuk Staf Muda).
 - **Export DB hosting terbaru**: `Downloads\db_pak_untuk_hosting_20261214.sql` + `.zip` (dibuat sebelum penggantian KPI Agung, jadi belum berisi perubahan ini — buat ulang bila perlu).
 - **Demo tunnel**: `cloudflared tunnel --url http://127.0.0.1:8766` + server `artisan` terisolasi di klon `db_cek` (password akun lain diacak; hanya Roys TP19417, Nurina TP15295, Agung S. TP03195 yang `password`). Setelah demo: matikan tunnel/server 8766 dan `drop database db_cek`.
+
+## Impor Produksi (dicek ulang), evidence demo Roys, audit v3, login NIK tidak peka huruf — 2026-12-14
+
+- **File Produksi baru di Downloads**: `#CONTOH PENYUSUNAN FORMULIR KPI INDIVIDU_PRODUKSI (Revisi).xlsx` (30 sheet karyawan + "Candal Produksi" tanpa NIK, dilewati) dan `01. Formulir Cascading KPI (VAM) - Bag Produksi (Revisi) VP to Operator.xlsx` (tabel cascading, bukan formulir individu → tidak ada fitur impor, tidak diimpor).
+  - Format yang benar: `--format=section-flat` (dengan `section` hanya KPI Wajib yang terbaca, bobot 0).
+  - Dibandingkan ke `db_pak` via DB sementara `db_imp` (klon, sudah dihapus): ke-30 karyawan sudah punya KPI; nama/target/bobot/polaritas/frekuensi/kriteria skor/tipe identik. DB justru lebih lengkap (satuan 212 baris & kriteria penilaian 406 baris terisi, definisi/formula ada catatan tambahan). **Tidak ada penulisan ke `db_pak`.** Satu-satunya beda: formula 4 sub-KPI Achmad Sholeh (8a–8d) di Excel berisi teks "Threshold skor" yang sama dengan kriteria skor 1–4 di DB → tidak dimasukkan.
+  - Total bobot 101 (bukan 100) di Excel-nya sendiri: Tova Anggi Kurnia, Dicky Agriawan Wicaksono, M. Febri Setiawan → konfirmasi ke Produksi.
+  - Karyawan Departemen Produksi tanpa KPI (tidak ada di file): Mochammad Yusuf TP15300, Rizky Fitriansyah TP18394, Andana Caesarresa Ramadhan TP19424.
+- **Demo (`db_cek`)**: evidence akun Roys (TP19417) diisi lewat UI dengan file dummy untuk 6 dari 8 KPI target (draft, Q4); "Efektivitas dan Efisiensi Biaya" dan "Laba Bersih" sengaja dikosongkan. Password akun lain di klon sempat diacak lalu dikembalikan = `db_pak` (semua `password`) atas permintaan user. `db_pak` tidak berubah.
+- **Audit Excel v3**: `Downloads\Audit_KPI_Karyawan_2026_v3.xlsx` (script `audit_kpi.py`, read-only): Lengkap 33, inti kurang 150, hanya pelengkap kosong 24, tidak punya KPI 24; bobot ≠ 100: 21 karyawan.
+- **Login NIK tidak peka huruf besar/kecil**: laporan "harus ketik `tp` kecil / ada yang bisa `TP` besar". Semua NIK di data huruf besar; kolom `users.nik` collation `utf8mb4_unicode_ci` (lokal tidak peka huruf), dugaan server yang dilaporkan peka huruf (collation berbeda) atau keyboard HP auto-kapital/spasi. Perbaikan di `Auth/LoginController::store`: `strtoupper(trim(nik))` sebelum validasi. Tes baru `tests/Feature/LoginNikTest.php` (4 variasi, lulus). **Perlu deploy ulang** ke server yang dilaporkan; penyebab pasti belum dipastikan (minta server & pesan error bila masih terjadi).
+
+## Revisi/kembalikan capaian dari Atasan 2 langsung ke karyawan — 2026-12-14
+
+- Sebelumnya: Atasan 2 menekan **Kembalikan** pada evidence capaian → status `menunggu_atasan_1` (balik ke Atasan 1 untuk menilai ulang). Sekarang → status **`dikembalikan`** (langsung ke karyawan, sama seperti kembalikan oleh Atasan 1). Catatan pengembalian, `dikembalikan_oleh`, dan riwayat approval (`tingkat=atasan_2`, `aksi=kembalikan`) tetap tercatat.
+- Kode: `Admin/PenilaianCapaianApprovalController::kembalikanAtasan2`. Tes baru: `KpiApprovalTest::test_atasan2_kembalikan_capaian_langsung_ke_karyawan`. Full suite 194 lulus.
+- Revisi **target KPI** dari Atasan 2 (`AtasanKpiApprovalController::revisiKpi`) sudah sejak awal langsung ke karyawan (status `revisi`) — tidak diubah.
+- **Tidak diubah**: pengembalian oleh **Admin** (`kembalikanAdmin`) masih ke Atasan 1 (`menunggu_atasan_1`); ubah bila diminta.
+- Demo: 3 evidence Roys yang dikembalikan Atasan 2 sebelum kode berubah (id capaian 172–174 di `db_cek`) status-nya diperbaiki manual ke `dikembalikan`. `db_pak` tidak disentuh. Perubahan belum di-commit.
+- Ditunda (belum dikerjakan, diminta user "nanti aja"): kotak "Persentase capaian" yang selalu terlihat di form Upload Capaian (sebelum target/realisasi diisi). Perubahan sudah dibatalkan; tampilan sekarang tetap "Isi target dan realisasi untuk melihat capaian otomatis."
+
+## Persentase evidence draft langsung tampil di bar KPI — 2026-12-14
+
+- Permintaan: begitu evidence disimpan sebagai draft, persentasenya langsung terlihat (tidak menunggu dikirim ke atasan). Sebelumnya bar kuartal draft abu-abu bergaris tanpa angka karena `capaian` dari `KpiScoreCalculator` sengaja mengabaikan draft.
+- Perbaikan: `KpiIndividuController::capaianDenganDraft()` menimpa entri kuartal yang kosong di `capaian` dengan `persentase_capaian` untuk status `draft` dan `dikembalikan` — dipakai di 3 respons (`data`, `show`, respons simpan capaian). **Hanya tampilan**: `achievement`, `kontribusi`, dan total skor tetap dari calculator (draft tidak ikut skor).
+- KPI **Monthly** dilewati (persen kuartal = gabungan beberapa bulan).
+- Tes baru: `KpiUploadCapaianTest::test_persen_draft_langsung_tampil_di_bar_tapi_tidak_masuk_skor`. Full suite 195 lulus. Belum diverifikasi di browser, belum di-commit.
+- Terpisah/ditunda: kotak "Persentase capaian 0%" yang selalu terlihat di form upload (belum dikerjakan, sudah dibatalkan).

@@ -177,6 +177,20 @@ class KpiApprovalTest extends TestCase
         $this->assertSame('Skor tidak sesuai evidence', $capaian->catatan_pengembalian);
     }
 
+    public function test_atasan2_kembalikan_capaian_langsung_ke_karyawan(): void
+    {
+        $kpi = KpiIndividu::factory()->aktif()->create(['karyawan_id' => $this->karyawan->nik]);
+        $capaian = KpiCapaianKuartal::factory()->menungguAtasan2()->create(['kpi_individu_id' => $kpi->id]);
+
+        $this->actingAs($this->atasan2)
+            ->postJson("/atasan/penilaian-approval/{$capaian->id}/kembalikan", ['catatan_pengembalian' => 'Evidence kurang jelas'])
+            ->assertOk();
+
+        $capaian->refresh();
+        $this->assertSame('dikembalikan', $capaian->status_penilaian);
+        $this->assertSame($this->atasan2->nik, $capaian->dikembalikan_oleh);
+    }
+
     public function test_pending_atasan_dipisah_per_jenis_dan_dihitung_per_orang(): void
     {
         KpiIndividu::factory()->menungguAtasan()->count(2)->create(['karyawan_id' => $this->karyawan->nik]);

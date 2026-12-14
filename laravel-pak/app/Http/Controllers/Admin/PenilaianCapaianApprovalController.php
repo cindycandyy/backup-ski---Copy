@@ -91,8 +91,7 @@ class PenilaianCapaianApprovalController extends Controller
             return response()->json(['pesan' => 'gagal', 'error' => 'Data tidak ditemukan atau bukan bagian tim Anda'], 404);
         }
 
-        // Dikembalikan ke B (atasan langsung), bukan langsung ke A -- kesalahan ada di
-        // penilaian B, bukan di evidence A. B menilai ulang, baru masuk antrian C lagi.
+        // Dikembalikan LANGSUNG ke karyawan (A) untuk direvisi, sama seperti kembalikan oleh B.
         $berhasil = DB::transaction(function () use ($capaian, $request, $validated) {
             $terkunci = KpiCapaianKuartal::whereKey($capaian->id)->lockForUpdate()->first();
 
@@ -101,7 +100,7 @@ class PenilaianCapaianApprovalController extends Controller
             }
 
             $terkunci->update([
-                'status_penilaian' => 'menunggu_atasan_1',
+                'status_penilaian' => 'dikembalikan',
                 'catatan_pengembalian' => $validated['catatan_pengembalian'],
                 'dikembalikan_oleh' => $request->user()->nik,
             ]);
