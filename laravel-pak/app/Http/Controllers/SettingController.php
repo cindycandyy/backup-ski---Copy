@@ -37,6 +37,8 @@ class SettingController extends Controller
             'opsiKuartal' => self::KUARTAL,
             'jumlahPenilaian' => PenilaianSoftComp::where('periode', $periodeAktif)->count(),
             'jadwalApproval' => $this->jadwal->semuaJadwal(),
+            'ditutupPada' => Setting::get('sistem_ditutup_pada'),
+            'ditutupPesan' => Setting::get('sistem_ditutup_pesan'),
         ]);
     }
 
@@ -46,6 +48,24 @@ class SettingController extends Controller
 
         Setting::set('periode_aktif', (string) $validated['periode']);
         Setting::set('kuartal_aktif', $validated['kuartal']);
+
+        return response()->json(['pesan' => 'berhasil']);
+    }
+
+    /** Jadwal penutupan sistem (lihat Middleware\TutupSistem). Waktu dikosongkan = sistem dibuka kembali. */
+    public function simpanPenutupan(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ditutup_pada' => ['nullable', 'date_format:Y-m-d\TH:i'],
+            'pesan' => ['nullable', 'string', 'max:255'],
+        ], [
+            'ditutup_pada.date_format' => 'Waktu penutupan tidak valid.',
+            'pesan.max' => 'Keterangan maksimal 255 karakter.',
+        ]);
+
+        foreach (['sistem_ditutup_pada' => $validated['ditutup_pada'] ?? null, 'sistem_ditutup_pesan' => ($validated['ditutup_pada'] ?? null) ? ($validated['pesan'] ?? null) : null] as $key => $value) {
+            $value ? Setting::set($key, $value) : Setting::where('key', $key)->delete();
+        }
 
         return response()->json(['pesan' => 'berhasil']);
     }

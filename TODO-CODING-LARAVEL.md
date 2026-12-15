@@ -2401,11 +2401,53 @@ Laporan dari PT Yasida Makmur Abadi: pilihan/acakan penilai Soft Comp mereka ter
 
 ---
 
-## Pop up pengumuman batas akhir penilaian (15 Des 2026)
+## Pop up pengumuman batas akhir demo sistem (15 Des 2026)
 
-- Isi (teks sementara): "Penilaian demo sistem akan ditutup hari ini, Selasa 15 Desember 2026 pukul 23.59 WIB." Pengumuman resminya dibagikan lewat DOF.
+- Isi (teks sementara; judul "Batas Akhir Demo Sistem"): "Penilaian demo sistem akan ditutup hari ini, Selasa 15 Desember 2026 pukul 23.59 WIB." Pengumuman resminya dibagikan lewat DOF.
 - File: komponen baru `resources/views/components/pengumuman-penilaian.blade.php`, di-include di `resources/views/layouts/app.blade.php` (di dalam `@auth`, sesudah `info-popup`). Tampil untuk semua pengguna yang login.
 - Perilaku: muncul otomatis saat halaman dibuka, sekali per sesi browser (`sessionStorage` kunci `pengumumanPenilaian20261215`); ditutup dengan tombol "Mengerti" atau Esc. Setelah **15 Des 2026 23:59:59 WIB** komponen tidak dirender lagi (batas ditulis eksplisit zona `Asia/Jakarta` karena zona aplikasi UTC).
 - Memakai kelas CSS yang sudah ada di build (`z-[60]`, `bg-amber-100`), jadi tidak perlu `npm run build`.
 - Tes: `tests/Feature/PengumumanPenilaianTest.php` (tampil pukul 23.58 WIB, hilang pukul 00.00.01 16 Des). Uji Chrome headed di server demo (`db_cek`, bukan `db_pak`): muncul setelah login, hilang setelah "Mengerti", tidak muncul lagi di halaman lain pada sesi yang sama. Screenshot: `Downloads\pengumuman_penilaian_popup_20261215.png`.
 - Sesudah tanggal itu komponen dan baris `@include`-nya boleh dihapus; sebelum itu perlu deploy ulang agar pop up tampil di hosting.
+
+---
+
+## Penutupan sistem terjadwal lewat Setting (demo tunnel dikunci, 15 Des 2026)
+
+### Tujuan
+Demo di tunnel akan dimigrasi ke server perusahaan. Setelah jam 12 malam (00.00 WIB, 16 Des 2026) semua akun non-admin yang login langsung diblokir dengan halaman "Demo sistem ditutup".
+
+### Cara kerja
+- Diatur di **Setting admin → kartu "Penutupan Sistem"**: waktu tutup (WIB, `datetime-local`) + keterangan opsional. Disimpan di tabel `settings` (`sistem_ditutup_pada`, `sistem_ditutup_pesan`). Waktu dikosongkan lalu disimpan = sistem dibuka kembali. **Default tidak ada pengaturan = tidak pernah ditutup**, jadi aman ikut ter-deploy ke server perusahaan.
+- `app/Http/Middleware/TutupSistem.php` (dipasang di grup `web` pada `bootstrap/app.php`): setelah waktunya lewat, pengguna non-admin yang login di-logout dan dijawab HTTP 503 dengan view `sistem-ditutup.blade.php` (request JSON dijawab 503 + pesan). Halaman login tetap bisa dibuka; **admin tidak dikunci** supaya bisa membuka kembali lewat Setting. Waktu ditafsirkan sebagai WIB.
+- Rute: `POST master-data/setting/penutupan` (`SettingController::simpanPenutupan`). View `sistem-ditutup` memakai gaya sendiri (tanpa Vite/Tailwind), jadi tetap rapi tanpa build.
+- Tes: `tests/Feature/TutupSistemTest.php` (6 tes: tanpa pengaturan, sebelum/sesudah waktu, JSON, admin dan login tidak terkunci, simpan/kosongkan setting). Seluruh suite: **205 lulus**.
+- Uji Chrome headed di salinan database lokal (bukan demo yang hidup): Roys diblokir ("Demo sistem ditutup"), membuka halaman lain mengarah ke login, halaman login tetap terbuka, admin tetap bisa membuka Setting dan melihat kartu Penutupan Sistem. Screenshot: `Downloads\demo_sistem_ditutup_20261215.png`, `Downloads\setting_penutupan_sistem_20261215.png`.
+
+### Data yang dipasang
+- Hanya di `db_cek` (demo tunnel): `sistem_ditutup_pada` = 2026-12-16T00:00, `sistem_ditutup_pesan` = "Sistem sedang dimigrasikan ke server perusahaan." `db_pak` tidak diubah.
+- Untuk membuka lagi: login sebagai admin (ADMIN01) → Setting → kosongkan waktu → Simpan Penutupan.
+
+### Catatan
+- Judul pop up pengumuman diganti dari "Batas Akhir Penilaian" menjadi "Batas Akhir Demo Sistem" (komponen `pengumuman-penilaian`, tesnya ikut disesuaikan).
+- Setelah demo selesai: hentikan tunnel dan server 8766, lalu `drop database db_cek`.
+
+---
+
+## Ringkasan 15 Des 2026: yang menunggu deploy / tindak lanjut
+
+### Kode baru (belum di-commit, belum di-deploy ke server lain)
+- Login NIK tidak peka huruf besar/kecil; Atasan 2 "Kembalikan" capaian langsung ke karyawan; persen evidence draft tampil di bar KPI.
+- Soft Comp: SVP/VP (dan setara) boleh memilih sesama level lintas direktorat.
+- Pop up pengumuman "Batas Akhir Demo Sistem" (hilang otomatis setelah 15 Des 2026 23.59 WIB) dan Penutupan Sistem terjadwal lewat Setting.
+- Seluruh suite tes: 205 lulus.
+
+### Data `db_pak` yang berubah hari ini (semua ada backup di Downloads)
+- KPI Agung Wicaksono (sheet VP), KPI 6 karyawan Riset (bobot 100), departemen dan jabatan PPD Rizki Andriyan, jabatan PPD Syarif Abdullah, rapikan penilai Soft Comp, isi pilihan setara Soft Comp.
+- `Downloads\db_pak_untuk_hosting_20261214.sql` **sudah ketinggalan**; buat ulang sebelum dipakai untuk server perusahaan.
+
+### Masih terbuka
+- Jabatan PPD 17 karyawan Pengembangan lain di Excel Penjualan Komersial belum disamakan (menunggu keputusan).
+- Itiyah dan KPI Wajib Gema (tanpa nomor 6) mengikuti Excel; konfirmasi ke Riset bila perlu.
+- Demo tunnel: hentikan tunnel dan server 8766, lalu `drop database db_cek` setelah selesai.
+- 235 akun masih berpassword `password`; ganti setelah deploy.

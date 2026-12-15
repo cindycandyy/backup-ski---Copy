@@ -24,6 +24,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // fetch AJAX macet diam-diam. Aman percaya semua proxy krn server tidak diekspos
         // langsung ke internet, hanya lewat tunnel.
         $middleware->trustProxies(at: '*');
+
+        // Penutupan sistem terjadwal lewat Setting admin (default: tidak aktif).
+        $middleware->web(append: [\App\Http\Middleware\TutupSistem::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         /*

@@ -20,7 +20,7 @@
                 </svg>
             </div>
             <div class="min-w-0">
-                <h5 class="font-semibold text-slate-900">Batas Akhir Penilaian</h5>
+                <h5 class="font-semibold text-slate-900">Batas Akhir Demo Sistem</h5>
                 <p class="text-sm text-slate-600 mt-1">
                     Penilaian demo sistem akan <strong class="text-slate-900">ditutup hari ini, Selasa 15 Desember 2026 pukul 23.59 WIB</strong>.
                 </p>

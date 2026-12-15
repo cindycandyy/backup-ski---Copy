@@ -92,6 +92,30 @@
         </div>
     </div>
 
+    {{-- Penutupan sistem terjadwal: setelah waktunya, semua akun non-admin diblokir (lihat Middleware\TutupSistem). --}}
+    <div class="card lg:col-span-3">
+        <div class="card-header">Penutupan Sistem</div>
+        <div class="card-body space-y-4">
+            <p class="text-sm text-slate-500">
+                Setelah waktu ini lewat (WIB), semua akun non-admin yang login langsung diblokir dengan halaman "Demo sistem ditutup". Admin tidak ikut dikunci. Kosongkan waktu lalu simpan untuk membuka kembali.
+            </p>
+            <div id="pesanPenutupan"></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                    <label class="form-label text-xs">Ditutup pada (WIB)</label>
+                    <input type="datetime-local" class="form-input" id="ditutup_pada" value="{{ $ditutupPada ? \Illuminate\Support\Carbon::parse($ditutupPada)->format('Y-m-d\TH:i') : '' }}">
+                </div>
+                <div>
+                    <label class="form-label text-xs">Keterangan di halaman tutup (opsional)</label>
+                    <input type="text" maxlength="255" class="form-input" id="ditutup_pesan" value="{{ $ditutupPesan }}" placeholder="mis. Sistem sedang dimigrasikan ke server perusahaan.">
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="button" class="btn-secondary btn-sm" onclick="simpanPenutupan()">Simpan Penutupan</button>
+            </div>
+        </div>
+    </div>
+
     {{-- Ringkasan dampak: supaya jelas apa yang ikut berubah saat periode diganti. --}}
     <div class="card lg:col-span-2">
         <div class="card-header">Dampak Pengaturan Ini</div>
@@ -127,6 +151,7 @@
 const CSRF_TOKEN = '{{ csrf_token() }}';
 const ROUTE_SIMPAN = "{{ route('master-data.setting.simpan') }}";
 const ROUTE_JADWAL_APPROVAL = "{{ route('master-data.setting.jadwal-approval') }}";
+const ROUTE_PENUTUPAN = "{{ route('master-data.setting.penutupan') }}";
 
 function simpanSetting(){
     kosongkanPesan('pesanHalaman');
@@ -181,6 +206,23 @@ function simpanJadwalApproval(tier){
         }),
         'pesanJadwalApproval',
         function(res){ tampilkanSukses('pesanJadwalApproval', 'Jadwal tersimpan.'); }
+    );
+}
+
+function simpanPenutupan(){
+    kosongkanPesan('pesanPenutupan');
+    var body = new URLSearchParams();
+    body.append('ditutup_pada', document.getElementById('ditutup_pada').value);
+    body.append('pesan', document.getElementById('ditutup_pesan').value);
+
+    tanganiResponse(
+        fetch(ROUTE_PENUTUPAN, {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': CSRF_TOKEN, 'Accept': 'application/json' },
+            body: body
+        }),
+        'pesanPenutupan',
+        function(res){ tampilkanSukses('pesanPenutupan', 'Pengaturan penutupan tersimpan.'); }
     );
 }
 

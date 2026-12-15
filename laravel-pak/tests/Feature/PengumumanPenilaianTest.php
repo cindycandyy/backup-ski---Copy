@@ -22,9 +22,9 @@ class PengumumanPenilaianTest extends TestCase
         $user = User::factory()->create();
 
         Carbon::setTestNow(Carbon::create(2026, 12, 15, 23, 58, 0, 'Asia/Jakarta'));
-        $this->actingAs($user)->get('/kpi-individu')->assertOk()->assertSee('Batas Akhir Penilaian');
+        $this->actingAs($user)->get('/kpi-individu')->assertOk()->assertSee('Batas Akhir Demo Sistem');
 
         Carbon::setTestNow(Carbon::create(2026, 12, 16, 0, 0, 1, 'Asia/Jakarta'));
-        $this->actingAs($user)->get('/kpi-individu')->assertOk()->assertDontSee('Batas Akhir Penilaian');
+        $this->actingAs($user)->get('/kpi-individu')->assertOk()->assertDontSee('Batas Akhir Demo Sistem');
     }
 }

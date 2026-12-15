@@ -254,6 +254,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [SettingController::class, 'index'])->name('index');
             Route::post('/', [SettingController::class, 'simpan'])->name('simpan');
             Route::post('/jadwal-approval', [SettingController::class, 'simpanJadwalApproval'])->name('jadwal-approval');
+            Route::post('/penutupan', [SettingController::class, 'simpanPenutupan'])->name('penutupan');
         });
 
         // Admin: CRUD target KPI Individu per karyawan (beda-beda per orang).
