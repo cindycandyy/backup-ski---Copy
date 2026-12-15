@@ -441,7 +441,7 @@ class KpiUploadCapaianTest extends TestCase
             'kpi_individu_id' => $kpiYearly->id, 'kuartal' => 'Q1', 'tahun' => $tahun,
             'persentase_capaian' => 80, 'klaim_skor' => 4,
             'dokumen_pendukung' => [$this->pdfPalsu('yearly.pdf')],
-        ])->assertStatus(422)->assertJson(['pesan' => 'gagal', 'error' => 'KPI ini hanya diisi pada TW 4.']);
+        ])->assertStatus(422)->assertJson(['pesan' => 'gagal', 'error' => 'KPI ini hanya diisi sekali (Tahunan).']);
 
         $this->assertSame(0, KpiCapaianKuartal::withoutGlobalScope('terkirim')->count());
     }

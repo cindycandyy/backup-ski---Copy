@@ -2451,3 +2451,29 @@ Demo di tunnel akan dimigrasi ke server perusahaan. Setelah jam 12 malam (00.00 
 - Itiyah dan KPI Wajib Gema (tanpa nomor 6) mengikuti Excel; konfirmasi ke Riset bila perlu.
 - Demo tunnel: hentikan tunnel dan server 8766, lalu `drop database db_cek` setelah selesai.
 - 235 akun masih berpassword `password`; ganti setelah deploy.
+
+---
+
+## Satuan Kejadian/Hari: makin kecil makin baik (15 Des 2026)
+
+### Aturan
+- Bila satuan efektif realisasi (`satuan_realisasi`, atau `satuan` master bila kosong; lihat `KpiIndividu::satuanSaran()`) adalah **Kejadian** atau **Hari**, persentase capaian dihitung seperti Minimize walau polaritas KPI-nya Maximize: realisasi ≤ target = **100%**; di atas target turun = target / realisasi × 100. Contoh target 4 hari: realisasi 2 → 100%, realisasi 8 → 50%; target 4 kejadian, realisasi 5 → 80%; target 0 kejadian: 0 → 100%, ≥1 → 0%.
+- Yang menentukan adalah **satuan yang dipilih karyawan** di form upload capaian (target kuartal diisi sendiri oleh karyawan), bukan teks target KPI induk (boleh tetap "95%").
+- **Perhatian data**: di `db_pak` ada 11 KPI bersatuan master "Kejadian" tetapi bertarget "100%" (polaritas Maximize; Sekretaris/Hukum, mis. TP19454 dan TP11227) yang kemungkinan salah satuan. Form akan mengisi otomatis satuan "Kejadian" sehingga hitungannya terbalik sampai karyawan mengganti satuan menjadi %. Perlu diputuskan apakah satuan master 11 KPI itu diperbaiki menjadi %.
+- Satuan lain (Ton, Kali, %, dll.) tidak berubah.
+
+### Kode
+- `KpiIndividu::polaritasHitung()` (baru), dipakai di `KpiIndividuController` (saat simpan capaian), `KpiScoreCalculator` (hitung gabungan + keluaran `polaritas` untuk teks rumus). Kembaran JS: `polaritasUntukHitungJs()` di `kpi/index.blade.php` (persen langsung di form memakai satuan yang sedang dipilih). Keduanya ditandai "SINKRONKAN".
+- Tes: `RealisasiCapaianTest::test_satuan_hari_dan_kejadian_makin_kecil_makin_baik_walau_polaritas_maximize`. Seluruh suite lulus.
+- Capaian di `db_pak` masih 0 baris (`kpi_capaian_kuartal`), jadi tidak ada angka lama yang perlu dihitung ulang.
+
+### Tambahan (15 Des 2026): "Total akumulasi" di kartu KPI ikut aturan
+- Bar triwulan sudah 100% tetapi teks "Total akumulasi" masih 50% ("Realisasi 2 Hari dari target setahun 4 hari") karena `pakTotalAkumulasi` (`public/js/error-helper.js`) membaca polaritas asli. Kini membaca `polaritas_hitung` (efektif) yang dikirim `KpiIndividu::dataAkumulasi()` dan payload `KpiIndividuController`; label "Polaritas" di detail KPI tetap menampilkan polaritas asli.
+- Tes `RealisasiCapaianTest` ikut memeriksa `polaritas_hitung`. Seluruh suite lulus.
+- Rekaman demo untuk atasan: `Downloads\Demo_Satuan_Hari_Kejadian_20261215.mp4` (±44 detik) dan screenshot `Downloads\demo_satuan_hari_kejadian_20261215.png`. Dibuat di akun demo Roys pada **salinan** `db_cek` (database `db_rekam`, server lokal 8767, sudah dihapus); satu KPI contoh pada salinan itu diganti menjadi "Ketepatan Waktu Penyelesaian Laporan", target "4 hari", satuan "Hari". Demo yang hidup (`db_cek`) tidak diubah.
+- Hasil di layar: Hari target 4: realisasi 2 → 100%, 4 → 100%, 6 → 66,67%, 8 → 50%; Kejadian target 0: realisasi 0 → 100%, 1 → 0%; simpan dengan evidence → bar TW 100% dan Total akumulasi 100%.
+
+### Catatan (15 Des 2026): label "TW 4" → "Tahunan" untuk 2026 + KPI satuan Kejadian/Hari (ditunda)
+- Selama periode aktif ≤ `app.tahun_hanya_q4` (2026) label "TW 4" tampil "Tahunan": `Setting::hanyaQ4()` dipakai layout (`window.PAK_HANYA_Q4` → `pakNamaKuartal`), dashboard, dropdown upload capaian, dropdown Setting, dan keterangan form KPI. Pesan error "hanya diisi pada TW 4" jadi "hanya diisi sekali (Tahunan)". Kata "triwulan" polos belum diubah. Seluruh suite lulus (206).
+- **Ditunda (dipikir nanti):** 11 KPI di `db_pak` bersatuan "Kejadian" tetapi target "100%" (Maximize): id 2621–2624 (TP11227), 3482–3488 (TP19454). Dengan aturan baru (Kejadian = makin kecil makin baik) realisasi 90 dari target 100 akan terhitung 100%, bukan 90%. Opsi perbaikan: ubah satuan master ke "%" (backup dulu). Belum dilakukan.
+- Data saat ini di `db_pak`, satuan Kejadian: 20 KPI / 7 karyawan (4 Minimize "Nihil", 5 "Nol/Nihil Kejadian" Maximize, 11 target 100%). Satuan Hari: belum ada di master (hanya muncul kalau karyawan memilihnya di form upload).

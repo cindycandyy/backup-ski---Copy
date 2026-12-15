@@ -107,6 +107,37 @@ class RealisasiCapaianTest extends TestCase
         $this->assertNull($this->nilaiKpi($belumAdaRencana));
     }
 
+    public function test_satuan_hari_dan_kejadian_makin_kecil_makin_baik_walau_polaritas_maximize(): void
+    {
+        // target 4 hari: realisasi 2 -> 100%, realisasi 8 -> turun (4/8 = 50%)
+        $hari = $this->buatKpi(['target' => '4 hari']);
+        $this->isi($hari, 'Q1', 4, 2, 'Hari');
+        $this->assertSame(100.0, (float) $this->baris($hari, 'Q1')->persentase_capaian);
+        $this->isi($hari, 'Q2', 4, 8, 'Hari');
+        $this->assertSame(50.0, (float) $this->baris($hari, 'Q2')->persentase_capaian);
+        // "Total akumulasi" di kartu KPI memakai polaritas yang sama
+        $this->assertSame('Minimize', $hari->fresh()->dataAkumulasi((int) now()->year)['polaritas_hitung']);
+
+        $kejadian = $this->buatKpi(['target' => '4']);
+        $this->isi($kejadian, 'Q1', 4, 5, 'Kejadian');
+        $this->assertSame(80.0, (float) $this->baris($kejadian, 'Q1')->persentase_capaian);
+
+        // target 0 kejadian: 0 -> 100%, 1 -> 0%
+        $nol = $this->buatKpi(['target' => '0']);
+        $this->isi($nol, 'Q1', 0, 0, 'Kejadian');
+        $this->assertSame(100.0, (float) $this->baris($nol, 'Q1')->persentase_capaian);
+
+        // satuan lain tetap Maximize
+        $ton = $this->buatKpi(['target' => '4']);
+        $this->isi($ton, 'Q1', 4, 2, 'Ton');
+        $this->assertSame(50.0, (float) $this->baris($ton, 'Q1')->persentase_capaian);
+
+        // teks target KPI induk boleh berupa persen; yang menentukan adalah satuan yang dipilih karyawan
+        $persen = $this->buatKpi(['target' => '95%', 'satuan' => '%']);
+        $this->isi($persen, 'Q1', 4, 2, 'Hari');
+        $this->assertSame(100.0, (float) $this->baris($persen, 'Q1')->persentase_capaian);
+    }
+
     public function test_konsolidasi_rata_rata_tetap_dirata_rata(): void
     {
         $kpi = $this->buatKpi(['data_konsolidasi' => 'Nilai Rata-Rata Akhir']);

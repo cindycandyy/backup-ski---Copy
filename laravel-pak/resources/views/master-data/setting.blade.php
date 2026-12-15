@@ -40,7 +40,7 @@
                     <label class="form-label">Triwulan aktif</label>
                     <select class="sr-only" id="f_kuartal">
                         @foreach($opsiKuartal as $q)
-                            <option value="{{ $q }}" @selected($q === $kuartalAktif)>TW {{ substr($q, 1) }}</option>
+                            <option value="{{ $q }}" @selected($q === $kuartalAktif)>{{ \App\Models\Setting::hanyaQ4() && $q === 'Q4' ? 'Tahunan' : 'TW '.substr($q, 1) }}</option>
                         @endforeach
                     </select>
                     <button type="button" class="form-select flex items-center justify-between" @click="toggle()">

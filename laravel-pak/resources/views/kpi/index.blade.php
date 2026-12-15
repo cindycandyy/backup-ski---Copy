@@ -191,7 +191,7 @@
                     <option value="Q1">TW 1</option>
                     <option value="Q2">TW 2</option>
                     <option value="Q3">TW 3</option>
-                    <option value="Q4">TW 4</option>
+                    <option value="Q4">{{ \App\Models\Setting::hanyaQ4() ? 'Tahunan' : 'TW 4' }}</option>
                 </select>
                 <button type="button" class="form-select flex items-center justify-between" @click="toggle()">
                     <span x-text="label"></span>
@@ -952,6 +952,11 @@ function nolAdalahTujuanJs(polaritas, targetTeks){
         || /^(nihil|nol|zero)\b/i.test(String(targetTeks || '').trim());
 }
 
+/** Satuan Kejadian/Hari = makin kecil makin baik (dihitung Minimize). SINKRONKAN dengan KpiIndividu::polaritasHitung(). */
+function polaritasUntukHitungJs(polaritas, satuan){
+    return /^(kejadian|hari)$/i.test(String(satuan || '').trim()) ? 'Minimize' : polaritas;
+}
+
 /** SINKRONKAN dengan KpiIndividu::hitungPersentaseRealisasi() di PHP. */
 function hitungPersentaseRealisasiJs(target, realisasi, polaritas, targetTeks){
     var persen;
@@ -1025,8 +1030,8 @@ function hitungPreviewRealisasi(){
         return;
     }
 
-    var polaritas = info && info.polaritas;
     var targetTeks = info && info.target;
+    var polaritas = polaritasUntukHitungJs(info && info.polaritas, document.getElementById('satuan_realisasi_input').value);
     var persenKuartal = hitungPersentaseRealisasiJs(target, realisasi, polaritas, targetTeks);
     var satuanTeks = satuan ? ' ' + escapeHtml(satuan) : '';
 

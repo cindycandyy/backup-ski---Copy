@@ -112,14 +112,14 @@ $barisProgres = [
                     <p class="stat-desc mb-3">dari total bobot {{ number_format($kpiSummary['total_bobot'], 0) }}%</p>
                     <div class="kpi-progress-4seg">
                         @foreach($kpiCapaianPerKuartal as $q => $c)
-                        <div class="seg" title="{{ preg_replace('/^Q([1-4])/', 'TW $1', $q) }}: {{ $c['nilai'] === null ? 'belum ada data' : $c['nilai'].'%' }}">
+                        <div class="seg" title="{{ (\App\Models\Setting::hanyaQ4() && $q === 'Q4' ? 'Tahunan' : preg_replace('/^Q([1-4])/', 'TW $1', $q)) }}: {{ $c['nilai'] === null ? 'belum ada data' : $c['nilai'].'%' }}">
                             <div class="seg-fill" style="width:{{ $c['nilai'] ?? 0 }}%;background:{{ $c['warna'] }};"></div>
                         </div>
                         @endforeach
                     </div>
                     <div class="kpi-quarter-labels">
                         @foreach($kpiCapaianPerKuartal as $q => $c)
-                        <span>{{ preg_replace('/^Q([1-4])/', 'TW $1', $q) }}<br>{{ $c['nilai'] === null ? '-' : $c['nilai'].'%' }}</span>
+                        <span>{{ (\App\Models\Setting::hanyaQ4() && $q === 'Q4' ? 'Tahunan' : preg_replace('/^Q([1-4])/', 'TW $1', $q)) }}<br>{{ $c['nilai'] === null ? '-' : $c['nilai'].'%' }}</span>
                         @endforeach
                     </div>
                 </div>

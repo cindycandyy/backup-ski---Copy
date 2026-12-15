@@ -1,13 +1,13 @@
 {{-- Isi form Tambah/Edit KPI, dipakai karyawan & admin. Urutan mengikuti formulir KPI Excel. --}}
 @php
-    $hanyaQ4 = (int) \App\Models\Setting::get('periode_aktif', (string) now()->year) <= config('app.tahun_hanya_q4');
+    $hanyaQ4 = \App\Models\Setting::hanyaQ4();
     $dropdown = [
         'tipe_kpi' => ['Tipe KPI', ['' => '-- Pilih Tipe KPI --', 'Teknis Unit Kerja' => 'Teknis Unit Kerja', 'Teknis Individu' => 'Teknis Individu', 'Kepemimpinan' => 'Kepemimpinan']],
         'polaritas' => ['Polaritas', ['Maximize' => 'Maximize — makin tinggi makin baik', 'Minimize' => 'Minimize — makin rendah makin baik']],
         'frekuensi' => ['Periode Penilaian', [
-            'Quarterly' => $hanyaQ4 ? 'Quarterly — Dinilai di TW 4' : 'Quarterly — Dinilai tiap triwulan (TW 1-4)',
+            'Quarterly' => $hanyaQ4 ? 'Quarterly — Dinilai 1x (Tahunan)' : 'Quarterly — Dinilai tiap triwulan (TW 1-4)',
             'Yearly' => 'Yearly — Tahunan (dinilai 1x setahun)',
-            'Semesteran' => $hanyaQ4 ? 'Semesteran — Dinilai di TW 4' : 'Semesteran — Dinilai 2x setahun',
+            'Semesteran' => $hanyaQ4 ? 'Semesteran — Dinilai 1x (Tahunan)' : 'Semesteran — Dinilai 2x setahun',
         ]],
         'tipe_validitas' => ['Tipe Validitas', ['' => '-- Pilih Tipe Validitas --', 'ACTIVITY' => 'ACTIVITY — dinilai dari aktivitas yang dilakukan', 'DOKUMEN' => 'DOKUMEN — dinilai dari dokumen bukti pendukung', 'KEDUANYA' => 'KEDUANYA — dinilai dari aktivitas dan dokumen']],
     ];

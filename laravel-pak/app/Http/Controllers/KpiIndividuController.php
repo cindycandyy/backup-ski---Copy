@@ -144,6 +144,7 @@ class KpiIndividuController extends Controller
                 'data_konsolidasi' => $kpi->data_konsolidasi,
                 'bobot' => (float) $kpi->bobot,
                 'polaritas' => $kpi->polaritas,
+                'polaritas_hitung' => $kpi->polaritasHitung(),
                 'tipe_cascade' => $kpi->tipe_cascade,
                 'tipe_target_bulanan' => $kpi->tipe_target_bulanan,
                 'frekuensi' => $kpi->frekuensi,
@@ -556,7 +557,7 @@ class KpiIndividuController extends Controller
         }
 
         if (! in_array($validated['kuartal'], $this->calculator->kuartalWajib($kpi->frekuensi, (int) $validated['tahun']), true)) {
-            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini hanya diisi pada TW 4.'], 422);
+            return response()->json(['pesan' => 'gagal', 'error' => 'KPI ini hanya diisi sekali (Tahunan).'], 422);
         }
 
         $pakaiRealisasi = $kpi->frekuensi !== 'Monthly' && ($validated['realisasi'] ?? null) !== null;
@@ -595,7 +596,7 @@ class KpiIndividuController extends Controller
             $targetAngka = $pakaiRealisasi ? (float) $validated['target_angka'] : null;
             $realisasi = $pakaiRealisasi ? (float) $validated['realisasi'] : null;
             $persen = $pakaiRealisasi
-                ? KpiIndividu::hitungPersentaseRealisasi($targetAngka, $realisasi, $kpi->polaritas, $kpi->target)
+                ? KpiIndividu::hitungPersentaseRealisasi($targetAngka, $realisasi, $kpi->polaritasHitung(), $kpi->target)
                 : $validated['persentase_capaian'];
             $klaimSkor = $pakaiRealisasi
                 ? ($persen !== null ? KpiIndividu::skorDariPersentase($persen) : null)

@@ -22,4 +22,10 @@ class Setting extends Model
     {
         static::updateOrCreate(['key' => $key], ['value' => $value]);
     }
+
+    /** Periode aktif <= app.tahun_hanya_q4: cuma Q4 yang aktif, jadi label "TW 4" tampil sebagai "Tahunan". */
+    public static function hanyaQ4(): bool
+    {
+        return (int) static::get('periode_aktif', (string) now()->year) <= config('app.tahun_hanya_q4');
+    }
 }

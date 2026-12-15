@@ -181,6 +181,15 @@ class KpiIndividu extends Model
         return round(max(0.0, min(999.99, $persen)), 2);
     }
 
+    /**
+     * Satuan Kejadian/Hari: makin kecil makin baik (target 4 hari, realisasi 2 = 100%, di atas 4 persentasenya turun),
+     * jadi dihitung seperti Minimize walau polaritas KPI-nya Maximize. SINKRONKAN dengan polaritasUntukHitungJs().
+     */
+    public function polaritasHitung(): ?string
+    {
+        return preg_match('/^(kejadian|hari)$/i', $this->satuanSaran()) ? 'Minimize' : $this->polaritas;
+    }
+
     public static function skorDariPersentase(float $persen): int
     {
         return match (true) {
@@ -220,6 +229,7 @@ class KpiIndividu extends Model
             'satuan_master' => $this->satuan,
             'satuan_realisasi' => $this->satuan_realisasi,
             'polaritas' => $this->polaritas,
+            'polaritas_hitung' => $this->polaritasHitung(),
             'data_konsolidasi' => $this->data_konsolidasi,
             'penilaian' => $this->capaianKuartal->where('tahun', $tahun)
                 ->map(fn (KpiCapaianKuartal $c) => ['target_angka' => $c->target_angka, 'realisasi' => $c->realisasi])

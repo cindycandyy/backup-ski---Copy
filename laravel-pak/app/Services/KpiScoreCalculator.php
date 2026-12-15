@@ -163,7 +163,7 @@ class KpiScoreCalculator
                 'target' => $totalTarget,
                 'realisasi' => $totalRealisasi,
             ];
-            $achievement = KpiIndividu::hitungPersentaseRealisasi($totalTarget, $totalRealisasi, $kpi->polaritas, $kpi->target);
+            $achievement = KpiIndividu::hitungPersentaseRealisasi($totalTarget, $totalRealisasi, $kpi->polaritasHitung(), $kpi->target);
         } else {
             $achievement = $this->hitungAchievement($capaian, $wajib);
         }
@@ -318,7 +318,7 @@ class KpiScoreCalculator
                     'target' => $r['kpi']->target,
                     'satuan' => $r['kpi']->satuan_realisasi ?: $r['kpi']->satuan,
                     'bobot' => (float) $r['kpi']->bobot,
-                    'polaritas' => $r['kpi']->polaritas,
+                    'polaritas' => $r['kpi']->polaritasHitung(),
                     'tipe_kpi' => $r['kpi']->tipe_kpi,
                     'frekuensi' => $r['kpi']->frekuensi,
                     'capaian' => $r['capaian'],

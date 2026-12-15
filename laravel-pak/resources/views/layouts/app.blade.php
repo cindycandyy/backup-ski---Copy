@@ -256,6 +256,7 @@
     @endauth
 
     {{-- Modal/tab kini ditangani Alpine.js (dimuat lewat @vite di atas) + JS murni, bukan Bootstrap lagi. --}}
+    <script>window.PAK_HANYA_Q4 = @json(\App\Models\Setting::hanyaQ4());</script>
     <script src="{{ asset('js/error-helper.js') }}?v={{ filemtime(public_path('js/error-helper.js')) }}"></script>
     @yield('scripts')
 </body>

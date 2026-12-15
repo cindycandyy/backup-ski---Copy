@@ -638,7 +638,8 @@ window.pakTotalAkumulasi = function (k) {
     mode = null;
   }
 
-  var minimize = k.polaritas === 'Minimize';
+  // polaritas_hitung: polaritas efektif (satuan Kejadian/Hari = Minimize), lihat KpiIndividu::polaritasHitung()
+  var minimize = (k.polaritas_hitung || k.polaritas) === 'Minimize';
   var pct = null;
   if (mode) {
     if (den === 0) {
@@ -668,9 +669,9 @@ window.pakTotalAkumulasi = function (k) {
   return html + '</div>';
 };
 
-// Label triwulan KPI: Yearly di Q4 ditampilkan sebagai 'Tahunan', selain itu Q1..Q4 jadi 'TW 1'..'TW 4'.
+// Label triwulan KPI: Yearly di Q4 (atau semua KPI saat periode <= tahun_hanya_q4) ditampilkan sebagai 'Tahunan', selain itu Q1..Q4 jadi 'TW 1'..'TW 4'.
 window.pakNamaKuartal = function (q, frekuensi) {
-    if (frekuensi === 'Yearly' && typeof q === 'string' && q.indexOf('Q4') === 0) {
+    if ((frekuensi === 'Yearly' || window.PAK_HANYA_Q4) && typeof q === 'string' && q.indexOf('Q4') === 0) {
         return 'Tahunan';
     }
     // Kunci internal tetap Q1..Q4; yang tampil ke pengguna: "TW 1".."TW 4".
