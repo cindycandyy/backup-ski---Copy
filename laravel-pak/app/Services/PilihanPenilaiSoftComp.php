@@ -9,7 +9,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * 3 pilihan lintas departemen (se-direktorat; sebagian kandidat sesama level jabatan SVP/VP/AVP ditampilkan terpisah),
+ * 3 pilihan lintas departemen (se-direktorat, kecuali SVP/VP yang boleh sesama level lintas direktorat;
+ * kandidat sesama level jabatan SVP/VP/AVP ditampilkan terpisah),
  * maksimal 2 orang dari departemen yang sama. "Pilihan" = penilai lintas departemen yang bukan
  * atasan langsung dari pegawai yang dinilai pada periode tersebut, termasuk yang ditambah admin.
  */
@@ -73,8 +74,9 @@ class PilihanPenilaiSoftComp
     }
 
     /**
-     * Seluruh kandidat sesama level pimpinan (SVP/VP/AVP) se-direktorat yang masih bisa dipilih,
-     * tidak diacak. Kosong kalau penilai bukan SVP/VP/AVP atau jatah pilihannya sudah habis.
+     * Seluruh kandidat sesama level pimpinan (SVP/VP/AVP) yang masih bisa dipilih, tidak diacak.
+     * SVP/VP: dari direktorat mana pun. AVP: se-direktorat. Kosong kalau penilai bukan SVP/VP/AVP
+     * atau jatah pilihannya sudah habis.
      */
     public function kandidatSesamaLevel(User $saya, int $periode): Collection
     {
@@ -178,13 +180,23 @@ class PilihanPenilaiSoftComp
             ->whereNotIn('nik', $bawahan);
     }
 
+    /**
+     * Calon se-direktorat. Penilai SVP/VP (dan setaranya) juga boleh memilih sesama level di direktorat mana pun,
+     * karena jumlah SVP/VP per direktorat terlalu sedikit.
+     */
     private function seDirektorat(User $saya, int $periode)
     {
         $direktorat = $saya->departemenRef?->direktorat_id;
+        $level = $this->levelPimpinan($saya);
+        $sesamaLevel = in_array($level, ['SVP', 'VP'], true)
+            ? User::where('aktif', true)->get(['nik', 'jabatan'])->filter(fn (User $u) => $this->levelPimpinan($u) === $level)->pluck('nik')
+            : collect();
 
-        return $this->kandidatDasar($saya, $periode)
-            ->when(! $direktorat, fn ($q) => $q->whereRaw('1 = 0'))
-            ->whereHas('departemenRef', fn ($q) => $q->where('direktorat_id', $direktorat));
+        return $this->kandidatDasar($saya, $periode)->where(function ($q) use ($direktorat, $sesamaLevel) {
+            $q->whereRaw('1 = 0')
+                ->when($direktorat, fn ($w) => $w->orWhereHas('departemenRef', fn ($d) => $d->where('direktorat_id', $direktorat)))
+                ->when($sesamaLevel->isNotEmpty(), fn ($w) => $w->orWhereIn('nik', $sesamaLevel));
+        });
     }
 
     private function cariTargetEligible(User $saya, string $nik, int $periode): ?User

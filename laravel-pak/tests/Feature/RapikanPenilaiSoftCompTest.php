@@ -740,7 +740,7 @@ class RapikanPenilaiSoftCompTest extends TestCase
             ['departemen_id' => $this->deptB->id, 'jabatan' => 'Staf Utama Direktorat Utama'],
         )->create();
         $stafBiasa = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'Staf Muda Komersial']);
-        User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Direktorat Lain']); // lintas direktorat: tidak boleh terisi
+        $svpLain = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Direktorat Lain']); // lintas direktorat: boleh, sesama level
 
         $this->artisan('softcomp:isi-pilihan-setara', ['periode' => self::PERIODE, '--dry-run' => true])->assertExitCode(0);
         $this->assertSame(0, PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($stafUtama->nik)->count());
@@ -749,9 +749,32 @@ class RapikanPenilaiSoftCompTest extends TestCase
         $dinilai = PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($stafUtama->nik)->pluck('nik');
         $this->assertCount(3, $dinilai);
         $this->assertEmpty($dinilai->intersect([$stafBiasa->nik]));
-        $this->assertCount(3, $dinilai->intersect($svp->pluck('nik')));
+        $this->assertCount(3, $dinilai->intersect($svp->pluck('nik')->push($svpLain->nik)));
 
         $this->artisan('softcomp:isi-pilihan-setara', ['periode' => self::PERIODE])->assertExitCode(0);
         $this->assertCount(3, PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($stafUtama->nik)->get());
+    }
+
+    public function test_rapikan_tidak_menghapus_pilihan_vp_lintas_direktorat_tapi_staf_biasa_tetap_dihapus(): void
+    {
+        $vp = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'VP Umum']);
+        $vpLain = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Staf Madya Produksi']);
+        $svpLain = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Produksi']);
+        $stafLain = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Staf Muda Produksi']);
+        $penilaiStaf = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'Staf Muda Umum']);
+        $vpLain2 = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'VP Operasi']);
+
+        foreach ([$vpLain, $svpLain, $stafLain] as $t) {
+            PenilaiSoftComp::create(['nik' => $t->nik, 'periode' => self::PERIODE, 'penilai_1' => $vp->nik]);
+        }
+        PenilaiSoftComp::create(['nik' => $vpLain2->nik, 'periode' => self::PERIODE, 'penilai_1' => $penilaiStaf->nik]);
+
+        $this->artisan('softcomp:rapikan-penilai', ['periode' => self::PERIODE])->assertExitCode(0);
+
+        $dinilaiVp = PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($vp->nik)->pluck('nik');
+        $this->assertTrue($dinilaiVp->contains($vpLain->nik), 'VP sesama level lintas direktorat harus dipertahankan');
+        $this->assertFalse($dinilaiVp->contains($svpLain->nik), 'SVP bukan sesama level VP, tetap dihapus');
+        $this->assertFalse($dinilaiVp->contains($stafLain->nik), 'staf lintas direktorat tetap dihapus');
+        $this->assertFalse(PenilaiSoftComp::where('periode', self::PERIODE)->dinilaiOleh($penilaiStaf->nik)->pluck('nik')->contains($vpLain2->nik), 'penilai staf tidak dapat pengecualian level');
     }
 }

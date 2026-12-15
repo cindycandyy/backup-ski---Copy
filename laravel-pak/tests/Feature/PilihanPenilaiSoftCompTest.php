@@ -326,7 +326,7 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $this->assertNull($service->levelPimpinan(new User(['jabatan' => ''])));
     }
 
-    public function test_svp_melihat_svp_se_direktorat_di_sesama_level_dan_tidak_lintas_direktorat(): void
+    public function test_svp_melihat_sesama_svp_di_semua_direktorat_tapi_staf_tetap_se_direktorat(): void
     {
         $svpA = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'SVP Operasi']);
         $svpSatuDept = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'SVP Operasi II']);
@@ -341,19 +341,45 @@ class PilihanPenilaiSoftCompTest extends TestCase
         $sesama = collect($res->json('sesama_level'));
         $data = collect($res->json('data'));
 
-        // sesama_level hanya SVP di dept lain se-direktorat; SVP direktorat lain & satu dept tidak muncul
-        $this->assertEqualsCanonicalizing([$svpB->nik], $sesama->pluck('nik')->all());
+        // sesama_level: SVP dept lain di direktorat mana pun (termasuk direktorat C); SVP satu dept tidak muncul
+        $this->assertEqualsCanonicalizing([$svpB->nik, $svpC->nik], $sesama->pluck('nik')->all());
         $this->assertSame('Departemen B', $sesama->firstWhere('nik', $svpB->nik)['departemen']);
-        // data (acak se-direktorat) tidak menduplikasi orang yang sudah muncul di sesama_level
+        // data (acak se-direktorat) hanya staf se-direktorat; tidak menduplikasi sesama_level
         $this->assertEqualsCanonicalizing([$stafB->nik], $data->pluck('nik')->all());
-        $this->assertNotContains($svpB->nik, $data->pluck('nik')->all());
         $this->assertNotContains($svpSatuDept->nik, $sesama->pluck('nik')->all());
 
-        // SVP bisa memilih SVP se-direktorat, tetapi ditolak memilih SVP/staf lintas direktorat atau SVP satu dept
+        // SVP boleh memilih SVP lintas direktorat, tetapi staf lintas direktorat dan SVP satu dept ditolak
         $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpB->nik])->assertOk();
-        $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpC->nik])->assertStatus(422);
+        $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpC->nik])->assertOk();
         $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $stafC->nik])->assertStatus(422);
         $this->actingAs($svpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpSatuDept->nik])->assertStatus(422);
+    }
+
+    public function test_vp_tetap_dapat_sesama_vp_lintas_direktorat_walau_tidak_ada_calon_se_direktorat_dan_tidak_menjangkau_level_lain(): void
+    {
+        $vpA = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'VP Operasi']);
+        $vpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'Staf Madya Komersial']);
+        $svpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'SVP Komersial']);
+        $avpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'AVP Penjualan']);
+
+        $res = $this->actingAs($vpA)->getJson('/penilaian-soft-comp/kandidat')->assertOk();
+        $this->assertEqualsCanonicalizing([$vpC->nik], collect($res->json('sesama_level'))->pluck('nik')->all());
+        $this->assertSame([], $res->json('data'));
+
+        $this->actingAs($vpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $svpC->nik])->assertStatus(422);
+        $this->actingAs($vpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $avpC->nik])->assertStatus(422);
+        $this->actingAs($vpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $vpC->nik])->assertOk();
+    }
+
+    public function test_avp_tetap_dibatasi_se_direktorat(): void
+    {
+        $avpA = User::factory()->create(['departemen_id' => $this->deptA->id, 'jabatan' => 'AVP Operasi']);
+        $avpB = User::factory()->create(['departemen_id' => $this->deptB->id, 'jabatan' => 'AVP Produksi']);
+        $avpC = User::factory()->create(['departemen_id' => $this->deptC->id, 'jabatan' => 'AVP Komersial']);
+
+        $res = $this->actingAs($avpA)->getJson('/penilaian-soft-comp/kandidat')->assertOk();
+        $this->assertEqualsCanonicalizing([$avpB->nik], collect($res->json('sesama_level'))->pluck('nik')->all());
+        $this->actingAs($avpA)->postJson('/penilaian-soft-comp/pilih', ['nik' => $avpC->nik])->assertStatus(422);
     }
 
     public function test_staf_biasa_dan_pelaksana_tidak_mendapat_sesama_level_dan_menolak_svp_lintas_direktorat(): void

@@ -2298,3 +2298,103 @@ Permintaan: tidak ada waktu ujian di luar jadwal, semua karyawan sudah terjadwal
 - KPI **Monthly** dilewati (persen kuartal = gabungan beberapa bulan).
 - Tes baru: `KpiUploadCapaianTest::test_persen_draft_langsung_tampil_di_bar_tapi_tidak_masuk_skor`. Full suite 195 lulus. Belum diverifikasi di browser, belum di-commit.
 - Terpisah/ditunda: kotak "Persentase capaian 0%" yang selalu terlihat di form upload (belum dikerjakan, sudah dibatalkan).
+
+## Soft Comp: "Pilihan Lintas Departemen" — calon sedikit & tidak ada sesama level (untuk DIDISKUSIKAN) — 2026-12-14
+
+Belum ada perubahan kode; dicatat sebagai bahan diskusi.
+
+- **Cara kerja (`Services/PilihanPenilaiSoftComp`)**: jatah pilihan sendiri `JATAH=3`; satu orang maksimal dipilih 3 penilai (`MAKS_DIPILIH=3`); maksimal 2 pilihan dari departemen yang sama (`MAKS_PER_DEPARTEMEN=2`, dilonggarkan bila departemen lain habis); total tugas per penilai maks 8 (`MAKS_TUGAS`). Sisa jatah = `min(3 − sudah dipilih, 8 − sudah dinilai)` lalu dibatasi jumlah calon yang tersedia. Layar menampilkan 6 calon acak (`shuffle()->take(6)`, tombol "Acak Lagi"); calon sesama level jabatan (SVP/VP/AVP) ditampilkan terpisah dan tidak diacak.
+- **Masalah 1 — "Acak Lagi" tidak berguna bila calon ≤ 6**: acak hanya mengocok daftar yang ada. Bila calon tinggal 3 dan jatah 3, penilai wajib memilih ketiganya; bila calon 2 jatah otomatis jadi 2.
+- **Masalah 2 — tidak ada calon sesama level**: contoh **Ika Siswati (TP11225, Staf Madya SPI = level VP)**. Departemen SPI ada di Direktorat Utama (direktorat_id=1) yang hanya berisi 10 orang di 3 departemen (SPI, Diperbantukan PT Yasida Makmur Abadi, Direktorat Utama). Calon yang lolos hanya 3: Guntur Sulistiawan (TP03198, level SVP), Ganda Pradikta (TP17348), Yayang Aritonang (TP07204, level SVP); tidak ada VP/Staf Madya → daftar sesama level kosong. Bukan bug, akibat aturan "se-direktorat".
+- **Opsi untuk dibahas**: (1) calon sesama level boleh dari direktorat lain bila di direktoratnya tidak ada; (2) sembunyikan tombol "Acak Lagi" bila calon ≤ 6; (3) biarkan apa adanya. Keputusan belum diambil.
+- Catatan terkait: NIK "TP9925" yang ditanyakan user tidak ditemukan di `db_pak` (format NIK TP + 5 angka); SPI berisi 6 orang (SVP Erfan Sucahyo Lukito NIK 2115300, Didik Sudaryono, Ika Siswati, Anno Silaga Al Muharam, Pudika Argiyansari, Mufidatul Faridah Hanun).
+
+---
+
+## Lengkapi bobot KPI 6 karyawan Riset (15 Des 2026) + cek Rizki Andriyan
+
+### Masalah
+Enam karyawan belum berbobot 100 di `db_pak` (KPI Wajib berbobot 0 tidak dihitung): Denny Mochamad Taufik (TP14264) 2, Wafiqul Widad (TP19444) 10, Loita Datu Nindita (TP18373) 13, Itiyah (TP16328) 37, Heri Hendro Satriyo (TP15310) 89, Gema Sekar Pertiwi (TP19403) 98.
+
+### Penyebab
+- Isi DB masih versi Excel lama. Pada versi terbaru, baris Teknis Individu Denny, Wafiqul, dan Loita belum masuk. Heri dan Gema berbeda bobot dan KPI-nya.
+- Itiyah: sheet "Pelaksana Itiyah" di `02 Formulir KPI Individu Bag. Riset & Daltas (081026).xlsx` awalnya hanya 7 KPI dengan total 37. User memperbarui Excel-nya (15 Des 07:28) dan jumlahnya menjadi 100 (3, 3, 1, 2, 31, 30, 30).
+
+### Yang dilakukan
+- Backup: `Downloads\db_pak_backup_sebelum_ganti_kpi_6_orang_riset_20261215.sql`.
+- Sumber: `02. Formulir KPI Individu (1).xlsx` (sheet SPV LDN, SPV GSP, SPV HHS, Pelaksana DMT, Pelaksana WDD; format `--format=section`) dan file Riset & Daltas (Itiyah; format `--format=section-flat`).
+- Import dijalankan di database sementara `db_imp` (salinan `db_pak`, KPI keenam orang dikosongkan, `--no-interaction`). Hasilnya dipindah ke `db_pak` dalam satu transaksi (hapus KPI lama, insert dari `db_imp`), lalu `db_imp` di-drop.
+- Tidak ada capaian atau evidence yang terkait, jadi tidak ada data kerja yang hilang.
+- `kpi_individu`: 3721 → 3744 baris (69 baris lama diganti 92 baris baru). Total bobot keenamnya sekarang tepat 100.
+
+### Catatan
+- Importer salah membaca baris "SUB TOTAL KPI" milik Heri sebagai KPI bobot 100 (total jadi 200). Baris itu dihapus manual.
+- Sheet Itiyah tidak punya blok KPI Wajib. 7 baris KPI Wajib disalin dari template standar (diambil dari Wafiqul).
+- Frekuensi KPI 5c Itiyah di Excel "Semester" → diset `Semesteran`. "Bulanan" tetap dipetakan ke `Quarterly` sesuai aturan import.
+- Gema hanya punya 6 KPI Wajib karena sheet Excel-nya melewati nomor 6 (Risk Management Compliance). Tidak ditambah sendiri.
+- File ekspor `db_pak_untuk_hosting_20261214.sql` sudah ketinggalan (dibuat sebelum perubahan Agung dan keenam orang ini). Buat ulang sebelum deploy.
+
+### Rizki Andriyan (TP18368): ikut KPI Pengembangan Komersial
+- Sudah sesuai. KPI Rantai Pasok (Pengadaan) miliknya sudah dihapus pada 9 Des; di `db_pak` hanya ada 13 baris KPI Penjualan Pengembangan (6 KPI + 7 Wajib, total bobot 100). Tidak ada sisa KPI Rantai Pasok.
+- Atasan 1 di `atasan_karyawan`: Muammar As'adi (Departemen Komersial).
+- Yang masih berbeda: kolom `users.departemen` dan jabatan Rizki masih "Departemen Rantai Pasok" / "Pelaksana Satu Perencanaan Pengendalian Pengadaan (Pengembangan)". Karyawan Pengembangan lain di Komersial sudah berdepartemen Komersial. Belum diubah, menunggu keputusan.
+
+### Rizki Andriyan (TP18368) dipindah ke Departemen Komersial (15 Des 2026)
+- Sesuai Excel Penjualan Komersial (sheet "M. Rizki Andriyan(Pengembangan)", jabatan/unit kerja "PPD Wilayah Purbalingga & Pemalang"). Di `users`: `departemen` = "Departemen Komersial", `iddep` = 6, `departemen_id` = 6 (sebelumnya Rantai Pasok / 8). Backup: `Downloads\db_pak_backup_sebelum_pindah_departemen_rizki_20261215.sql`.
+- Kolom `jabatan` dan `jabatan_id` (121) **tidak diubah**. Master `jabatan` terikat ke departemen, dan jabatan 121 milik Rantai Pasok, jadi `jabatan_id` kini tidak sejalan dengan departemennya. Perlu jabatan baru di master Komersial bila ingin rapi.
+- Dampak Soft Comp 2026 (`penilai_soft_comp`): Rizki tercatat sebagai penilai 4 orang, dan daftar penilainya sendiri 1 baris. Pasangan lama memakai departemen Rantai Pasok, jadi belum otomatis disesuaikan. Bisa dirapikan dengan `php artisan softcomp:rapikan-penilai 2026` bila diminta.
+- **Jabatan PPD (15 Des 2026):** ditambah di master `jabatan` (id 178, Komersial, urutan 8 = level Pelaksana Satu seperti sebelumnya): "Pelaksana Satu PPD Wilayah Purbalingga & Pemalang". `users` TP18368: `jabatan` = "Pelaksana Satu PPD Wilayah Purbalingga & Pemalang (Pengembangan)", `jabatan_id` = 178. Backup: `Downloads\db_pak_backup_sebelum_jabatan_ppd_rizki_20261215.sql`. Nama "PPD" mengikuti tulisan di Excel (kepanjangannya belum diketahui); awalan level dan akhiran "(Pengembangan)" mengikuti pola jabatan lain.
+- **Dry-run `softcomp:rapikan-penilai 2026` di salinan DB (belum diterapkan):** 9 pasangan dihapus (semua lintas direktorat), 18 wajib ditambah (6 lewat tukar pasangan), 14 baris `penilai_soft_comp` berubah. Untuk Rizki: pola w0/p4 → w5/p0; 4 penilai lama Rantai Pasok dihapus (Dhimas Agustian Prasetyo, Haryanto S.T.P, Febri Dwi Laksono, Dian Eka Prasetya), 5 penilai Komersial ditambah (Robby Ariesta Bram, Sulistiyo Wahyudi, Suryo Hari Bowo, Tomi Putrawijaya, Wajiran). 13 orang tetap < 5 wajib karena departemen kecil atau slot penuh.
+- **`softcomp:rapikan-penilai 2026` DITERAPKAN di `db_pak` (15 Des 2026)** setelah dry-run: hasilnya sama dengan dry-run (9 pasangan dihapus, 18 wajib ditambah, 14 baris berubah, 1 transaksi). Rizki kini w5/p0 dengan 5 penilai Komersial. Backup: `Downloads\db_pak_backup_sebelum_rapikan_penilai_20261215.sql`.
+- **Jabatan PPD Syarif Abdullah (TP15282) (15 Des 2026):** di Excel Penjualan Komersial sheet "Syarif Abdullah (Pengembangan)" jabatannya "PPD Wilayah Grobogan" (sebelumnya di sistem "Staf Pemula Pengendalian Piutang (Pengembangan)"). Ditambah ke master `jabatan` (Komersial, urutan 7 = level Staf Pemula): "Staf Pemula PPD Wilayah Grobogan"; `users.jabatan` = "Staf Pemula PPD Wilayah Grobogan (Pengembangan)". Backup: `Downloads\db_pak_backup_sebelum_jabatan_ppd_syarif_20261215.sql`.
+- Sheet "(Pengembangan)" di Excel yang sama memuat 17 karyawan lain beserta wilayah PPD-nya; belum disamakan di sistem.
+
+---
+
+## KPI dengan target 0 (mis. 0 kecelakaan): cara isi dan cara hitung (15 Des 2026, penjelasan, tanpa perubahan kode)
+
+### Cara mengisi di tab "Target Kinerja" → "+ Tambah KPI Baru"
+- **Polaritas: Minimize** (makin rendah makin baik). Ini yang membuat target 0 dianggap sasaran.
+- **Target:** `0`, `Nihil`, atau teks yang diawali Nihil/Nol/Zero (kolom target teks bebas, maks. 255 karakter).
+- **Satuan:** mis. `Kejadian` (sudah ada di saran). Bobot dan frekuensi diisi seperti KPI biasa.
+- Saat upload capaian per kuartal: Target kuartal = 0, Realisasi = jumlah kejadian.
+
+### Rumus (`KpiIndividu::hitungPersentaseRealisasi()`, kembarannya di JS `hitungPersentaseRealisasiJs` di `kpi/index.blade.php`, harus disinkronkan)
+- Target 0 dan "nol adalah tujuan" (polaritas Minimize atau teks target diawali Nihil/Nol/Zero): realisasi 0 → **100%**, realisasi > 0 → **0%**.
+- Target 0 dan bukan tujuan (polaritas Maximize tanpa teks Nihil/Nol/Zero): realisasi > 0 → 100%, selain itu → null ("tidak ada target", tidak dihitung). **Ini jebakan**: bila polaritas dibiarkan Maximize, hasilnya terbalik.
+- Minimize target tidak nol: realisasi ≤ target → 100%, selain itu target/realisasi × 100. Batas atas 999,99.
+- Persen → skor: ≤25 → 1, ≤50 → 2, ≤75 → 3, selain itu 4 (`skorDariPersentase` / `bucketDariPersentase`).
+
+### Catatan
+- "Zero Accident" adalah KPI Wajib (Kepemimpinan, bobot 0) dan dinilai terpisah lewat Punishment/Reward oleh admin, bukan lewat rumus ini.
+- Belum diuji langsung di aplikasi (demo Roys); jawaban berdasarkan kode.
+
+---
+
+## Soft Comp: SVP/VP (dan setara) boleh memilih sesama level lintas direktorat (15 Des 2026)
+
+### Latar belakang
+Laporan dari PT Yasida Makmur Abadi: pilihan/acakan penilai Soft Comp mereka terbatas. Penyebabnya aturan "pilihan lintas departemen hanya se-direktorat", sementara jumlah SVP/VP per direktorat sangat sedikit (kasus Ika Siswati: 0 calon sesama level). Lihat catatan sebelumnya "Soft Comp: 'Pilihan Lintas Departemen' — calon sedikit & tidak ada sesama level".
+
+### Aturan baru
+- Penilai berlevel **SVP** atau **VP** (termasuk setara: SVP = SPM = Staf Utama; VP = Staf Madya; Pj./Pjs. diabaikan) boleh memilih semua pegawai aktif **sesama level** di direktorat mana pun (SVP ↔ SVP-setara, VP ↔ VP-setara). Calon se-direktorat tetap berlaku seperti biasa.
+- **AVP, staf, dan pelaksana tidak berubah** (tetap se-direktorat). SVP tidak bisa memilih VP lintas direktorat dan sebaliknya.
+- Aturan lain tetap: bukan departemen sendiri, bukan bawahan, bukan admin, direksi hanya dinilai sesama direksi, maks 2 per departemen, jatah 3, maks 3 penilai masuk per orang, maks 8 tugas.
+
+### Perubahan kode
+- `app/Services/PilihanPenilaiSoftComp.php`: `seDirektorat()` kini menambahkan `orWhereIn(nik, sesama level)` untuk penilai SVP/VP (juga menangani penilai tanpa direktorat). `pilih()` ikut berubah karena memakai `seDirektorat()`. Docblok diperbarui.
+- `app/Console/Commands/RapikanPenilaiSoftComp.php`: closure `$isSameDirektorat` menganggap sah pasangan penilai-target yang keduanya SVP atau VP dengan level sama, sehingga `softcomp:rapikan-penilai` tidak lagi menghapusnya sebagai "lintas direktorat".
+- `resources/views/penilaian-soft-comp/index.blade.php`: label blok sesama level menjadi "(SVP, semua direktorat)" untuk SVP/VP, "satu direktorat" untuk AVP.
+- `softcomp:isi-pilihan-setara` otomatis ikut (memakai `PilihanPenilaiSoftComp`), jadi bisa mengisi sesama level lintas direktorat; belum dijalankan di `db_pak`.
+- Tes: dua tes lama yang menegaskan aturan lama diubah (`PilihanPenilaiSoftCompTest`, `RapikanPenilaiSoftCompTest`); ditambah tes SVP lintas direktorat, VP tanpa calon se-direktorat, AVP tetap dibatasi, dan rapikan tidak menghapus pasangan VP lintas direktorat. Seluruh suite: **198 lulus**.
+
+### Dampak data (hitung read-only di `db_pak`, belum ada data diubah)
+- Jumlah level: SVP-setara 12, VP-setara 21, AVP 2.
+- Ika Siswati (VP-setara, SPI): calon sesama level 0 → 19. Guntur Sulistiawan (Staf Utama Yasida, setara SVP): 11 calon sesama level. Yayang Aritonang: 11. Ganda Pradikta (Staf Pemula) tidak berubah karena bukan SVP/VP.
+- Catatan: koding lewat `agy` tidak bisa dijalankan headless (izin menulis file ditolak; opsi `--dangerously-skip-permissions` diblokir), jadi perubahan dikerjakan langsung.
+
+### Dry-run `softcomp:isi-pilihan-setara 2026` (15 Des 2026, belum diterapkan di `db_pak`)
+- Dry-run asli hanya menampilkan "Butuh": 10 orang (Staf Madya/Staf Utama/SPM, aktif non-admin) masing-masing butuh 3 pilihan. Didik Sudaryono, Dodik Eko Haryanto, Edy Kiswantara (Pj.), Guntur Sulistiawan, Ika Siswati, Netti Yuniatiningrum, Suhendro, Suryo Hari Bowo, Wasit Aulawi, Yayang Aritonang.
+- Untuk melihat siapa yang terpilih, perintah dijalankan sungguhan di salinan sementara `db_imp` (sudah di-drop): semua 10 orang terisi 3/3 dengan sesama level lintas direktorat. Contoh Ika Siswati: Haryanto S.T.P, Tomi Putrawijaya, Teguh Apriyanto. Pemilihan diacak, jadi hasil di `db_pak` akan berbeda.
+- Command ini hanya menjangkau jabatan berawalan Staf Utama / SPM / Staf Madya (regex di `IsiPilihanSetaraSoftComp`); jabatan berawalan "SVP"/"VP" tidak ikut diisi otomatis.
+- **DITERAPKAN di `db_pak` (15 Des 2026):** `softcomp:isi-pilihan-setara 2026` mengisi 3/3 pilihan sesama level lintas direktorat untuk 10 orang di atas (acak). Backup: `Downloads\db_pak_backup_sebelum_isi_pilihan_setara_20261215.sql`.

@@ -104,7 +104,14 @@ class RapikanPenilaiSoftComp extends Command
 
         $direktoratOf = static fn (?User $u): ?int => $u?->departemenRef?->direktorat_id;
 
-        $isSameDirektorat = function (string $rNik, string $tNik) use ($semuaUser, $direktoratOf): bool {
+        $levelService = app(PilihanPenilaiSoftComp::class);
+        $isSameDirektorat = function (string $rNik, string $tNik) use ($semuaUser, $direktoratOf, $levelService): bool {
+            // SVP/VP (dan setara) boleh menilai/dinilai sesama level lintas direktorat.
+            $lvlR = $semuaUser->has($rNik) ? $levelService->levelPimpinan($semuaUser->get($rNik)) : null;
+            if (in_array($lvlR, ['SVP', 'VP'], true) && $semuaUser->has($tNik) && $lvlR === $levelService->levelPimpinan($semuaUser->get($tNik))) {
+                return true;
+            }
+
             $dirR = $direktoratOf($semuaUser->get($rNik));
             $dirT = $direktoratOf($semuaUser->get($tNik));
 
