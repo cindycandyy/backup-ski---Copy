@@ -2398,3 +2398,14 @@ Laporan dari PT Yasida Makmur Abadi: pilihan/acakan penilai Soft Comp mereka ter
 - Untuk melihat siapa yang terpilih, perintah dijalankan sungguhan di salinan sementara `db_imp` (sudah di-drop): semua 10 orang terisi 3/3 dengan sesama level lintas direktorat. Contoh Ika Siswati: Haryanto S.T.P, Tomi Putrawijaya, Teguh Apriyanto. Pemilihan diacak, jadi hasil di `db_pak` akan berbeda.
 - Command ini hanya menjangkau jabatan berawalan Staf Utama / SPM / Staf Madya (regex di `IsiPilihanSetaraSoftComp`); jabatan berawalan "SVP"/"VP" tidak ikut diisi otomatis.
 - **DITERAPKAN di `db_pak` (15 Des 2026):** `softcomp:isi-pilihan-setara 2026` mengisi 3/3 pilihan sesama level lintas direktorat untuk 10 orang di atas (acak). Backup: `Downloads\db_pak_backup_sebelum_isi_pilihan_setara_20261215.sql`.
+
+---
+
+## Pop up pengumuman batas akhir penilaian (15 Des 2026)
+
+- Isi (teks sementara): "Penilaian demo sistem akan ditutup hari ini, Selasa 15 Desember 2026 pukul 23.59 WIB." Pengumuman resminya dibagikan lewat DOF.
+- File: komponen baru `resources/views/components/pengumuman-penilaian.blade.php`, di-include di `resources/views/layouts/app.blade.php` (di dalam `@auth`, sesudah `info-popup`). Tampil untuk semua pengguna yang login.
+- Perilaku: muncul otomatis saat halaman dibuka, sekali per sesi browser (`sessionStorage` kunci `pengumumanPenilaian20261215`); ditutup dengan tombol "Mengerti" atau Esc. Setelah **15 Des 2026 23:59:59 WIB** komponen tidak dirender lagi (batas ditulis eksplisit zona `Asia/Jakarta` karena zona aplikasi UTC).
+- Memakai kelas CSS yang sudah ada di build (`z-[60]`, `bg-amber-100`), jadi tidak perlu `npm run build`.
+- Tes: `tests/Feature/PengumumanPenilaianTest.php` (tampil pukul 23.58 WIB, hilang pukul 00.00.01 16 Des). Uji Chrome headed di server demo (`db_cek`, bukan `db_pak`): muncul setelah login, hilang setelah "Mengerti", tidak muncul lagi di halaman lain pada sesi yang sama. Screenshot: `Downloads\pengumuman_penilaian_popup_20261215.png`.
+- Sesudah tanggal itu komponen dan baris `@include`-nya boleh dihapus; sebelum itu perlu deploy ulang agar pop up tampil di hosting.
