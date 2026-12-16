@@ -257,6 +257,11 @@ class KpiExcelParser
                 break;
             }
 
+            // Baris yang disembunyikan di Excel = sengaja dikeluarkan (mis. blok KPI yang tidak berlaku), jangan ikut diimpor.
+            if (! $sheet->getRowDimension($row)->getVisible()) {
+                continue;
+            }
+
             $kolomB = trim((string) $sheet->getCell("B{$row}")->getValue());
             $kolomBUpper = strtoupper($kolomB);
 

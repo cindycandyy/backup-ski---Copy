@@ -41,4 +41,29 @@ class ImportKpiExcelTest extends TestCase
         $this->assertEquals(20, $kpi[1]->bobot);
         $this->assertSame('50', $kpi[1]->target);
     }
+
+    public function test_baris_yang_disembunyikan_di_excel_tidak_diimpor(): void
+    {
+        User::factory()->create(['nik' => 'TP00002']);
+
+        $buku = new Spreadsheet;
+        $sheet = $buku->getActiveSheet();
+        foreach ([
+            'B1' => 'KPI 2026', 'C4' => ': Contoh', 'D4' => 'TP00002', 'B10' => 'KPI CASCADE',
+            'A11' => '1', 'B11' => 'KPI terlihat', 'H11' => 1, 'J11' => 'Bulanan',
+            'A12' => '2', 'B12' => 'KPI disembunyikan', 'H12' => 0.5, 'J12' => 'Bulanan',
+        ] as $alamat => $nilai) {
+            $sheet->setCellValue($alamat, $nilai);
+        }
+        $sheet->getRowDimension(12)->setVisible(false);
+        $file = tempnam(sys_get_temp_dir(), 'kpi').'.xlsx';
+        (new Xlsx($buku))->save($file);
+
+        $this->artisan('kpi:import-excel', ['file' => $file])
+            ->expectsConfirmation('Lanjutkan import ke database?', 'yes')
+            ->assertSuccessful();
+        unlink($file);
+
+        $this->assertSame(['KPI terlihat'], KpiIndividu::pluck('nama')->all());
+    }
 }

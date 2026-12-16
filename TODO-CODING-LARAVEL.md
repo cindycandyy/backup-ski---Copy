@@ -2477,3 +2477,76 @@ Demo di tunnel akan dimigrasi ke server perusahaan. Setelah jam 12 malam (00.00 
 - Selama periode aktif ≤ `app.tahun_hanya_q4` (2026) label "TW 4" tampil "Tahunan": `Setting::hanyaQ4()` dipakai layout (`window.PAK_HANYA_Q4` → `pakNamaKuartal`), dashboard, dropdown upload capaian, dropdown Setting, dan keterangan form KPI. Pesan error "hanya diisi pada TW 4" jadi "hanya diisi sekali (Tahunan)". Kata "triwulan" polos belum diubah. Seluruh suite lulus (206).
 - **Ditunda (dipikir nanti):** 11 KPI di `db_pak` bersatuan "Kejadian" tetapi target "100%" (Maximize): id 2621–2624 (TP11227), 3482–3488 (TP19454). Dengan aturan baru (Kejadian = makin kecil makin baik) realisasi 90 dari target 100 akan terhitung 100%, bukan 90%. Opsi perbaikan: ubah satuan master ke "%" (backup dulu). Belum dilakukan.
 - Data saat ini di `db_pak`, satuan Kejadian: 20 KPI / 7 karyawan (4 Minimize "Nihil", 5 "Nol/Nihil Kejadian" Maximize, 11 target 100%). Satuan Hari: belum ada di master (hanya muncul kalau karyawan memilihnya di form upload).
+
+### Impor revisi KPI dari Drive "DRAFT KPI UNIT 2026" (16 Des 2026)
+- Sumber: 8 zip yang diunduh 16 Des (folder per departemen; Staf Direktorat tidak ikut terunduh). 17 file formulir KPI individu diimpor ke DB klon `db_imp` dengan `kpi:import-excel` (format: section / section-flat / flat sesuai file), lalu dibandingkan baris per baris dengan `db_pak`.
+- **Perbaikan importer:** baris yang disembunyikan di Excel kini dilewati (`KpiExcelParser::parseSheet`, `getRowDimension()->getVisible()`). Penyebab bobot 149–151% di 5 karyawan Rantai Pasok Inbound: blok "Pengadaan" disembunyikan di Excel tetapi terbaca importer. Tes `ImportKpiExcelTest::test_baris_yang_disembunyikan_di_excel_tidak_diimpor`.
+- Sheet "Fensian (Pengembangan)" di file Penjualan salah NIK (TP16335 milik Moh Sohib) → `--nik-override="Fensian (Pengembangan)=TP09216"`; NIK salah ketik David M (TP19434), Tiwit (TP15294), Zulpan (TP16334), Adriani (TP16333) juga di-override.
+- **Diterapkan ke `db_pak`** (backup `Downloads\db_pak_backup_sebelum_impor_revisi_kpi_20261216.sql`): 9 karyawan baru, 63 karyawan berubah, + Iwan Tirta (atas permintaan). Total 731 baris diperbarui (kolom struktur: no_urut, induk, sub, tipe, target, bobot, polaritas, frekuensi, cascade), 241 ditambah, 405 dihapus. Kolom satuan/kriteria/data konsolidasi/definisi/formulasi baris lama dipertahankan (importer tidak membacanya). 127 karyawan sudah identik, tidak disentuh.
+- Anomali: Iwan Tirta 80% (kurang 20% di Excel sumber; sebelumnya di `db_pak` 100%). Ditahan: Iis Ernawati TP14272 (80%), Heri TP15310 dan Agung TP19418 (data lama `db_pak` sudah benar).
+- Tidak terbaca: Sri Winarni, Kharis Haryono, Rahma, Rizky, Ayu, Laila (NIK kosong), Erfan (NIK T2115300 tidak ada), sheet template kosong (Rizal, Wendi, Farda, Fahmi, Ridho, Nopal, Yudit, dll.).
+- Sudah ada sebelumnya di `db_pak`, bobot ≠ 100: TP19454 (99), TP18362/TP13259/TP18363/TP16319 (130), TP18382 (128), TP19441 (140), TP14265 (95,98).
+- Laporan: `Downloads\Hasil_Impor_KPI_Revisi_ke_db_pak_20261216.txt`.
+
+### Penggantian KPI 7 karyawan Produksi (Perbaikan & Pemeliharaan, Enjiniring, Inspeksi Teknik) (16 Des 2026)
+- Dari `KPI Individu HAR dan K3LH 2026 (FIX) (15 DES 2026) buat SDM.xls`. Sheet Rizal, Wendi, Farda, Fahmi, Ridho, Nopal, Yudit tidak diisi nama/NIK di bagian atas, sehingga importer melewatinya ("NIK kosong"), padahal KPI-nya lengkap 13 baris dan bobot 100%. Dipakai `--nik-override`: Rizal=TP14265, Wendi=TP18362, Farda=TP13259, Fahmi=TP18382, Ridho=TP19441 (Ridlaly Mukhlis), Nopal=TP18363 (Nauval Anabani), Yudit=TP16319 (Youddieth) — pencocokan terakhir dikonfirmasi user.
+- Diterapkan ke `db_pak` (backup `Downloads\db_pak_backup_sebelum_ganti_kpi_7_produksi_20261216.sql`): 83 baris diperbarui, 8 ditambah, 76 dihapus. Bobot sebelumnya 95,98–140%, sekarang semuanya 100%.
+- Koreksi laporan sebelumnya: sheet itu bukan "kosong"; yang kosong hanya baris Nama/NIK.
+
+### Koreksi Dyah Ayu TP19454 (16 Des 2026)
+- Sheet AYU di `form KPI Bagian Hukum dan Tata Kelola - Rev Final (1).xlsx` ternyata 100% (laporan sebelumnya salah hitung 99). Angka 99% di `db_pak` berasal dari data lama. Sheet gagal terbaca karena NIK di sel lain → `--nik-override="AYU=TP19454"` (format section-flat). 17 baris diperbarui (bobot), backup `Downloads\db_pak_backup_sebelum_ganti_kpi_dyah_ayu_20261216.sql`.
+- Rahma (TP11227), Rizky (TP16341), Laila (TP18366), Sri Winarni (TP12235), Erfan (2115300) sudah 100% di `db_pak`, tidak perlu diubah.
+- Sekarang hanya Iwan Tirta (80%, kurang di Excel) dan Iis Ernawati (ditahan) yang bobotnya tidak 100%.
+
+### Ringkasan 16 Des 2026: status impor revisi KPI & tindak lanjut
+- **Sudah masuk `db_pak`:** 9 karyawan baru, 63 karyawan berubah, Iwan Tirta, 7 karyawan Produksi (sheet tanpa NIK), Dyah Ayu. Semua backup ada di `Downloads\db_pak_backup_sebelum_*_20261216.sql` (impor revisi, 7 Produksi, Dyah Ayu).
+- **Masih belum 100%:** Iwan Tirta TP12237 (80%, di `db_pak` sebelumnya 100%; sheet "Iwan Tirta" di `KPI Individu HAR dan K3LH 2026 (FIX) (15 DES 2026) buat SDM.xls` — user akan cek apakah memang kurang 20% atau terbaca tidak lengkap). Iis Ernawati TP14272 ditahan, belum ada di `db_pak` (80%; sheet "Iis Ernawati" di `Reviw Roys_02 Pemasaran Produk & Pengelolaan Pelanggan … REV2.xlsx`).
+- **Dipertahankan (data lama `db_pak` sudah benar):** Heri TP15310 dan Agung TP19418.
+- **Belum dikerjakan:** file Staf Direktorat (Tim Verifikasi Barang Trading) belum terunduh; 11 KPI satuan "Kejadian" bertarget 100% (ditunda); KPI baru hasil impor belum punya satuan/kriteria/data konsolidasi; perubahan belum di-deploy ke server dan belum di-commit.
+- **Pelajaran importer:** (1) baris tersembunyi kini dilewati; (2) sheet yang NIK-nya tidak terbaca dilaporkan "NIK kosong" padahal KPI-nya ada, perlu dicek manual lalu `--nik-override`; (3) importer tidak membaca satuan, kriteria penilaian, data konsolidasi, sehingga penggantian dilakukan per kolom struktur saja.
+
+### Sheet tanpa NIK yang akhirnya dimasukkan (16 Des 2026)
+- Dicek 6 sheet yang tadinya "NIK kosong": Sri Winarni (sheet "VP-Staf Madya (Daan)", TP12235), Rahma (TP11227), Rizky (TP16341), Laila (TP18366) diterapkan ke `db_pak` mengikuti Excel (`--nik-override`): 59 baris diperbarui, 15 ditambah, 19 dihapus, semuanya 100%. Backup `Downloads\db_pak_backup_sebelum_ganti_kpi_4_hukum_daan_20261216.sql`. Erfan (2115300) sudah identik.
+- **Kharis Haryono (TP07206) belum dimasukkan:** `db_pak` tidak punya KPI untuknya; sheet "Kharis H (Pengembangan)" ada di folder **Dep. Komersial** (`Reviw Roys_02 Pemasaran Produk & Pengelolaan Pelanggan … REV2.xlsx`, jabatan di Excel "Koordinator Tim Pengembangan Pasar (Program Pengembangan)", 15 KPI = 100%), sedangkan di sistem ia "VP Pengembangan & Perijinan Produk (Pengembangan)" di Departemen Riset & Pengembangan. Menunggu user cek departemen yang benar.
+- Sheet "Candal Produksi" (file Produksi `#CONTOH PENYUSUNAN …`) hanya berisi jabatan "SVP Produksi" tanpa nama/NIK — belum bisa dicocokkan.
+- **Kharis Haryono (TP07206) dimasukkan** setelah user memastikan sheet "Kharis H (Pengembangan)" ada di file Komersial: 15 KPI, 100%. Departemen/jabatan di tabel `users` tidak diubah (masih Riset & Pengembangan, "VP Pengembangan & Perijinan Produk (Pengembangan)"). Backup `Downloads\db_pak_backup_sebelum_kpi_kharis_20261216.sql`.
+- **Sheet "Candal Produksi" (belum diapa-apakan, hanya dicatat):** file `#CONTOH PENYUSUNAN FORMULIR KPI INDIVIDU_PRODUKSI (Revisi).xlsx` (folder Dep. Produksi), sheet ke-35 dari 35 (setelah "Bayu Setiawan"). Nama/NIK kosong, jabatan "SVP Produksi", ±14 baris KPI (Optimasi Rencana Operasional Produksi, Laba Bersih, Material Balance Control, Order Fulfillment Rate, keselamatan kerja, Data Traceability & Documentation Compliance, 7 KPI Wajib); bobot terbaca janggal (mis. 0,8 dan 0,13). Kemungkinan milik Achmad Sholeh Azzawawi TP07207 (satu-satunya SVP Produksi; `db_pak` 30 baris, 100%) — menunggu konfirmasi user.
+
+### Folder Staf Direktorat (16 Des 2026)
+- File `FORMULA KPI TIM VERIFIKASI BARANG TRADING (PUPUK) 2026.xlsx` (Tim Verifikasi Penjualan Barang Trading/Pupuk), 4 sheet, `--format=section` + `--nik-override`: A Dimas Hamdayu Rizal (TP18392), Oedy Syarta Darasmanti (TP97191), Yayang Aritonang (TP07204), Wasit Aulawi (TP01194). Masing-masing 11 KPI, 100% (baris cascade pestisida yang disembunyikan di Excel dilewati). Keempatnya sebelumnya belum punya KPI; dimasukkan ke `db_pak` (backup `Downloads\db_pak_backup_sebelum_kpi_staf_direktorat_20261216.sql`).
+- Anomali: NIK A Dimas di Excel tertulis TP19392, di sistem TP18392 (dipakai TP18392). Bagian "Satuan/kriteria/data konsolidasi" KPI baru ini kosong (importer tidak membacanya).
+- **Suryo Hari Bowo (TP07211):** sheet "SURYO HARI BOWO" di `KPI Pak Bowo.xlsx` (Dep. Komersial) tertulis NIK "TP 11222" = NIK Purbo Sulistyo (VP Penjualan Wilayah I, sudah punya 30 KPI), sehingga importer menolak ("sudah pernah diimport"). NIK benar TP07211 → `--nik-override`. Dimasukkan: 18 KPI, 100% (backup `Downloads\db_pak_backup_sebelum_kpi_suryo_20261216.sql`). Saran ke HR: betulkan NIK di Excel itu. A Dimas Hamdayu Rizal tetap memakai TP18392 (Excel tertulis TP19392).
+
+### Tabel B per 16 Des 2026 (setelah Staf Direktorat & Suryo): karyawan yang belum punya KPI 2026
+- Total karyawan ber-KPI 2026 di `db_pak`: 226. Bobot ≠ 100: hanya Iwan Tirta TP12237 (80%).
+- Belum punya KPI (9 akun = 8 karyawan + ADMIN01): Iis Ernawati TP14272 (ditahan, Excel 80%); Idham SP TP07203 (Komersial) dan Fajar Setyabudi TP10217 (Riset) — tidak ada di file Drive; Guntur Sulistiawan TP03198 dan Ganda Pradikta TP17348 (DPB PT Yasida) — tidak ada di file Drive; Sigit Pribadi T484823 (Direktur Keuangan), Grastayana Suki 2115308 (Direktur Operasi), Widodo Heru Sulistyo T434800 (Direktur Utama) — tidak ada di file Drive; ADMIN01 (akun admin, tidak perlu KPI).
+- Sudah masuk sejak tabel B pertama (14 akun): A Dimas TP18392, Oedy TP97191, Yayang TP07204, Wasit TP01194 (folder Staf Direktorat) dan Suryo Hari Bowo TP07211 (NIK Excel salah).
+- **Update tabel B (16 Des 2026):** Idham SP (TP07203) dan Fajar Setyabudi (TP10217) resign (sudah `users.aktif = 0` sejak 9 Des), jadi tidak perlu KPI dan dikeluarkan dari daftar tindak lanjut. Sisa yang belum punya KPI: Iis Ernawati (ditahan), Guntur Sulistiawan, Ganda Pradikta, Sigit Pribadi, Grastayana Suki, Widodo Heru Sulistyo (+ ADMIN01 akun admin).
+
+### Impor KPI Bag. Riset & Daltas (16 Des 2026)
+
+File `02 Formulir KPI Individu Bag. Riset & Daltas 161226.xlsx` (12 sheet, format `section-flat`) diimpor ke `db_pak` lewat DB sementara (`db_imp`, sudah di-drop). Backup: `~/Downloads/db_pak_backup_sebelum_kpi_riset_daltas_20261216.sql`.
+
+- 12 orang sudah punya KPI 2026 (bukan orang baru): Teguh Apriyanto TP13250, Endah TP11220, Yanri TP16327, Citra TP19414, Sevriya TP14263, Itiyah TP16328, Dian TP18380, Firmanta TP14270, Dimas Trisna TP18379, Hengky TP19442, Gustaf TP15301, Kiki TP19433.
+- Hasil: 113 baris diperbarui, 1 ditambah, 1 dihapus. Semua tetap bobot 100%.
+- Itiyah: file tidak memuat KPI wajib (Kepemimpinan), 7 baris wajib lama dipertahankan (aturan yang sama dengan impor sebelumnya).
+- Format `section` membaca 0 KPI untuk file ini, jadi dipakai `section-flat`.
+
+### KPI Wajib dilengkapi untuk semua karyawan (16 Des 2026)
+
+Cek menemukan 34 orang ber-KPI 2026 tanpa 7 KPI Wajib (tipe Kepemimpinan, sub "KPI Wajib", bobot 0) dan 2 orang kurang 1 baris (TP16336, TP19403: Risk Management Compliance). Semuanya ditambahkan dari template 7 baris standar (salinan milik TP2115300): 240 baris. Bobot total tidak berubah (KPI Wajib bobot 0). Sekarang semua orang ber-KPI punya 7 KPI Wajib. Backup: `~/Downloads/db_pak_backup_sebelum_tambah_kpi_wajib_20261216.sql`.
+Catatan: 7 akun tanpa KPI sama sekali (tabel B) belum punya KPI Wajib; ikut dibuat saat KPI mereka masuk.
+
+### Hapus Dhimas Agustian Prasetyo (TK25307) (16 Des 2026)
+
+Dhimas (Pelaksana Satu Distribusi Produk, Rantai Pasok) ternyata tidak seharusnya punya akun dan KPI. Dihapus dari `db_pak`: akun `users`, 16 baris `kpi_individu` (9 nonwajib + 7 wajib), 20 baris `kenal_karyawan`, 1 `atasan_karyawan`, 1 `penilai_soft_comp` miliknya, serta namanya dikosongkan dari 5 slot penilai orang lain. Backup: `~/Downloads/db_pak_backup_sebelum_hapus_dhimas_20261216.sql`.
+
+**Update tabel B (16 Des 2026):** Direksi (Grastayana Suki 2115308 = Direktur Operasi, Plt Direktur Utama; Sigit Pribadi T484823 = Direktur Keuangan) tidak memakai KPI individu karena level tertinggi, hanya approve. Jadi tidak ada KPI yang perlu dibuat/ditunggu dari HR. Sisa yang belum punya KPI: Iis Ernawati (ditahan), Guntur Sulistiawan, Ganda Pradikta, Widodo Heru Sulistyo (belum dikonfirmasi) (+ ADMIN01).
+
+### Hapus akun Widodo Heru Sulistyo (T434800) (16 Des 2026)
+
+Widodo (Direktur Utama) sudah tidak di perusahaan; akun dihapus dari `db_pak` beserta relasinya (4 baris `atasan_karyawan` tempat dia jadi atasan, kenal_karyawan, penilai_soft_comp, dan namanya dikosongkan dari slot penilai orang lain). Tidak punya KPI. Efek: Sigit, Suki, Guntur Sulistiawan, Ganda Pradikta kini tanpa atasan di `atasan_karyawan` periode 2026. Guntur dan Ganda perlu atasan baru. Backup: `~/Downloads/db_pak_backup_sebelum_hapus_widodo_20261216.sql`. ADMIN01 (Admin SDM) belum diubah, menunggu konfirmasi.
+
+Atasan Guntur Sulistiawan (TP03198) dan Ganda Pradikta (TP17348) untuk 2026 diisi Sigit Pribadi (T484823) menggantikan Widodo.
+
+Koreksi: atasan Guntur (TP03198) dan Ganda (TP17348) untuk 2026 adalah Grastayana Suki (2115308, Plt Direktur Utama), bukan Sigit.
