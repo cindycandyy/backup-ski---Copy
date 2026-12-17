@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\KpiIndividu;
+use App\Models\User;
+use App\Services\BobotLabaBersih;
 use App\Services\KpiExcelParser;
 use Illuminate\Console\Command;
 use Illuminate\Support\Collection;
@@ -163,6 +165,13 @@ class ImportKpiIndividuExcel extends Command
             }
 
             $this->info('  '.count($sheetHasil['baris']).' KPI, total bobot '.number_format($sheetHasil['total_bobot'], 2).'%, periode '.$sheetHasil['periode']);
+
+            $jabatan = User::where('nik', $sheetHasil['nik'])->value('jabatan');
+            foreach ($sheetHasil['baris'] as $b) {
+                if ($pesanLaba = BobotLabaBersih::pesanKetidaksesuaian($b['nama'] ?? null, (float) $b['bobot'], $jabatan)) {
+                    $sheetHasil['warning'][] = $pesanLaba;
+                }
+            }
 
             foreach ($sheetHasil['warning'] as $warning) {
                 $this->warn('  ⚠ '.$warning);

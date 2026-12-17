@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use App\Models\KpiIndividu;
+use App\Models\User;
+use App\Services\BobotLabaBersih;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -114,6 +116,13 @@ class SimpanKpiIndividuRequest extends FormRequest
 
             if ($pesan) {
                 $validator->errors()->add('bobot', $pesan);
+            }
+
+            $jabatan = User::where('nik', $this->karyawanNikUntukCapBobot())->value('jabatan');
+            $pesanLaba = BobotLabaBersih::pesanKetidaksesuaian((string) $this->input('nama'), $this->bobotDiajukan(), $jabatan);
+
+            if ($pesanLaba) {
+                $validator->errors()->add('bobot', $pesanLaba);
             }
         });
     }

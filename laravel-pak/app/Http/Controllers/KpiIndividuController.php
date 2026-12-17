@@ -8,6 +8,7 @@ use App\Models\KpiCapaianKuartal;
 use App\Models\KpiIndividu;
 use App\Models\KpiRiwayatApproval;
 use App\Models\Setting;
+use App\Services\BobotLabaBersih;
 use App\Services\KpiExcelParser;
 use App\Services\KpiScoreCalculator;
 use App\Services\PenilaianCapaianResolver;
@@ -428,6 +429,12 @@ class KpiIndividuController extends Controller
             }
 
             $warning = $hasil['warning'];
+            foreach ($hasil['baris'] as $b) {
+                $pesanLaba = BobotLabaBersih::pesanKetidaksesuaian($b['nama'] ?? null, (float) $b['bobot'], $request->user()->jabatan);
+                if ($pesanLaba !== null) {
+                    $warning[] = $pesanLaba;
+                }
+            }
             if ($totalBobot < 100) {
                 $bobotTeks = rtrim(rtrim(number_format($totalBobot, 2, '.', ''), '0'), '.');
                 $warning[] = "Total bobot {$bobotTeks}% (belum 100%)";

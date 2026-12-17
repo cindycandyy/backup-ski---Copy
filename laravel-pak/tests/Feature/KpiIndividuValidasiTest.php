@@ -93,4 +93,34 @@ class KpiIndividuValidasiTest extends TestCase
             $kpi('a. Pelatihan', 'Pengembangan'),
         ]));
     }
+
+    public function test_bobot_laba_bersih_harus_sesuai_jabatan(): void
+    {
+        $user = User::factory()->create(['akses' => 'user', 'jabatan' => 'VP Pengadaan']);
+        $data = [
+            'nama' => 'Laba Bersih', 'tipe_kpi' => 'Teknis Unit Kerja', 'bobot' => 5,
+            'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Quarterly', 'periode' => now()->year,
+        ];
+
+        $this->actingAs($user)->postJson('/kpi-individu', $data)
+            ->assertStatus(422)->assertJsonValidationErrors('bobot');
+        $this->assertStringContainsString('harus 4%', $this->postJson('/kpi-individu', $data)->json('errors.bobot.0'));
+
+        $this->postJson('/kpi-individu', [...$data, 'bobot' => 4])->assertOk();
+    }
+
+    public function test_laba_bersih_jabatan_tanpa_aturan_dan_kpi_lain_tidak_dicek(): void
+    {
+        $user = User::factory()->create(['akses' => 'user', 'jabatan' => 'AVP Pabrik']);
+        $this->actingAs($user)->postJson('/kpi-individu', [
+            'nama' => 'Laba Bersih', 'tipe_kpi' => 'Teknis Unit Kerja', 'bobot' => 7,
+            'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Quarterly', 'periode' => now()->year,
+        ])->assertOk();
+
+        $vp = User::factory()->create(['akses' => 'user', 'jabatan' => 'VP Pengadaan']);
+        $this->actingAs($vp)->postJson('/kpi-individu', [
+            'nama' => 'Efisiensi Biaya', 'tipe_kpi' => 'Teknis Unit Kerja', 'bobot' => 9,
+            'tipe_validitas' => 'DOKUMEN', 'frekuensi' => 'Quarterly', 'periode' => now()->year,
+        ])->assertOk();
+    }
 }

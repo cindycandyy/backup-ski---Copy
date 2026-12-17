@@ -2550,3 +2550,34 @@ Widodo (Direktur Utama) sudah tidak di perusahaan; akun dihapus dari `db_pak` be
 Atasan Guntur Sulistiawan (TP03198) dan Ganda Pradikta (TP17348) untuk 2026 diisi Sigit Pribadi (T484823) menggantikan Widodo.
 
 Koreksi: atasan Guntur (TP03198) dan Ganda (TP17348) untuk 2026 adalah Grastayana Suki (2115308, Plt Direktur Utama), bukan Sigit.
+
+Iwan Tirta (TP12237): 2 KPI Strategis Unit (Pelatihan K3LH, Pengelolaan Manajemen Risiko K3LH) dinaikkan dari 10% jadi 20% masing-masing, total jadi 100%. Sekarang semua karyawan ber-KPI 2026 bobotnya 100%. Backup: `~/Downloads/db_pak_backup_sebelum_iwan_tirta_20261216.sql`.
+
+### Aturan bobot KPI "Laba Bersih" menurut jabatan (17 Des 2026)
+
+Permintaan: sistem mengenali level jabatan untuk bobot Laba Bersih. Aturan (`app/Services/BobotLabaBersih.php`, `untukJabatan()`): SVP/SPM/Staf Utama 5%, VP/Staf Madya 4%, Staf Muda 3%, Staf Pemula 2%, Pelaksana 1% (awalan Pj./Pjs. diabaikan; AVP, direksi dan lainnya tanpa aturan). Kaidah Muda/Pemula/Pelaksana disimpulkan dari data yang ada (mayoritas sudah begitu), perlu dikonfirmasi.
+- Command audit (hanya baca): `php artisan kpi:cek-bobot-laba 2026`. Hasil di db_pak: 9 karyawan menyimpang, sebagian besar berjabatan "(Pengembangan)" yang bobotnya mengikuti level lebih rendah (Staf Muda 1/2, Staf Pemula 1), dan Staf Muda 4% (Agung, Rizal Alfian, Riki). Belum diubah karena mengubah bobot menggeser total 100%.
+- Belum dipasang sebagai validasi di form KPI/impor. Tes: `tests/Unit/BobotLabaBersihTest.php`.
+- Daftar karyawan ber-KPI dan total bobot: `~/Downloads/Daftar_KPI_2026_dan_Bobot_20261217.xlsx` (225 orang, semua 100%).
+
+**Validasi bobot Laba Bersih terpasang (17 Des 2026):**
+- Form tambah/edit KPI (`SimpanKpiIndividuRequest`, termasuk jalur admin yang memakai NIK karyawan dari route): KPI bernama "Laba Bersih..." ditolak (422, error di field bobot) kalau bobotnya tidak sama dengan aturan jabatan karyawan, mis. "harus 4%". Jabatan tanpa aturan (AVP, direksi) dan KPI lain tidak dicek.
+- Impor Excel lewat web (pratinjau) dan command `kpi:import-excel`: ditampilkan sebagai peringatan, tidak memblokir (karena Excel unit sendiri ada yang menyimpang, mis. 9 orang di tabel audit).
+- Tes: 2 tes baru di `KpiIndividuValidasiTest`; full suite 210 lulus (1661 assertion).
+
+### Ringkasan 16-17 Des 2026 (pelengkap)
+
+- Impor Excel Riset & Daltas (12 orang) sudah masuk; `db_pak` sekarang 225 orang ber-KPI 2026; 216 bobot 100%, 9 orang sengaja tidak 100% (Laba Bersih mengikuti aturan jabatan, KPI Strategis tetap sesuai Excel unit; lihat bagian Revisi 17 Des). Iwan Tirta dikoreksi: 2 KPI Strategis Unit 10% -> 20%.
+- Semua orang ber-KPI kini punya 7 KPI Wajib (ditambah 240 baris untuk 36 orang).
+- Dhimas Agustian Prasetyo (TK25307) dan Widodo (T434800) dihapus dari `db_pak`; Guntur & Ganda beratasan Grastayana Suki. Direksi (Suki, Sigit) tidak memakai KPI individu.
+- Demo (`db_cek`, link tunnel) ditimpa salinan terbaru `db_pak` pada 17 Des dan penutupan terjadwalnya dihapus, jadi demo terbuka. Penutupan sistem terjadwal tetap hanya di demo.
+- Aturan bobot Laba Bersih per jabatan: validasi form + peringatan impor (lihat bagian di atas).
+- Belum diputuskan: ADMIN01 (Admin SDM) dihapus atau tidak; jabatan Pak Suki ditambah "(Plt Direktur Utama)"; apakah aturan Staf Muda 3% / Pemula 2% / Pelaksana 1% benar; impor diblokir atau cukup peringatan. (9 karyawan bobot Laba Bersih menyimpang sudah disamakan 17 Des.)
+- Belum dilakukan: deploy kode baru ke server, regenerate ekspor DB hosting, bersihkan demo (stop tunnel dan server, `drop database db_cek`).
+
+### Samakan bobot Laba Bersih 9 karyawan (17 Des 2026)
+
+Atas permintaan, bobot Laba Bersih 9 karyawan yang menyimpang disamakan dengan aturan jabatan; selisihnya diserap KPI Strategis Unit terbesar masing-masing supaya total tetap 100%:
+Agung TP19418 (Laba 4->3, Pengembangan produk baru 28->29), Rizal Alfian TP18369 (4->3; Ketepatan Waktu Penerbitan PR 20->21), Riki TP16321 (4->3; Omzet Bahan Kimia 28->29), Achtya TP15284 (1->3; Kunjungan Kios 30->28), Fensian TP09216 (2->3; Pencapaian Omzet 30->29), Anugerah TP19416, Siti TP16340, Syarif TP15282, Wimala TP19412 (Laba 1->2; Kunjungan Kios 30->29). Hasil: `kpi:cek-bobot-laba` 0 menyimpang, semua total 100%. Backup: `~/Downloads/db_pak_backup_sebelum_samakan_bobot_laba_20261217.sql`. Catatan: bobot Strategis Unit mereka kini berbeda dari Excel unit; kalau unit keberatan, Excel perlu direvisi.
+
+**Revisi (17 Des 2026):** penyesuaian KPI Strategis di atas dibatalkan (dikembalikan sesuai Excel unit; backup `~/Downloads/db_pak_backup_sebelum_kembalikan_strategis_20261217.sql`). Bobot Laba Bersih 9 karyawan tetap sesuai aturan jabatan, sehingga total bobot mereka sengaja tidak 100%: 99% (Agung TP19418, Rizal Alfian TP18369, Riki TP16321), 101% (Anugerah TP19416, Fensian TP09216, Siti TP16340, Syarif TP15282, Wimala TP19412), 102% (Achtya TP15284). Daftarnya ada di sheet "Bobot bukan 100%" pada `~/Downloads/Daftar_KPI_2026_dan_Bobot_v2_20261217.xlsx`. Jadi 216 orang 100% dan 9 orang tidak 100%.
