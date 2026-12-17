@@ -430,7 +430,7 @@ class KpiIndividuController extends Controller
 
             $warning = $hasil['warning'];
             foreach ($hasil['baris'] as $b) {
-                $pesanLaba = BobotLabaBersih::pesanKetidaksesuaian($b['nama'] ?? null, (float) $b['bobot'], $request->user()->jabatan);
+                $pesanLaba = BobotLabaBersih::pesanKetidaksesuaian($b['nama'] ?? null, (float) $b['bobot'], $request->user()->jabatan, $nikLogin);
                 if ($pesanLaba !== null) {
                     $warning[] = $pesanLaba;
                 }

@@ -21,5 +21,7 @@ class BobotLabaBersihTest extends TestCase
         $this->assertNull(BobotLabaBersih::untukJabatan('AVP Pabrik'));
         $this->assertNull(BobotLabaBersih::untukJabatan('Direktur Keuangan'));
         $this->assertNull(BobotLabaBersih::untukJabatan(null));
+        $this->assertSame(4, BobotLabaBersih::untukJabatan('Staf Muda Perencanaan & Pengembangan Produk', 'TP19418'));
+        $this->assertSame(3, BobotLabaBersih::untukJabatan('Staf Muda Perencanaan & Pengembangan Produk', 'TP00000'));
     }
 }

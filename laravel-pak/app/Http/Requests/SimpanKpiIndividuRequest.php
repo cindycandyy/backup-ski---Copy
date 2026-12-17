@@ -118,8 +118,9 @@ class SimpanKpiIndividuRequest extends FormRequest
                 $validator->errors()->add('bobot', $pesan);
             }
 
-            $jabatan = User::where('nik', $this->karyawanNikUntukCapBobot())->value('jabatan');
-            $pesanLaba = BobotLabaBersih::pesanKetidaksesuaian((string) $this->input('nama'), $this->bobotDiajukan(), $jabatan);
+            $nikKaryawan = $this->karyawanNikUntukCapBobot();
+            $jabatan = User::where('nik', $nikKaryawan)->value('jabatan');
+            $pesanLaba = BobotLabaBersih::pesanKetidaksesuaian((string) $this->input('nama'), $this->bobotDiajukan(), $jabatan, $nikKaryawan);
 
             if ($pesanLaba) {
                 $validator->errors()->add('bobot', $pesanLaba);

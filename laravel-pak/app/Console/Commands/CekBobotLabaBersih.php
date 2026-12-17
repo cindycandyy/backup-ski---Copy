@@ -22,7 +22,7 @@ class CekBobotLabaBersih extends Command
             ->orderBy('u.nama')
             ->get(['k.karyawan_id', 'u.nama', 'u.jabatan', 'k.bobot'])
             ->each(function ($k) use (&$baris) {
-                $harus = BobotLabaBersih::untukJabatan($k->jabatan);
+                $harus = BobotLabaBersih::untukJabatan($k->jabatan, $k->karyawan_id);
                 if ($harus !== null && (float) $k->bobot !== (float) $harus) {
                     $baris[] = [$k->karyawan_id, $k->nama, $k->jabatan, (float) $k->bobot, $harus];
                 }

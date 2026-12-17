@@ -9,8 +9,15 @@ namespace App\Services;
  */
 class BobotLabaBersih
 {
-    public static function untukJabatan(?string $jabatan): ?int
+    /** Pengecualian per NIK (jabatan di sistem tidak mencerminkan tugasnya), mis. Plt Kabag. */
+    public const PENGECUALIAN = ['TP19418' => 4]; // Agung Wicaksono: Plt Kabag
+
+    public static function untukJabatan(?string $jabatan, ?string $nik = null): ?int
     {
+        if ($nik !== null && isset(self::PENGECUALIAN[$nik])) {
+            return self::PENGECUALIAN[$nik];
+        }
+
         $j = trim(preg_replace('/^Pjs?\.\s*/i', '', (string) $jabatan));
 
         return match (true) {
@@ -24,9 +31,9 @@ class BobotLabaBersih
     }
 
     /** Pesan error kalau KPI "Laba Bersih" bobotnya tidak sesuai aturan jabatan; null kalau sesuai / bukan Laba Bersih / tanpa aturan. */
-    public static function pesanKetidaksesuaian(?string $namaKpi, float $bobot, ?string $jabatan): ?string
+    public static function pesanKetidaksesuaian(?string $namaKpi, float $bobot, ?string $jabatan, ?string $nik = null): ?string
     {
-        $harus = self::untukJabatan($jabatan);
+        $harus = self::untukJabatan($jabatan, $nik);
 
         if ($harus === null || ! preg_match('/^Laba Bersih/i', trim((string) $namaKpi)) || abs($bobot - $harus) < 0.001) {
             return null;

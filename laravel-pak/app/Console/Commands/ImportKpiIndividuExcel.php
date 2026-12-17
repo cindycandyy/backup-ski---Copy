@@ -168,7 +168,7 @@ class ImportKpiIndividuExcel extends Command
 
             $jabatan = User::where('nik', $sheetHasil['nik'])->value('jabatan');
             foreach ($sheetHasil['baris'] as $b) {
-                if ($pesanLaba = BobotLabaBersih::pesanKetidaksesuaian($b['nama'] ?? null, (float) $b['bobot'], $jabatan)) {
+                if ($pesanLaba = BobotLabaBersih::pesanKetidaksesuaian($b['nama'] ?? null, (float) $b['bobot'], $jabatan, $sheetHasil['nik'])) {
                     $sheetHasil['warning'][] = $pesanLaba;
                 }
             }
